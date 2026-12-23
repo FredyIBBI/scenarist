@@ -12,12 +12,12 @@
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "2.4.2"
+  !define VERSION "2.4.3"
 !endif
 
 Unicode True
 Name "Scenarist"
-OutFile "../dist/Scenarist-Setup-x64.exe"
+OutFile "..\dist\Scenarist-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Scenarist"
 InstallDirRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "InstallLocation"
 RequestExecutionLevel user
@@ -100,7 +100,7 @@ Section "Scenarist" SecMain
     RMDir /r "$INSTDIR\locales"
   ${EndIf}
   SetOutPath "$INSTDIR"
-  File /r "../dist/Scenarist-Windows-x64/*.*"
+  File /r "..\dist\Scenarist-Windows-x64\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\Scenarist"
@@ -119,6 +119,12 @@ Section "Scenarist" SecMain
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "NoRepair" 1
   SectionGetSize ${SecMain} $0
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "EstimatedSize" $0
+  ; .scenarist project file association (double-click opens the project)
+  WriteRegStr HKCU "Software\Classes\.scenarist" "" "Scenarist.Project"
+  WriteRegStr HKCU "Software\Classes\Scenarist.Project" "" "Scenarist Project"
+  WriteRegStr HKCU "Software\Classes\Scenarist.Project\DefaultIcon" "" "$INSTDIR\scenarist.ico,0"
+  WriteRegStr HKCU "Software\Classes\Scenarist.Project\shell\open\command" "" '"$INSTDIR\Scenarist.exe" "%1"'
+  System::Call 'Shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)' 
 SectionEnd
 
 Section "Uninstall"
@@ -127,5 +133,7 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\Scenarist"
   Delete "$DESKTOP\Scenarist.lnk"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist"
+  DeleteRegKey HKCU "Software\Classes\Scenarist.Project"
+  DeleteRegValue HKCU "Software\Classes\.scenarist" "" 
   RMDir /r "$INSTDIR"
 SectionEnd
