@@ -1,268 +1,306 @@
 <div align="center">
 
-<img src="docs/assets/hero.png" alt="Scenarist — Write the film. Plan the shoot." width="100%">
+<img src="docs/assets/logo.svg" width="96" alt="Scenarist logo">
 
 # Scenarist
 
-**Screenwriting + pre-production for directors.**
-Write the script, plan the coverage, storyboard the film, and export a production package — in one calm, local-first desktop app for PC — Windows, macOS and Linux.
+**Write the film. Plan the shoot.**
 
-**Free and open source (GPL-3.0), vibe-coded with AI** — a free alternative to Final Draft and other paid screenwriting software, made for filmmakers who shouldn't have to pay to write.
+Screenwriting + pre-production for directors — script, storyboard,<br>
+shot list, coverage and production package in one calm desktop app for PC.
+
+**Free and open source (GPL-3.0), vibe-coded with AI** —<br>
+a free alternative to Final Draft, for filmmakers who shouldn't have to pay to write.
+
+[![Download for Windows](https://img.shields.io/badge/Download-Windows-e86a10?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/Download-macOS-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
+[![Download for Linux](https://img.shields.io/badge/Download-Linux-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 
 [![Version](https://img.shields.io/badge/version-2.3.2-e86a10)](CHANGELOG.md)
-[![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-supported-141416)](#install)
-[![Formats](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-native-141416)](#formats)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-336%20desktop%20%2B%20311%20core-2ea44f)](#development)
-[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](#license)
+[![Formats](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-native-141416)](#formats)
 
-[Download](#install) · [Features](#features) · [Screenshots](#screenshots) · [Comparison](#comparison) · [Shortcuts](#keyboard-shortcuts) · [FAQ](#faq) · [Română](README.ro.md)
+[Features](#features) · [Screenshots](#screenshots) · [Comparison](#comparison) · [Install](#install) · [FAQ](#faq) · [Română](README.ro.md) · [Website](https://fredyibbi.github.io/scenarist/)
 
 </div>
 
----
+<img src="docs/assets/editor.png" alt="Scenarist editor with storyboard strip under the page">
+
+<p align="center"><sub>The editor: screenplay page, act navigator, and the storyboard strip of the current scene underneath. Real screenshot, example project <i>The Last Reel</i> — every image on this page is the actual build.</sub></p>
 
 ## Why Scenarist?
 
-Most screenwriting apps stop at the page. Directors don't. Scenarist keeps the
-script at the center and builds the shoot around it: every scene you write
-appears on the storyboard board, shots link back to scenes, coverage is scored,
-and the whole project exports as a festival/production package.
+Most screenwriting apps stop at the page. Directors don't.
 
-- **Local-first & private** — your script never leaves your machine. No account, no cloud required.
-- **Director-native** — shot list, storyboard whiteboard, coverage planner, continuity, table read.
-- **Industry formats** — Fountain and Final Draft `.fdx` in/out, print-ready PDF with revision colors.
-- **Calm UI** — Write → Plan → Produce → Analyze. Minimal chrome, command palette for everything.
-- **English + Romanian** — full UI in both languages, correct diacritics (ș/ț) everywhere, including PDF.
-
-> Every screenshot on this page is the real current build, example project
-> *The Last Reel* — no mockups, no generated UI.
+|  |  |
+|---|---|
+| **Scene → board, automatically** | Every scene you write appears on the storyboard board, slugline-synced, chained C1 → C2 → C3. |
+| **Director-native** | Shot list, coverage planner, continuity, table read, scheduling, budget, call sheets. |
+| **Local-first & private** | Your script never leaves your PC. No account, no cloud required. |
+| **Industry formats** | Fountain and Final Draft `.fdx` in/out, print-ready PDF with revision colors. |
+| **English + Romanian** | Full UI in both languages, correct ș/ț diacritics everywhere, including PDF. |
 
 ## Screenshots
 
-| Write — script + storyboard strip | Launcher — project library |
-|---|---|
-| ![Editor](docs/assets/editor.png) | ![Launcher](docs/assets/launcher.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/launcher.png" alt="Project launcher"><br><sub><b>Launcher — project library</b></sub></td>
+<td width="50%"><img src="docs/assets/storyboard.png" alt="Storyboard whiteboard"><br><sub><b>Storyboard — C1 cuts to C2</b></sub></td>
+</tr>
+</table>
 
-| Storyboard whiteboard | Shot list + breakdown |
-|---|---|
-| ![Storyboard](docs/assets/storyboard.png) | ![Production](docs/assets/production.png) |
-
-| Coverage planner | Script Doctor |
-|---|---|
-| ![Coverage](docs/assets/coverage.png) | ![Script Doctor](docs/assets/doctor.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/production.png" alt="Shot list and breakdown"><br><sub><b>Shot list + breakdown</b></sub></td>
+<td width="50%"><img src="docs/assets/coverage.png" alt="Coverage planner"><br><sub><b>Coverage — gaps, scored per scene</b></sub></td>
+</tr>
+</table>
 
 <details>
-<summary>More screenshots</summary>
+<summary><b>More screenshots</b> — doctor, corkboard, beats, schedule, budget, analytics…</summary>
 
-| Dark editor | Snippet picker | Corkboard |
-|---|---|---|
-| ![Editor dark](docs/assets/editor-dark.png) | ![Snippets](docs/assets/snippet.png) | ![Corkboard](docs/assets/corkboard.png) |
+<br>
 
-| Beat board | Character bible | Schedule / stripboard |
-|---|---|---|
-| ![Beats](docs/assets/beats.png) | ![Bible](docs/assets/bible.png) | ![Schedule](docs/assets/schedule.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/doctor.png" alt="Script Doctor"><br><sub><b>Script Doctor — notes with evidence</b></sub></td>
+<td width="50%"><img src="docs/assets/corkboard.png" alt="Corkboard"><br><sub><b>Corkboard</b></sub></td>
+</tr>
+</table>
 
-| Continuity | Budget | Table read |
-|---|---|---|
-| ![Continuity](docs/assets/continuity.png) | ![Budget](docs/assets/budget.png) | ![Table read](docs/assets/table-read.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/beats.png" alt="Beat board"><br><sub><b>Beat board</b></sub></td>
+<td width="50%"><img src="docs/assets/bible.png" alt="Character bible"><br><sub><b>Character & location bible</b></sub></td>
+</tr>
+</table>
 
-| Analytics | Production package | Storyboard export |
-|---|---|---|
-| ![Analytics](docs/assets/analytics.png) | ![Package](docs/assets/package.png) | ![Export](docs/assets/storyboard-export.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/schedule.png" alt="Schedule stripboard"><br><sub><b>Schedule / stripboard</b></sub></td>
+<td width="50%"><img src="docs/assets/budget.png" alt="Budget"><br><sub><b>Budget</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/continuity.png" alt="Continuity"><br><sub><b>Continuity timelines</b></sub></td>
+<td width="50%"><img src="docs/assets/table-read.png" alt="Table read"><br><sub><b>Table read</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/analytics.png" alt="Analytics"><br><sub><b>Analytics</b></sub></td>
+<td width="50%"><img src="docs/assets/package.png" alt="Production package"><br><sub><b>Production package</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/snippet.png" alt="Snippet picker"><br><sub><b>Writing starter — 54 snippets</b></sub></td>
+<td width="50%"><img src="docs/assets/tutorial.png" alt="First-open tutorial"><br><sub><b>First-open tutorial</b></sub></td>
+</tr>
+</table>
 
 </details>
 
 ## Features
 
-<img src="docs/assets/headers/write.png" alt="01 · Write — The page, with the film under it." width="100%">
+### 1 · Write — the page, with the film under it
 
-### Write
+- Courier 12pt, exact pagination, orphan/widow control, `(MORE)` / `(CONT'D)` splits, page eighths, dual dialogue.
+- Enter/Tab element flow, SmartType, auto-(CONT'D), `Ctrl/Cmd+1–7` element switching.
+- **Writing starter**: 54 snippets (shots, dialogue, transitions, structures) on `Ctrl+Shift+Space` or `/`.
+- Regex find/replace, spellcheck dictionary, typewriter scrolling, Zen mode, light/dark/sepia themes.
 
-- Industry-standard formatting: Courier 12pt, exact pagination, orphan/widow control, `(MORE)` / `(CONT'D)` dialogue splits, page eighths, dual dialogue.
-- Enter/Tab element state machine, SmartType autocomplete, auto-(CONT'D), Ctrl/Cmd+1–7 element switching.
-- **Writing starter**: 54 snippets (shots, dialogue, transitions, structures) via `Ctrl+Shift+Space` or `/`, plus custom snippets and shot templates.
-- Find/replace (regex), custom spellcheck dictionary, typewriter scrolling, paragraph focus, Zen mode.
-- Themes: light (Linear-minimal), dark (director charcoal), sepia. Themed scrollbars, first-open tutorial.
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/editor-dark.png" alt="Dark editor"><br><sub><b>Dark theme</b></sub></td>
+<td width="50%"><img src="docs/assets/snippet.png" alt="Snippet picker"><br><sub><b>Snippet picker</b></sub></td>
+</tr>
+</table>
 
-| Snippet picker | First-open tutorial |
-|---|---|
-| ![Snippet picker](docs/assets/snippet.png) | ![Tutorial](docs/assets/tutorial.png) |
+### 2 · Plan — structure you can move
 
-<img src="docs/assets/headers/plan.png" alt="02 · Plan — Structure you can move." width="100%">
+- Corkboard, beat board, outline, story threads, character/location bible, scratchpad.
+- **Storyboard strip under the page** while you write; click a frame to jump, double-click to open the board.
+- Scenes become board cards automatically — no manual syncing, ever.
 
-### Plan
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/corkboard.png" alt="Corkboard"><br><sub><b>Corkboard</b></sub></td>
+<td width="50%"><img src="docs/assets/beats.png" alt="Beat board"><br><sub><b>Beat board</b></sub></td>
+</tr>
+</table>
 
-- Corkboard, beat board, outline, story threads, character/location bible, scratchpad/boneyard.
-- **Storyboard strip under the page** — frames of the current scene while you write; click to jump, double-click to open the board.
-- **Every scene you write appears on the board automatically**, slugline-synced, chained C1 → C2 → C3.
+### 3 · Produce — C1 cuts to C2
 
-| Corkboard | Beat board |
-|---|---|
-| ![Corkboard](docs/assets/corkboard.png) | ![Beat board](docs/assets/beats.png) |
+- **Storyboard whiteboard**: cards with reference images, cut/match-cut/dissolve arrows, pan/zoom/minimap.
+- **Shot list**: status, takes, circled take, continuity notes, setups, time estimates, CSV.
+- Breakdown, scheduling + DOOD, budget, call sheets, coverage planner with one-click suggested shots.
+- **Storyboard export**: PDF grid, PNG contact sheet, HTML, CSV, JSON. **Production package**: festival/CNC/sales zip.
 
-<img src="docs/assets/headers/produce.png" alt="03 · Produce — C1 cuts to C2." width="100%">
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/board-dropdown.png" alt="Shot-size dropdown"><br><sub><b>Shot size: WS, MS, CU, ECU…</b></sub></td>
+<td width="50%"><img src="docs/assets/storyboard-export.png" alt="Storyboard export dialog"><br><sub><b>Export storyboard</b></sub></td>
+</tr>
+</table>
 
-### Produce
+### 4 · Analyze — notes with evidence
 
-- **Storyboard whiteboard**: cards C1, C2, C3… with reference images, elegant arrows (cut / match cut / camera move / dissolve…), pan/zoom/minimap, multi-board.
-- **Advanced shot list**: status, takes + circled take, continuity notes, setup grouping, time estimates, filters, CSV.
-- Breakdown tagging with accept/reject suggestions, scheduling stripboard + DOOD, budget, call sheets.
-- **Coverage planner**: per-scene coverage score, gaps with severity, one-click suggested shots.
-- **Storyboard export**: PDF grid, PNG contact sheet, HTML, CSV, JSON — per board or per scene, A4/Letter.
-- **Production package**: festival / CNC / sales profiles, completeness check, zip bundle with PDF + Fountain + FDX + reports.
+- **Script Doctor**: local, rule-based findings with evidence and click-to-jump. Your script stays on your machine.
+- Continuity warnings, table read with per-character voices, analytics, Bechdel tracker, runtime estimate.
 
-| Shot-size dropdown, working | Export dialog |
-|---|---|
-| ![Board dropdown](docs/assets/board-dropdown.png) | ![Storyboard export](docs/assets/storyboard-export.png) |
-
-![Storyboard contact sheet export](docs/assets/contact-sheet.png)
-
-<img src="docs/assets/headers/analyze.png" alt="04 · Analyze — Notes with evidence." width="100%">
-
-### Analyze
-
-- **Script Doctor** (local, rule-based — your script stays on your machine): findings with evidence and click-to-jump.
-- Continuity timelines and warnings, table read with per-character voices, analytics (dialogue distribution, pacing, Bechdel tracker, runtime estimate).
-
-| Continuity | Analytics |
-|---|---|
-| ![Continuity](docs/assets/continuity.png) | ![Analytics](docs/assets/analytics.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/doctor.png" alt="Script Doctor"><br><sub><b>Script Doctor</b></sub></td>
+<td width="50%"><img src="docs/assets/analytics.png" alt="Analytics"><br><sub><b>Analytics</b></sub></td>
+</tr>
+</table>
 
 ### Project launcher
 
-A Resolve-style project library before you enter a project: poster cards, search, sort, duplicate/rename, templates (feature, short, TV hour/half-hour, sitcom, stage, comic), and a complete example project — *The Last Reel*.
+A Resolve-style library before you enter a project: poster cards, search, sort, templates (feature, short, TV, sitcom, stage, comic) and a complete example project.
 
-![Launcher](docs/assets/launcher.png)
-
-<img src="docs/assets/headers/compare.png" alt="Comparison — Free, and honest about it." width="100%">
+<img src="docs/assets/launcher.png" alt="Scenarist project launcher">
 
 ## Comparison
 
 Honest, including where Scenarist is behind:
 
-| | Scenarist | Final Draft |
+| | **Scenarist** | Final Draft |
 |---|---|---|
-| Price | Free | Paid license |
+| Price | **Free** | Paid license |
 | License | Open source, GPL-3.0 | Proprietary |
 | Storyboard + shot list + coverage | Built in, scene-synced | Separate tools / add-ons |
-| Script analysis | Local Script Doctor, continuity, table read | Basic reports |
-| Collaboration | LAN real-time + folder sync | Cloud collaboration, mature |
-| Code signing | Not yet — SmartScreen/Gatekeeper warn once | Signed |
-| Pagination fidelity | Evidence-based, improving; FD12/13 gate still open | The industry reference |
-| Support | GitHub issues, community | Commercial support |
+| Script analysis | Local Doctor, continuity, table read | Basic reports |
+| Collaboration | LAN real-time + folder sync | Cloud, mature |
+| Code signing | Not yet — one SmartScreen warning | Signed |
+| Pagination fidelity | Evidence-based, improving | The industry reference |
+| Support | GitHub issues | Commercial support |
 
-Scenarist is built toward feature parity with Final Draft, Fade In, WriterDuet
-and Arc Studio, with a calmer interface. Current self-assessment:
-**78 Have / 11 Partial / 1 Missing** of 90 tracked functions
-(see `desktop/FEATURE-PARITY.md`).
-
-<img src="docs/assets/headers/formats.png" alt="Formats — Your files stay yours." width="100%">
-
-## Formats
-
-| Format | Import | Export | Notes |
-|---|---|---|---|
-| Fountain `.fountain` | Yes | Yes | Native working format, title page, notes, boneyard, dual dialogue |
-| Final Draft `.fdx` | Yes | Yes | Genuine FD file structure, revisions, scene numbers, dual dialogue |
-| PDF | — | Yes | Print-ready, watermark, revision colors/asterisks, Romanian diacritics |
-| DOCX / RTF / HTML / TXT | Yes | Yes | |
-| Highland / Celtx / Fade In | Yes | — | Best-effort import |
-| CSV / JSON | — | Yes | Reports, shot list, storyboard, project backup |
-
-<img src="docs/assets/headers/install.png" alt="Install — Open the project library." width="100%">
+Built toward feature parity with Final Draft, Fade In, WriterDuet and Arc Studio,
+with a calmer interface: **78 Have / 11 Partial / 1 Missing** of 90 tracked
+functions ([parity matrix](desktop/FEATURE-PARITY.md)).
 
 ## Install
 
-> Builds are currently **unsigned**. Windows SmartScreen and macOS Gatekeeper will warn on first launch — this is expected until a code-signing certificate is in place. Verify the SHA-256 in the release notes if you want to be sure.
+> **Unsigned builds.** Windows SmartScreen / macOS Gatekeeper warn on first
+> launch — expected until a code-signing certificate is in place.
 
-**Windows** — download `Scenarist-Setup-x64.exe` from [Releases](https://github.com/FredyIBBI/scenarist/releases) and run it (per-user install, no admin). SmartScreen: *More info → Run anyway*. A portable `Scenarist-Windows-x64.zip` is also available.
+| Platform | Download | First launch |
+|---|---|---|
+| **Windows** | [`Scenarist-Setup-x64.exe`](https://github.com/FredyIBBI/scenarist/releases/latest) or portable zip | *More info → Run anyway* |
+| **macOS** | [`Scenarist-macOS-x64.zip`](https://github.com/FredyIBBI/scenarist/releases/latest) | Right-click app → *Open* |
+| **Linux** | [`Scenarist-Linux-x64.tar.gz`](https://github.com/FredyIBBI/scenarist/releases/latest) | Extract, run `./Scenarist` |
 
-**macOS** — download `Scenarist-macOS-x64.zip`, unzip, right-click the app → *Open* (first launch only).
+PC only — Windows, macOS and Linux desktop. No phone version, by design.
 
-**Linux** — download `Scenarist-Linux-x64.tar.gz`, extract, run `./Scenarist`.
+<details>
+<summary><b>Formats</b> — Fountain, FDX, PDF and friends</summary>
 
-## Keyboard shortcuts
+<br>
+
+| Format | Import | Export | Notes |
+|---|---|---|---|
+| Fountain `.fountain` | Yes | Yes | Native format: title page, notes, boneyard, dual dialogue |
+| Final Draft `.fdx` | Yes | Yes | Genuine FD structure, revisions, scene numbers |
+| PDF | — | Yes | Print-ready, watermark, revision colors, ș/ț |
+| DOCX / RTF / HTML / TXT | Yes | Yes | |
+| Highland / Celtx / Fade In | Yes | — | Best-effort import |
+| CSV / JSON | — | Yes | Reports, shot list, storyboard, backup |
+
+</details>
+
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+
+<br>
 
 | Shortcut | Action |
 |---|---|
 | `Enter` / `Tab` / `Shift+Tab` | Next element / cycle element type |
-| `Ctrl/Cmd+1–7` | Scene heading, action, character, parenthetical, dialogue, transition, shot |
+| `Ctrl/Cmd+1–7` | Heading, action, character, parenthetical, dialogue, transition, shot |
 | `Ctrl/Cmd+D` | Dual dialogue |
-| `Ctrl/Cmd+K` | Command palette (everything) |
-| `Ctrl+Shift+Space` or `/` | Writing-starter snippet picker |
+| `Ctrl/Cmd+K` | Command palette |
+| `Ctrl+Shift+Space` or `/` | Snippet picker |
 | `Ctrl/Cmd+E` | Export PDF |
 | `Ctrl/Cmd+S` | Save (`.fountain` by default) |
-| `Ctrl+Shift+J` | Toggle storyboard strip in Write |
-| `Esc` | Close menu / return to launcher |
+| `Ctrl+Shift+J` | Storyboard strip on/off |
+| `Esc` | Close menu / back to launcher |
 
-## Status — honest parity
+</details>
 
-Known limits, plainly:
+<details>
+<summary><b>Status & roadmap</b> — honest limits</summary>
+
+<br>
+
 - **Code signing** is the one Missing item — it needs a paid certificate and identity verification.
-- Cloud sync is folder-based (Google Drive/Dropbox/OneDrive local folders); real-time collaboration is LAN-only.
+- Cloud sync is folder-based; real-time collaboration is LAN-only.
 - Script Doctor is local rule-based analysis, not an LLM — by design, for privacy.
-- Final Draft line-for-line pagination fidelity is evidence-based and improving; a matched FD12/13 FDX+PDF pair is the remaining validation gate.
+- Final Draft line-for-line pagination is evidence-based and improving; a matched FD12/13 FDX+PDF pair is the remaining gate.
 
-## Roadmap
+Roadmap: code signing · FD fidelity gate · actor sides · lens/FOV calculator ·
+animatic (board + table read) · SRT subtitles · festival tracker.
 
-- [ ] Code signing (Windows + macOS)
-- [ ] Final Draft 12/13 fidelity gate closure
-- [ ] Actor sides / audition exports
-- [ ] Lens & FOV calculator
-- [ ] Animatic: storyboard + table-read sync
-- [ ] SRT subtitles from dialogue
-- [ ] Festival deadline tracker
+</details>
+
+## FAQ
+
+<details>
+<summary><b>Is my script uploaded anywhere?</b></summary>
+<br>No. Local-first: files live on your disk. Optional sync uses your own cloud folder; collaboration is LAN-only.
+</details>
+
+<details>
+<summary><b>Does it open Final Draft files?</b></summary>
+<br>Yes. <code>.fdx</code> import handles genuine Final Draft structure — body, title page, dual dialogue, revisions — and export is shaped like a Final Draft file.
+</details>
+
+<details>
+<summary><b>Why does Windows warn me?</b></summary>
+<br>The build is unsigned (see Install). The warning is about the missing certificate, not the app's behavior.
+</details>
+
+<details>
+<summary><b>Romanian diacritics?</b></summary>
+<br>Full comma-below ș/ț support in editor, Fountain, FDX and PDF. The whole UI is available in Romanian.
+</details>
+
+<details>
+<summary><b>Where do character biographies come from?</b></summary>
+<br>From you. Profiles appear automatically when a character first speaks, but biography fields start empty — Scenarist never invents them.
+</details>
+
+<details>
+<summary><b>Is it really free?</b></summary>
+<br>Yes — GPL-3.0, vibe-coded with AI as a free alternative to paid screenwriting software. Use it, study it, share it, modify it; distributed modifications stay free.
+</details>
 
 ## Development
 
 ```bash
-# Core engine (TypeScript, zero dependencies, Node ≥ 22)
-npm test
-
-# Desktop app tests
-node --test desktop/tests/*.js
+npm test                      # core engine — TypeScript, zero dependencies
+node --test desktop/tests/*.js  # desktop app
 ```
 
-- `src/` — framework-free core: schema, keymap state machine, pagination, Fountain/FDX/PDF engines, breakdown, coverage, script doctor, continuity, scheduling, budgeting.
-- `desktop/` — Electron app (launcher, editor, board, production, analyze), own SVG icon set, EN/RO i18n.
-- `docs/` — GitHub Pages landing site. Section headers are composed from real
-  screenshots by `docs/tools/make-readme-headers.py` — no generated imagery.
-- QA standard: rendering matrix (17 views × 3 themes × EN/RO) **plus** exhaustive interaction audit — every control clicked, every dropdown opened (1,383 controls, 0 failed at v2.3.2).
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
-
-<img src="docs/assets/headers/faq.png" alt="FAQ — Asked, answered plainly." width="100%">
-
-## FAQ
-
-![First-open tutorial](docs/assets/tutorial.png)
-
-**Is my script uploaded anywhere?** No. Scenarist is local-first; files live on your disk. Optional sync uses your own cloud folder; collaboration is LAN-only.
-
-**Does it open Final Draft files?** Yes — `.fdx` import handles genuine Final Draft structure (body content, title page, dual dialogue, revisions), and export is shaped like a Final Draft file.
-
-**Why does Windows warn me?** The build is unsigned (see Install). The warning is about the missing certificate, not about the app's behavior.
-
-**Romanian diacritics?** Full support with comma-below ș/ț in the editor, Fountain, FDX and PDF. UI available in Romanian.
-
-**Where do character biographies come from?** From you. Profiles are created automatically when a character first speaks, but biography fields start empty — Scenarist never invents them. The example project ships with fictional bios as a demo.
-
-**Is it really free?** Yes — GPL-3.0. Use it, study it, share it, modify it. Distributed modifications stay free under the same terms.
+`src/` core engines · `desktop/` Electron app · `docs/` website.
+QA: rendering matrix (17 views × 3 themes × EN/RO) **plus** an exhaustive
+interaction audit — every control clicked, every dropdown opened
+(1,383 controls, 0 failed at v2.3.2). See [CONTRIBUTING.md](CONTRIBUTING.md)
+and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## License
 
-Scenarist is free and open-source software, released under the
-[GNU General Public License v3.0](LICENSE).
-
-Copyright © 2026 Fredy.
-
-You may use, study, share and modify Scenarist. If you distribute a
-modified version, it must remain free software under the same GPL-3.0
-terms, with its source code available.
+[GNU General Public License v3.0](LICENSE) · Copyright © 2026 Fredy
 
 ---
 
 <div align="center">
-<img src="docs/assets/logo.svg" width="56" alt="Scenarist logo">
-<br><sub>Scenarist — write the film, plan the shoot. Free, vibe-coded with AI, GPL-3.0.</sub>
+<img src="docs/assets/logo.svg" width="48" alt="Scenarist logo">
+<br><sub><b>Scenarist</b> — write the film, plan the shoot.<br>Free, vibe-coded with AI, GPL-3.0.</sub>
 </div>

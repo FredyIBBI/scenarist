@@ -1,268 +1,306 @@
 <div align="center">
 
-<img src="docs/assets/hero.png" alt="Scenarist — Scrie filmul. Planifică filmarea." width="100%">
+<img src="docs/assets/logo.svg" width="96" alt="Scenarist logo">
 
 # Scenarist
 
-**Scenaristică + pre-producție pentru regizori.**
-Scrie scenariul, planifică acoperirea, fă storyboard-ul și exportă pachetul de producție — într-o singură aplicație desktop pentru PC — Windows, macOS și Linux.
+**Scrie filmul. Planifică filmarea.**
 
-**Gratuit și open source (GPL-3.0), vibe-coded cu AI** — alternativă gratuită la Final Draft și alte programe plătite de scenaristică, pentru cineaști care n-ar trebui să plătească ca să scrie.
+Scenaristică + pre-producție pentru regizori — scenariu, storyboard,<br>
+shot list, coverage și pachet de producție într-o aplicație desktop calmă, pentru PC.
 
-[![Versiune](https://img.shields.io/badge/versiune-2.3.2-e86a10)](CHANGELOG.md)
-[![Platforme](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-suportate-141416)](#instalare)
-[![Formate](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-nativ-141416)](#formate)
-[![Teste](https://img.shields.io/badge/teste-336%20desktop%20%2B%20311%20core-2ea44f)](#dezvoltare)
-[![Licență: GPL v3](https://img.shields.io/badge/licen%C8%9B%C4%83-GPL--3.0-blue)](#licență)
+**Gratuit și open source (GPL-3.0), vibe-coded cu AI** —<br>
+alternativă gratuită la Final Draft, pentru cineaști care n-ar trebui să plătească ca să scrie.
 
-[Descărcare](#instalare) · [Funcții](#funcții) · [Capturi](#capturi-de-ecran) · [Comparație](#comparație) · [Scurtături](#scurtături-de-tastatură) · [Întrebări](#întrebări) · [English](README.md)
+[![Descarcă pentru Windows](https://img.shields.io/badge/Download-Windows-e86a10?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
+[![Descarcă pentru macOS](https://img.shields.io/badge/Download-macOS-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
+[![Descarcă pentru Linux](https://img.shields.io/badge/Download-Linux-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
+
+[![Version](https://img.shields.io/badge/version-2.3.2-e86a10)](CHANGELOG.md)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-336%20desktop%20%2B%20311%20core-2ea44f)](#development)
+[![Formats](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-native-141416)](#formats)
+
+[Funcții](#funcții) · [Screenshot-uri](#screenshot-uri) · [Comparație](#comparație) · [Instalare](#instalare) · [FAQ](#faq) · [English](README.md) · [Site](https://fredyibbi.github.io/scenarist/)
 
 </div>
 
----
+<img src="docs/assets/editor.png" alt="Scenarist editor with storyboard strip under the page">
+
+<p align="center"><sub>Editorul: pagina de scenariu, navigator pe acte și banda de storyboard a scenei curente dedesubt. Screenshot real, proiectul-exemplu <i>The Last Reel</i> — toate imaginile sunt din programul real.</sub></p>
 
 ## De ce Scenarist?
 
 Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
-Scenarist ține scenariul în centru și construiește filmarea în jurul lui:
-fiecare scenă scrisă apare pe board-ul de storyboard, cadrele se leagă de
-scene, acoperirea e punctată, iar proiectul întreg se exportă ca pachet de
-festival/producție.
 
-- **Local și privat** — scenariul nu pleacă de pe calculatorul tău. Fără cont, fără cloud obligatoriu.
-- **Pentru regizori** — shot list, storyboard whiteboard, coverage, continuity, table read.
-- **Formate industriale** — Fountain și Final Draft `.fdx` import/export, PDF print-ready cu culori de revizie.
-- **Interfață calmă** — Write → Plan → Produce → Analyze, paletă de comenzi pentru tot.
-- **Română + engleză** — interfață completă în ambele limbi, diacritice corecte (ș/ț) peste tot, inclusiv în PDF.
-
-> Toate capturile de pe pagina asta sunt din build-ul real curent, proiectul
-> exemplu *The Last Reel* — fără mockup-uri, fără UI generat.
-
-## Capturi de ecran
-
-| Write — scenariu + bandă de cadre | Launcher — bibliotecă de proiecte |
+|  |  |
 |---|---|
-| ![Editor](docs/assets/editor.png) | ![Launcher](docs/assets/launcher.png) |
+| **Scenă → board, automat** | Fiecare scenă scrisă apare pe board-ul de storyboard, sincronizată cu slugline-ul, legată C1 → C2 → C3. |
+| **Gândit pentru regizor** | Shot list, coverage, continuitate, table read, programare, buget, call sheets. |
+| **Local și privat** | Scenariul nu pleacă de pe PC-ul tău. Fără cont, fără cloud obligatoriu. |
+| **Formate de industrie** | Fountain și Final Draft `.fdx` import/export, PDF print-ready cu culori de revizie. |
+| **Română + engleză** | Interfață completă în ambele limbi, diacritice ș/ț corecte peste tot, inclusiv PDF. |
 
-| Storyboard whiteboard | Shot list + breakdown |
-|---|---|
-| ![Storyboard](docs/assets/storyboard.png) | ![Producție](docs/assets/production.png) |
+## Screenshot-uri
 
-| Coverage | Script Doctor |
-|---|---|
-| ![Coverage](docs/assets/coverage.png) | ![Script Doctor](docs/assets/doctor.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/launcher.png" alt="Project launcher"><br><sub><b>Launcher — biblioteca de proiecte</b></sub></td>
+<td width="50%"><img src="docs/assets/storyboard.png" alt="Storyboard whiteboard"><br><sub><b>Storyboard — C1 taie la C2</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/production.png" alt="Shot list and breakdown"><br><sub><b>Shot list + breakdown</b></sub></td>
+<td width="50%"><img src="docs/assets/coverage.png" alt="Coverage planner"><br><sub><b>Coverage — goluri, scor per scenă</b></sub></td>
+</tr>
+</table>
 
 <details>
-<summary>Mai multe capturi</summary>
+<summary><b>Mai multe screenshot-uri</b> — doctor, corkboard, beats, programare, buget, analytics…</summary>
 
-| Editor dark | Snippet picker | Corkboard |
-|---|---|---|
-| ![Editor dark](docs/assets/editor-dark.png) | ![Snippets](docs/assets/snippet.png) | ![Corkboard](docs/assets/corkboard.png) |
+<br>
 
-| Beat board | Bible personaje | Schedule / stripboard |
-|---|---|---|
-| ![Beats](docs/assets/beats.png) | ![Bible](docs/assets/bible.png) | ![Schedule](docs/assets/schedule.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/doctor.png" alt="Script Doctor"><br><sub><b>Script Doctor — note cu dovezi</b></sub></td>
+<td width="50%"><img src="docs/assets/corkboard.png" alt="Corkboard"><br><sub><b>Corkboard</b></sub></td>
+</tr>
+</table>
 
-| Continuitate | Buget | Table read |
-|---|---|---|
-| ![Continuitate](docs/assets/continuity.png) | ![Buget](docs/assets/budget.png) | ![Table read](docs/assets/table-read.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/beats.png" alt="Beat board"><br><sub><b>Beat board</b></sub></td>
+<td width="50%"><img src="docs/assets/bible.png" alt="Character bible"><br><sub><b>Biblia personajelor și locațiilor</b></sub></td>
+</tr>
+</table>
 
-| Analytics | Pachet producție | Export storyboard |
-|---|---|---|
-| ![Analytics](docs/assets/analytics.png) | ![Pachet](docs/assets/package.png) | ![Export](docs/assets/storyboard-export.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/schedule.png" alt="Schedule stripboard"><br><sub><b>Programare / stripboard</b></sub></td>
+<td width="50%"><img src="docs/assets/budget.png" alt="Buget"><br><sub><b>Buget</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/continuity.png" alt="Continuity"><br><sub><b>Continuitate — timeline-uri</b></sub></td>
+<td width="50%"><img src="docs/assets/table-read.png" alt="Table read"><br><sub><b>Table read</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/analytics.png" alt="Analytics"><br><sub><b>Analytics</b></sub></td>
+<td width="50%"><img src="docs/assets/package.png" alt="Production package"><br><sub><b>Production package</b></sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/snippet.png" alt="Snippet picker"><br><sub><b>Writing starter — 54 de snippet-uri</b></sub></td>
+<td width="50%"><img src="docs/assets/tutorial.png" alt="Tutorial la prima deschidere"><br><sub><b>Tutorial la prima deschidere</b></sub></td>
+</tr>
+</table>
 
 </details>
 
 ## Funcții
 
-<img src="docs/assets/headers/write-ro.png" alt="01 · Scrie — Pagina, cu filmul sub ea." width="100%">
+### 1 · Write — pagina, cu filmul dedesubt
 
-### Scrie
+- Courier 12pt, paginare exactă, control orphan/widow, împărțiri `(MORE)` / `(CONT'D)`, optimi de pagină, dialog dual.
+- Flux Enter/Tab între elemente, SmartType, auto-(CONT'D), schimbare element cu `Ctrl/Cmd+1–7`.
+- **Writing starter**: 54 de snippet-uri (cadre, dialog, tranziții, structuri) cu `Ctrl+Shift+Space` sau `/`.
+- Find/replace regex, dicționar spellcheck, typewriter scrolling, mod Zen, teme light/dark/sepia.
 
-- Formatare industrială: Courier 12pt, paginare exactă, control orphan/widow, dialog împărțit cu `(MORE)` / `(CONT'D)`, optimi de pagină, dialog dual.
-- Mașină de stări Enter/Tab, SmartType, auto-(CONT'D), Ctrl/Cmd+1–7 pentru elemente.
-- **Writing starter**: 54 de snippet-uri (cadre, dialog, tranziții, structuri) cu `Ctrl+Shift+Space` sau `/`, plus snippet-uri proprii și template-uri de cadre.
-- Căutare/înlocuire (regex), dicționar propriu, typewriter scrolling, focus pe paragraf, Zen.
-- Teme: light (Linear-minimal), dark (charcoal de regizor), sepia. Scrollbar-uri tematice, tutorial la prima deschidere.
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/editor-dark.png" alt="Dark editor"><br><sub><b>Tema dark</b></sub></td>
+<td width="50%"><img src="docs/assets/snippet.png" alt="Snippet picker"><br><sub><b>Snippet picker</b></sub></td>
+</tr>
+</table>
 
-| Snippet picker | Tutorial prima deschidere |
-|---|---|
-| ![Snippet picker](docs/assets/snippet.png) | ![Tutorial](docs/assets/tutorial.png) |
+### 2 · Plan — structură pe care o muți
 
-<img src="docs/assets/headers/plan-ro.png" alt="02 · Planifică — Structură pe care o poți muta." width="100%">
+- Corkboard, beat board, outline, fire narative, biblia personajelor/locațiilor, scratchpad.
+- **Banda de storyboard sub pagină** în timp ce scrii; click pe cadru sare la scenă, dublu-click deschide board-ul.
+- Scenele devin carduri pe board automat — fără sincronizare manuală, niciodată.
 
-### Planifică
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/corkboard.png" alt="Corkboard"><br><sub><b>Corkboard</b></sub></td>
+<td width="50%"><img src="docs/assets/beats.png" alt="Beat board"><br><sub><b>Beat board</b></sub></td>
+</tr>
+</table>
 
-- Corkboard, beat board, outline, fire narative, bible personaje/locații, scratchpad/boneyard.
-- **Bandă de storyboard sub pagină** — cadrele scenei curente în timp ce scrii; click sare la scenă, dublu-click deschide board-ul.
-- **Fiecare scenă scrisă apare automat pe board**, sincronizată cu slugline-ul, înlănțuită C1 → C2 → C3.
+### 3 · Produce — C1 taie la C2
 
-| Corkboard | Beat board |
-|---|---|
-| ![Corkboard](docs/assets/corkboard.png) | ![Beat board](docs/assets/beats.png) |
+- **Storyboard whiteboard**: carduri cu imagini de referință, săgeți cut/match-cut/dissolve, pan/zoom/minimap.
+- **Shot list**: status, duble, dubla încercuită, note de continuitate, setup-uri, estimări de timp, CSV.
+- Breakdown, programare + DOOD, buget, call sheets, coverage cu cadre sugerate la un click.
+- **Export storyboard**: PDF grilă, PNG contact sheet, HTML, CSV, JSON. **Pachet de producție**: zip festival/CNC/vânzări.
 
-<img src="docs/assets/headers/produce-ro.png" alt="03 · Produ — C1 taie la C2." width="100%">
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/board-dropdown.png" alt="Shot-size dropdown"><br><sub><b>Mărime cadru: WS, MS, CU, ECU…</b></sub></td>
+<td width="50%"><img src="docs/assets/storyboard-export.png" alt="Storyboard export dialog"><br><sub><b>Export storyboard</b></sub></td>
+</tr>
+</table>
 
-### Produ
+### 4 · Analyze — note cu dovezi
 
-- **Storyboard whiteboard**: carduri C1, C2, C3… cu imagini de referință, săgeți elegante (cut / match cut / camera move / dissolve…), pan/zoom/minimap, mai multe board-uri.
-- **Shot list avansat**: status, duble + dubla încercuită, note de continuitate, grupare setup-uri, estimări de timp, filtre, CSV.
-- Breakdown cu sugestii accept/reject, stripboard + DOOD, buget, call sheet-uri.
-- **Coverage**: scor per scenă, goluri cu severitate, cadre sugerate la un click.
-- **Export storyboard**: PDF grilă, PNG contact sheet, HTML, CSV, JSON — per board sau per scenă, A4/Letter.
-- **Pachet de producție**: profiluri festival / CNC / vânzări, verificare completitudine, zip cu PDF + Fountain + FDX + rapoarte.
+- **Script Doctor**: constatări locale, pe reguli, cu dovezi și click-to-jump. Scenariul rămâne pe PC-ul tău.
+- Avertismente de continuitate, table read cu voci per personaj, analytics, tracker Bechdel, estimare durată.
 
-| Dropdown mărime cadru, funcțional | Dialog export |
-|---|---|
-| ![Dropdown board](docs/assets/board-dropdown.png) | ![Export storyboard](docs/assets/storyboard-export.png) |
-
-![Export storyboard contact sheet](docs/assets/contact-sheet.png)
-
-<img src="docs/assets/headers/analyze-ro.png" alt="04 · Analizează — Note cu dovezi." width="100%">
-
-### Analizează
-
-- **Script Doctor** (local, pe reguli — scenariul rămâne pe calculatorul tău): constatări cu dovezi și click-to-jump.
-- Cronologii de continuitate și avertizări, table read cu voci per personaj, analytics (distribuție dialog, ritm, Bechdel, estimare durată).
-
-| Continuitate | Analytics |
-|---|---|
-| ![Continuitate](docs/assets/continuity.png) | ![Analytics](docs/assets/analytics.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/doctor.png" alt="Script Doctor"><br><sub><b>Script Doctor</b></sub></td>
+<td width="50%"><img src="docs/assets/analytics.png" alt="Analytics"><br><sub><b>Analytics</b></sub></td>
+</tr>
+</table>
 
 ### Launcher de proiecte
 
-Bibliotecă de proiecte tip Resolve, înainte să intri în proiect: carduri-poster, căutare, sortare, duplicate/rename, template-uri (lungmetraj, scurt, TV oră/jumătate, sitcom, teatru, comic) și un proiect exemplu complet — *The Last Reel*.
+Bibliotecă tip Resolve înainte să intri în proiect: carduri-poster, căutare, sortare, template-uri (lungmetraj, scurt, TV, sitcom, teatru, comic) și un proiect-exemplu complet.
 
-![Launcher](docs/assets/launcher.png)
-
-<img src="docs/assets/headers/compare-ro.png" alt="Comparație — Gratuit, și cinstit despre asta." width="100%">
+<img src="docs/assets/launcher.png" alt="Scenarist project launcher">
 
 ## Comparație
 
 Cinstit, inclusiv unde Scenarist e în urmă:
 
-| | Scenarist | Final Draft |
+| | **Scenarist** | Final Draft |
 |---|---|---|
-| Preț | Gratuit | Licență plătită |
+| Preț | **Gratuit** | Licență plătită |
 | Licență | Open source, GPL-3.0 | Proprietară |
-| Storyboard + shot list + coverage | Integrate, sincronizate cu scenele | Unelte separate / add-on-uri |
-| Analiză scenariu | Script Doctor local, continuitate, table read | Rapoarte de bază |
-| Colaborare | LAN în timp real + sync pe folder | Colaborare cloud, matură |
-| Semnare cod | Încă nu — SmartScreen/Gatekeeper avertizează o dată | Semnat |
-| Fidelitate paginare | Bazată pe dovezi, în îmbunătățire; poarta FD12/13 deschisă | Referința industriei |
-| Suport | Issue-uri GitHub, comunitate | Suport comercial |
+| Storyboard + shot list + coverage | Încorporate, sincronizate cu scenele | Instrumente separate / add-on-uri |
+| Analiză scenariu | Doctor local, continuitate, table read | Rapoarte de bază |
+| Colaborare | LAN în timp real + sync pe folder | Cloud, matur |
+| Semnare cod | Încă nu — un avertisment SmartScreen | Semnat |
+| Fidelitate paginare | Bazată pe dovezi, în îmbunătățire | Referința industriei |
+| Suport | GitHub issues | Suport comercial |
 
-Scenarist e construit spre paritate cu Final Draft, Fade In, WriterDuet și
-Arc Studio, cu interfață mai calmă. Autoevaluare curentă:
-**78 Have / 11 Partial / 1 Missing** din 90 de funcții urmărite
-(vezi `desktop/FEATURE-PARITY.md`).
-
-<img src="docs/assets/headers/formats-ro.png" alt="Formate — Fișierele rămân ale tale." width="100%">
-
-## Formate
-
-| Format | Import | Export | Note |
-|---|---|---|---|
-| Fountain `.fountain` | Da | Da | Format nativ de lucru, pagină de titlu, note, boneyard, dialog dual |
-| Final Draft `.fdx` | Da | Da | Structură FD reală, revizii, numere de scenă, dialog dual |
-| PDF | — | Da | Print-ready, watermark, culori/asteriscuri revizie, diacritice românești |
-| DOCX / RTF / HTML / TXT | Da | Da | |
-| Highland / Celtx / Fade In | Da | — | Import best-effort |
-| CSV / JSON | — | Da | Rapoarte, shot list, storyboard, backup proiect |
-
-<img src="docs/assets/headers/install-ro.png" alt="Instalare — Deschide biblioteca de proiecte." width="100%">
+Construit spre paritate cu Final Draft, Fade In, WriterDuet și Arc Studio,
+cu o interfață mai calmă: **78 Have / 11 Partial / 1 Missing** din 90 de funcții
+urmărite ([matricea de paritate](desktop/FEATURE-PARITY.md)).
 
 ## Instalare
 
-> Build-urile sunt momentan **nesemnate**. Windows SmartScreen și macOS Gatekeeper vor avertiza la prima pornire — e de așteptat până există un certificat de semnare. Verifică SHA-256 din notele release-ului dacă vrei siguranță.
+> **Build-uri nesemnate.** Windows SmartScreen / macOS Gatekeeper avertizează la prima
+> lansare — normal până la un certificat de semnare.
 
-**Windows** — descarcă `Scenarist-Setup-x64.exe` din [Releases](https://github.com/FredyIBBI/scenarist/releases) și rulează-l (instalare per-utilizator, fără admin). SmartScreen: *More info → Run anyway*. Există și varianta portabilă `Scenarist-Windows-x64.zip`.
+| Platformă | Descărcare | Prima lansare |
+|---|---|---|
+| **Windows** | [`Scenarist-Setup-x64.exe`](https://github.com/FredyIBBI/scenarist/releases/latest) sau zip portabil | *More info → Run anyway* |
+| **macOS** | [`Scenarist-macOS-x64.zip`](https://github.com/FredyIBBI/scenarist/releases/latest) | Click dreapta pe aplicație → *Open* |
+| **Linux** | [`Scenarist-Linux-x64.tar.gz`](https://github.com/FredyIBBI/scenarist/releases/latest) | Dezarhivează, rulează `./Scenarist` |
 
-**macOS** — descarcă `Scenarist-macOS-x64.zip`, dezarhivează, click dreapta pe aplicație → *Open* (doar prima dată).
+Doar PC — desktop Windows, macOS și Linux. Fără versiune de telefon, prin design.
 
-**Linux** — descarcă `Scenarist-Linux-x64.tar.gz`, extrage, rulează `./Scenarist`.
+<details>
+<summary><b>Formate</b> — Fountain, FDX, PDF și prieteni</summary>
 
-## Scurtături de tastatură
+<br>
+
+| Format | Import | Export | Note |
+|---|---|---|---|
+| Fountain `.fountain` | Da | Yes | Format nativ: pagină de titlu, note, boneyard, dialog dual |
+| Final Draft `.fdx` | Da | Yes | Structură FD autentică, revizii, numere de scenă |
+| PDF | — | Da | Print-ready, watermark, culori de revizie, ș/ț |
+| DOCX / RTF / HTML / TXT | Da | Yes | |
+| Highland / Celtx / Fade In | Da | — | Import best-effort |
+| CSV / JSON | — | Da | Rapoarte, shot list, storyboard, backup |
+
+</details>
+
+<details>
+<summary><b>Scurtături de tastatură</b></summary>
+
+<br>
 
 | Scurtătură | Acțiune |
 |---|---|
-| `Enter` / `Tab` / `Shift+Tab` | Element următor / schimbă tipul elementului |
+| `Enter` / `Tab` / `Shift+Tab` | Elementul următor / ciclează tipul |
 | `Ctrl/Cmd+1–7` | Slugline, acțiune, personaj, paranteză, dialog, tranziție, cadru |
 | `Ctrl/Cmd+D` | Dialog dual |
-| `Ctrl/Cmd+K` | Paletă de comenzi (tot) |
-| `Ctrl+Shift+Space` sau `/` | Snippet picker |
+| `Ctrl/Cmd+K` | Paleta de comenzi |
+| `Ctrl+Shift+Space` or `/` | Snippet picker |
 | `Ctrl/Cmd+E` | Export PDF |
-| `Ctrl/Cmd+S` | Salvare (`.fountain` implicit) |
-| `Ctrl+Shift+J` | Bandă storyboard în Write |
-| `Esc` | Închide meniul / întoarce-te la launcher |
+| `Ctrl/Cmd+S` | Salvează (`.fountain` implicit) |
+| `Ctrl+Shift+J` | Banda de storyboard on/off |
+| `Esc` | Închide meniul / înapoi la launcher |
 
-## Status — paritate cinstită
+</details>
 
-Limite cunoscute, direct:
-- **Semnarea codului** e singurul element Missing — cere certificat plătit și verificare de identitate.
-- Sync-ul cloud e pe folder (Google Drive/Dropbox/OneDrive local); colaborarea în timp real e doar LAN.
-- Script Doctor e analiză locală pe reguli, nu LLM — intenționat, pentru confidențialitate.
-- Fidelitatea paginării linie-cu-linie față de Final Draft e bazată pe dovezi și se îmbunătățește; o pereche FD12/13 FDX+PDF rămâne poarta de validare.
+<details>
+<summary><b>Status și roadmap</b> — limite cinstite</summary>
 
-## Roadmap
+<br>
 
-- [ ] Semnare cod (Windows + macOS)
-- [ ] Închiderea porții de fidelitate Final Draft 12/13
-- [ ] Actor sides / exporturi audiție
-- [ ] Calculator lentile & FOV
-- [ ] Animatic: sincron storyboard + table read
-- [ ] Subtitrări SRT din dialog
-- [ ] Tracker deadline-uri festivaluri
+- **Semnarea codului** e singurul Missing — cere certificat plătit și verificare de identitate.
+- Sync-ul cloud e pe folder; colaborarea în timp real e doar LAN.
+- Script Doctor e analiză locală pe reguli, nu LLM — prin design, pentru intimitate.
+- Paginarea linie-cu-linie Final Draft e bazată pe dovezi și se îmbunătățește; perechea FD12/13 FDX+PDF e poarta rămasă.
+
+Roadmap: semnare cod · poarta de fidelitate FD · actor sides · calculator lentilă/FOV ·
+animatic (board + table read) · subtitrări SRT · tracker festivaluri.
+
+</details>
+
+## FAQ
+
+<details>
+<summary><b>Scenariul meu e urcat undeva?</b></summary>
+<br>Nu. Local-first: fișierele stau pe discul tău. Sync-ul opțional folosește folderul tău cloud; colaborarea e doar LAN.
+</details>
+
+<details>
+<summary><b>Deschide fișiere Final Draft?</b></summary>
+<br>Da. Importul <code>.fdx</code> citește structura autentică Final Draft — corp, pagină de titlu, dialog dual, revizii — iar exportul are forma unui fișier Final Draft.
+</details>
+
+<details>
+<summary><b>De ce mă avertizează Windows?</b></summary>
+<br>Build-ul e nesemnat (vezi Instalare). Avertismentul e despre certificatul lipsă, nu despre comportamentul aplicației.
+</details>
+
+<details>
+<summary><b>Diacritice românești?</b></summary>
+<br>Suport complet ș/ț cu virgulă dedesubt în editor, Fountain, FDX și PDF. Toată interfața e în română.
+</details>
+
+<details>
+<summary><b>De unde vin biografiile personajelor?</b></summary>
+<br>De la tine. Profilurile apar automat când personajul vorbește prima dată, dar câmpurile de biografie pornesc goale — Scenarist nu le inventează niciodată.
+</details>
+
+<details>
+<summary><b>Chiar e gratuit?</b></summary>
+<br>Da — GPL-3.0, vibe-coded cu AI ca alternativă gratuită la programele plătite de scenaristică. Folosește-l, studiază-l, împarte-l, modifică-l; modificările distribuite rămân libere.
+</details>
 
 ## Dezvoltare
 
 ```bash
-# Motor core (TypeScript, zero dependențe, Node ≥ 22)
-npm test
-
-# Teste aplicație desktop
-node --test desktop/tests/*.js
+npm test                      # motor core — TypeScript, zero dependențe
+node --test desktop/tests/*.js  # aplicația desktop
 ```
 
-- `src/` — core fără framework: schemă, mașină de stări tastatură, paginare, motoare Fountain/FDX/PDF, breakdown, coverage, script doctor, continuitate, scheduling, bugetare.
-- `desktop/` — aplicația Electron (launcher, editor, board, producție, analiză), set propriu de iconițe SVG, i18n EN/RO.
-- `docs/` — site-ul GitHub Pages. Headerele de secțiune sunt compuse din capturi reale cu `docs/tools/make-readme-headers.py` — fără imagini generate.
-- Standard QA: matrice de randare (17 vederi × 3 teme × EN/RO) **plus** audit exhaustiv de interacțiune — fiecare control apăsat, fiecare dropdown deschis (1.383 controale, 0 eșecuri la v2.3.2).
-
-Vezi [CONTRIBUTING.md](CONTRIBUTING.md) și [ARCHITECTURE.md](ARCHITECTURE.md).
-
-<img src="docs/assets/headers/faq-ro.png" alt="Întrebări — Întrebat, răspuns direct." width="100%">
-
-## Întrebări
-
-![Tutorial prima deschidere](docs/assets/tutorial.png)
-
-**Scenariul meu e încărcat undeva?** Nu. Scenarist e local-first; fișierele stau pe discul tău. Sync-ul opțional folosește folderul tău cloud; colaborarea e doar LAN.
-
-**Deschide fișiere Final Draft?** Da — importul `.fdx` citește structura reală Final Draft (conținut, pagină de titlu, dialog dual, revizii), iar exportul are forma unui fișier Final Draft.
-
-**De ce avertizează Windows?** Build-ul e nesemnat (vezi Instalare). Avertismentul e despre certificatul lipsă, nu despre comportamentul aplicației.
-
-**Diacritice românești?** Suport complet cu ș/ț cu virgulă dedesubt în editor, Fountain, FDX și PDF. Interfață disponibilă în română.
-
-**De unde vin biografiile personajelor?** De la tine. Profilurile se creează automat când un personaj vorbește prima dată, dar câmpurile de biografie pornesc goale — Scenarist nu le inventează niciodată. Proiectul exemplu are biografii fictive ca demo.
-
-**E chiar gratuit?** Da — GPL-3.0. Folosește-l, studiază-l, distribuie-l, modifică-l. Modificările distribuite rămân libere sub aceiași termeni.
+`src/` motoare core · `desktop/` aplicația Electron · `docs/` site-ul.
+QA: matrice de randare (17 vederi × 3 teme × EN/RO) **plus** audit exhaustiv
+de interacțiune — fiecare control apăsat, fiecare dropdown deschis
+(1.383 controale, 0 eșecuri la v2.3.2). Vezi [CONTRIBUTING.md](CONTRIBUTING.md)
+și [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Licență
 
-Scenarist este software liber și open source, publicat sub
-[GNU General Public License v3.0](LICENSE).
-
-Copyright © 2026 Fredy.
-
-Poți folosi, studia, distribui și modifica Scenarist. Dacă distribui o
-versiune modificată, ea trebuie să rămână software liber sub aceiași
-termeni GPL-3.0, cu codul-sursă disponibil.
+[GNU General Public License v3.0](LICENSE) · Copyright © 2026 Fredy
 
 ---
 
 <div align="center">
-<img src="docs/assets/logo.svg" width="56" alt="Logo Scenarist">
-<br><sub>Scenarist — scrie filmul, planifică filmarea. Gratuit, vibe-coded cu AI, GPL-3.0.</sub>
+<img src="docs/assets/logo.svg" width="48" alt="Scenarist logo">
+<br><sub><b>Scenarist</b> — scrie filmul, planifică filmarea.<br>Gratuit, vibe-coded cu AI, GPL-3.0.</sub>
 </div>
