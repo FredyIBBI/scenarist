@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Thematic section-header images for the GitHub README (EN + RO).
 
-Each header IS the section title: a wide banner (1600x260) composed
+Each header IS the section title: a wide banner (1600x300) composed
 from a real Scenarist screenshot crop, the vector-logo PNG, hairlines
 and a large typeset section name — readable at GitHub column width
 and on a phone. No generated imagery.
@@ -14,7 +14,7 @@ ASSETS = ROOT / "docs" / "assets"
 OUT = ASSETS / "headers"
 OUT.mkdir(parents=True, exist_ok=True)
 
-W, H = 1600, 260
+W, H = 1600, 300
 INK = (20, 20, 22)
 PAPER = (246, 241, 231)
 MUTED = (168, 165, 158)
@@ -105,11 +105,11 @@ def banner(key, shot, copy, suffix):
     img.paste(panel, (W - panel_w, 0))
     draw.line([(W - panel_w, 0), (W - panel_w, H)], fill=ACCENT, width=3)
 
-    # Left: logo + section title as the headline.
+    # Left: logo + section title as the headline. The whole text
+    # block (eyebrow row + title + subtitle) is measured with real
+    # glyph bounding boxes — descenders included — and vertically
+    # centered with safe padding, so nothing sits low or clips.
     x = 64
-    logo = Image.open(ASSETS / "logo.png").convert("RGBA").resize((54, 54), Image.LANCZOS)
-    img.paste(logo, (x, 34), logo)
-    draw.text((x + 72, 48), "SCENARIST", font=font(MONO, 27), fill=MUTED)
 
     # Big title: ~92px ExtraBold so it stays legible scaled down to
     # GitHub's ~830px column and to a ~360px phone.
@@ -118,8 +118,32 @@ def banner(key, shot, copy, suffix):
     while draw.textlength(title, font=title_font) > 980 and size > 62:
         size -= 3
         title_font = font(BOLD, size)
-    draw.text((x, 96), title, font=title_font, fill=PAPER)
-    draw.text((x + 3, H - 52), sub, font=font(REG, 30), fill=MUTED)
+    eyebrow_font = font(MONO, 27)
+    sub_font = font(REG, 30)
+
+    logo_h = 54
+    eyebrow_box = draw.textbbox((0, 0), "SCENARIST", font=eyebrow_font)
+    title_box = draw.textbbox((0, 0), title, font=title_font)
+    sub_box = draw.textbbox((0, 0), sub, font=sub_font)
+    eyebrow_h = max(logo_h, eyebrow_box[3] - eyebrow_box[1])
+    title_h = title_box[3] - title_box[1]
+    sub_h = sub_box[3] - sub_box[1]
+    gap1, gap2 = 18, 16
+    block_h = eyebrow_h + gap1 + title_h + gap2 + sub_h
+    top = (H - block_h) // 2
+    assert top >= 32 and top + block_h <= H - 32, (key, top, block_h)
+
+    logo = Image.open(ASSETS / "logo.png").convert("RGBA").resize((54, 54), Image.LANCZOS)
+    img.paste(logo, (x, top + (eyebrow_h - logo_h) // 2), logo)
+    draw.text((x + 72, top + (eyebrow_h - (eyebrow_box[3] - eyebrow_box[1])) // 2 - eyebrow_box[1]),
+              "SCENARIST", font=eyebrow_font, fill=MUTED)
+
+    title_y = top + eyebrow_h + gap1
+    draw.text((x - title_box[0], title_y - title_box[1]),
+              title, font=title_font, fill=PAPER)
+    sub_y = title_y + title_h + gap2
+    draw.text((x + 3 - sub_box[0], sub_y - sub_box[1]),
+              sub, font=sub_font, fill=MUTED)
     draw.line([(0, H - 1), (W, H - 1)], fill=LINE, width=1)
 
     out = OUT / f"{key}{suffix}.png"
