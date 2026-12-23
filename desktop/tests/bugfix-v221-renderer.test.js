@@ -31,7 +31,7 @@ function slice(src, start, end) {
 
 test('main: screen imported (window position restore not silently dead)', () => {
   assert.ok(main.includes(
-    "const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session }"),
+    "const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell }"),
     'screen destructured from electron');
   assert.ok(main.includes('screen.getAllDisplays()'));
 });

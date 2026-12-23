@@ -1701,3 +1701,115 @@ body[data-theme=light] .arcCell,body[data-theme=sepia] .arcCell{filter:brightnes
 /* .wsRow scrollbar-width:thin disabled the themed ::-webkit-scrollbar
    in Chromium, leaving a chunky native light bar under the frames. */
 .wsRow{scrollbar-width:auto}
+
+/* ================= v2.4.0 Elements menu + Write strip scaling =================
+   Fredy (Final Draft screenshot): double-Space Elements popup at caret.
+   Scenarist design system: panel, hairline, one accent, mono keys. */
+#elementsMenu{position:fixed;z-index:96;width:248px;max-height:min(72vh,560px);
+  overflow-y:auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow-pop);padding:6px;outline:none}
+#elementsMenu[hidden]{display:none}
+#elementsMenu .emHead{font-size:11px;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);padding:6px 10px 4px}
+#elementsMenu .emItem{display:flex;align-items:center;gap:10px;width:100%;
+  text-align:left;background:transparent;border:0;border-radius:7px;
+  padding:6px 10px;font-size:13px;color:var(--text);cursor:pointer}
+#elementsMenu .emItem.sel{background:var(--panel2)}
+#elementsMenu .emItem.current{font-weight:650}
+#elementsMenu .emKey{font-family:"Courier New",monospace;font-size:12px;
+  color:var(--muted);flex:none;width:30px}
+#elementsMenu .emItem.sel .emKey{color:var(--accentText)}
+#elementsMenu .emDot{margin-left:auto;width:7px;height:7px;border-radius:50%;
+  background:var(--accent);flex:none}
+body.zen #elementsMenu{display:none!important}
+@media print{#elementsMenu{display:none!important}}
+/* Write strip: reference frames GROW with the strip. Thumb height is
+   derived from --ws-height (head 30 + captions ~38 + padding), width
+   follows 16/9, Add-frame matches exactly, labels stay aligned. */
+#writeStrip{--ws-height:144px;
+  --ws-thumb-h:calc(var(--ws-height) - 92px);
+  --ws-thumb-w:calc(var(--ws-thumb-h) * 1.7778)}
+.wsRow{align-items:flex-start}
+.wsFrame{flex:0 0 var(--ws-thumb-w);width:var(--ws-thumb-w)}
+.wsFrame .wsImg,.wsFrame .wsGen{width:var(--ws-thumb-w);
+  height:var(--ws-thumb-h);min-height:40px}
+.wsFrame .wsDesc{max-width:var(--ws-thumb-w)}
+.wsFrame .wsMeta small{max-width:calc(var(--ws-thumb-w) - 36px)}
+.wsAddFrame{height:var(--ws-thumb-h);min-height:40px;width:var(--ws-thumb-w)}
+.wsFrame .wsGen span{font-size:12px}
+.wsFrame .wsGen b{font-size:13px}
+
+/* v2.4.0 shot list redesign: compact full-width aligned table */
+#production{max-width:1280px}
+.shotTable{width:100%;border-collapse:collapse;table-layout:fixed}
+.shotTable th{text-align:left;font-size:11px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted);font-weight:600;
+  padding:6px 8px;border-bottom:1px solid var(--line)}
+.shotTable td{vertical-align:middle;padding:6px 8px;
+  border-bottom:1px solid var(--line)}
+.shotTable tr.shotRow:hover td{background:var(--panel2)}
+.shotTable th:nth-child(1),.shotTable td:nth-child(1){width:30px}
+.shotTable th:nth-child(2),.shotTable td:nth-child(2){width:58px}
+.shotTable th:nth-child(3),.shotTable td:nth-child(3){width:104px}
+.shotTable th:nth-child(5),.shotTable td:nth-child(5){width:152px}
+.shotTable th:nth-child(6),.shotTable td:nth-child(6){width:74px}
+.shotTable th:nth-child(7),.shotTable td:nth-child(7){width:118px;text-align:right}
+.shotThumbWrap{position:relative;display:block;width:92px;height:52px}
+.shotThumbWrap .shotThumb,.shotThumbWrap .shotThumbGen{width:92px;height:52px;
+  border-radius:6px;display:flex}
+.shotThumbGen{align-items:flex-end;justify-content:space-between;
+  padding:5px 7px;box-sizing:border-box;background:var(--panel2);
+  border:1px solid var(--line)}
+.shotImgBtn{position:absolute;right:4px;bottom:4px;width:20px;height:20px;
+  padding:0;line-height:1;border-radius:6px;font-size:14px;
+  background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.25);
+  opacity:0;transition:opacity .12s}
+.shotRow:hover .shotImgBtn,.shotImgBtn:focus-visible{opacity:1}
+.shotImgDel{position:absolute;right:28px;bottom:4px;width:20px;height:20px;
+  padding:0;line-height:1;border-radius:6px;opacity:0}
+.shotRow:hover .shotImgDel,.shotImgDel:focus-visible{opacity:1}
+.shotDescLine{display:flex;align-items:baseline;gap:10px;min-width:0}
+.shotDescLine b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shotDescLine small{color:var(--muted);white-space:nowrap}
+.shotDetails{margin-top:2px}
+.shotDetails summary{font-size:11.5px}
+.shotTable select{width:118px;max-width:118px}
+.shotTakes{width:56px}
+.shotActions button{white-space:nowrap}
+@media (max-width:900px){
+  .shotTable th:nth-child(3),.shotTable td:nth-child(3){width:76px}
+  .shotThumbWrap,.shotThumbWrap .shotThumb,.shotThumbWrap .shotThumbGen{width:64px;height:38px}
+  .shotDescLine{flex-direction:column;gap:0}
+  .shotTable th:nth-child(5),.shotTable td:nth-child(5){width:128px}
+}
+/* v2.4.0 production full width + custom export dialog */
+.prodGrid{grid-template-columns:minmax(0,1fr)}
+.exportGrid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.exportCol h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--muted)}
+.exportCol label{display:block;margin:8px 0 3px;font-size:12.5px;color:var(--muted)}
+.exportCol input[type="text"],.exportCol input:not([type]),.exportCol select{
+  width:100%;box-sizing:border-box;background:var(--panel2);
+  border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--text)}
+.exportCheck{display:flex!important;align-items:center;gap:7px;color:var(--text)!important}
+.exportFormats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.exportFormats button{border:1px solid var(--line);background:transparent;
+  color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12.5px}
+.exportFormats button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.exportSummary{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+@media (max-width:760px){.exportGrid{grid-template-columns:1fr}}
+#docCard:has(.exportGrid){max-width:880px}
+.exportCol .exportCheck input[type="checkbox"]{width:auto;flex:none;margin:0}
+/* v2.4.0 navigator: never clip letters — full width or clean rail */
+#navigator{flex:0 0 auto;min-width:196px;overflow-x:hidden}
+body.nav-collapsed #navigator{width:46px;min-width:46px}
+.sceneItem{overflow:hidden}
+.sceneItem .sceneMain{min-width:0;overflow:hidden}
+.sceneItem .sceneMain *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){
+  #navigator{width:46px;min-width:46px;padding:14px 6px}
+  #navigator h3,#addScene,.sceneItem .sceneMain,
+  .navAct,.navActBar{display:none}
+  .navHead{justify-content:center}
+  .sceneItem{justify-content:center;padding:7px 2px}
+}

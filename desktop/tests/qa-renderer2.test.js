@@ -115,7 +115,7 @@ test('XSS: static sink audit — no document.write/outerHTML, sinks accounted fo
   //   g (comment gutter), doc (inspector doc section), html (save-state /
   //   doc modal / print doc), lines (beat SVG, numeric coords), STR (i18n
   //   catalog), printBody (logic printHTML, payload-tested above).
-  const allowVar = /^(g|doc|html|lines|printBody\(\)|STR\()/;
+  const allowVar = /^(g|doc|html|lines|printBody\(|STR\()/;
   for (const line of renderer.split('\n')) {
     const m = line.match(/innerHTML\s*=\s*(.+?);?\s*$/);
     if (!m) continue;

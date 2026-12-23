@@ -19,7 +19,7 @@ rm -rf "$OUT/resources/app"; mkdir -p "$OUT/resources/app"
 cp -r app/. "$OUT/resources/app/"
 cp scenarist.ico "$OUT/scenarist.ico"
 cat > "$OUT/README.txt" <<'EOF'
-Scenarist 2.3.2 - portable Windows program
+Scenarist 2.4.0 - portable Windows program
 ==========================================
 1. Extract the whole folder (do not run from inside the zip).
 2. Double-click Scenarist.exe.
@@ -32,7 +32,7 @@ Budget, Call Sheets, sync folder, LAN collab, auto-update check.
 File > Save Project Backup (.json) keeps shot list / breakdown / snapshots.
 EOF
 cat > "$OUT/CITESTE-MA.txt" <<'EOF'
-Scenarist 2.3.2 - program Windows portabil (interfata EN/RO)
+Scenarist 2.4.0 - program Windows portabil (interfata EN/RO)
 ==================================================================
 1. Dezarhiveaza tot folderul (nu rula din interiorul zip-ului).
 2. Dublu-click pe Scenarist.exe.
@@ -48,8 +48,10 @@ cd "$ROOT/dist" && rm -f Scenarist-Windows-x64.zip && zip -qr Scenarist-Windows-
 echo "Portable: $ROOT/dist/Scenarist-Windows-x64.zip"
 ls -lh "$ROOT/dist/Scenarist-Windows-x64.zip"
 if command -v makensis >/dev/null 2>&1; then
-  echo "Building NSIS installer..."
-  (cd "$ROOT/desktop" && makensis -V2 installer.nsi)
+  APP_VERSION="$(python3 -c "import json;print(json.load(open('$ROOT/desktop/app/package.json'))['version'])")"
+  echo "Building NSIS installer v$APP_VERSION..."
+  python3 "$ROOT/desktop/tools/make-installer-assets.py" "$APP_VERSION"
+  (cd "$ROOT/desktop" && makensis -V2 -DVERSION="$APP_VERSION" installer.nsi)
   ls -lh "$ROOT/dist/Scenarist-Setup-x64.exe"
 else
   echo "makensis not available - installer skipped (installer.nsi is ready)."

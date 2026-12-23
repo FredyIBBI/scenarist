@@ -134,8 +134,10 @@ test('update: project feed cannot auto-check; sha256 + installer ext + O_EXCL', 
   assert.ok(upd.includes("localStorage.getItem('scenarist-update-feed-url')"),
     'app-level feed');
   assert.ok(upd.includes(': appUpdateFeed();'), 'auto check uses app feed only');
-  assert.ok(renderer.includes('if (appCheckUpdatesOnStart() && appUpdateFeed())'),
-    'start check gated on app-level feed/flag');
+  assert.ok(renderer.includes('if (appCheckUpdatesOnStart())'),
+    'start check gated on app-level flag (GitHub feed default)');
+  assert.ok(renderer.includes('releases/latest/download/update.json'),
+    'GitHub Releases update feed');
   assert.ok(!renderer.includes('if (settings().checkUpdatesOnStart)'),
     'project flag alone never auto-checks');
   assert.ok(upd.includes('downloadUpdate(res.url, res.sha256)'), 'sha passed');

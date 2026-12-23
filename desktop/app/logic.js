@@ -6,6 +6,52 @@
   const ON_TAB = { sceneHeading:'transition', action:'character', character:'parenthetical', parenthetical:'dialogue', dialogue:'parenthetical', transition:'sceneHeading', shot:'character', centered:'action', section:'sceneHeading' };
   const ON_SHIFT_TAB = { sceneHeading:'shot', action:'sceneHeading', character:'transition', parenthetical:'character', dialogue:'character', transition:'action', shot:'sceneHeading', centered:'action', section:'action' };
   const SHORTCUTS = { '1':'sceneHeading','2':'action','3':'character','4':'parenthetical','5':'dialogue','6':'transition','7':'shot' };
+  /* v2.4.0 Final Draft-style Elements menu (double-Space at block start).
+     FD element names map onto our kinds; FD-only elements keep their
+     identity in block.sub so Fountain/FDX/project round-trips preserve
+     them (FDX Type + CustomSub; Fountain depth/synopsis/lyric markers
+     or a [[scenarist:sub]] note where Fountain has no native form). */
+  const ELEMENT_MENU = [
+    { key:'G', id:'general', kind:'action', sub:'general' },
+    { key:'S', id:'sceneHeading', kind:'sceneHeading' },
+    { key:'A', id:'action', kind:'action' },
+    { key:'C', id:'character', kind:'character' },
+    { key:'P', id:'parenthetical', kind:'parenthetical' },
+    { key:'D', id:'dialogue', kind:'dialogue' },
+    { key:'T', id:'transition', kind:'transition' },
+    { key:'H', id:'shot', kind:'shot' },
+    { key:'L', id:'castList', kind:'action', sub:'castList' },
+    { key:'N', id:'newAct', kind:'centered', sub:'newAct' },
+    { key:'Q', id:'sequence', kind:'section', sub:'sequence' },
+    { key:'O', id:'endOfAct', kind:'centered', sub:'endOfAct' },
+    { key:'0', id:'summary', kind:'section', sub:'summary' },
+    { key:'1', id:'outline1', kind:'section', sub:'outline1' },
+    { key:'2', id:'outline2', kind:'section', sub:'outline2' },
+    { key:'E', id:'section', kind:'section' },
+    { key:'Y', id:'synopsis', kind:'section', sub:'synopsis' },
+    { key:'M', id:'centered', kind:'centered' },
+    { key:'R', id:'lyric', kind:'dialogue', sub:'lyric' },
+    { key:'U', id:'dualDialogue', kind:'character', dual:true },
+  ];
+  const ELEMENT_SUBS = { general:'action', castList:'action', newAct:'centered',
+    endOfAct:'centered', sequence:'section', summary:'section',
+    outline1:'section', outline2:'section', synopsis:'section',
+    lyric:'dialogue' };
+  const validSub = (kind, sub) =>
+    (typeof sub === 'string' && ELEMENT_SUBS[sub] === kind) ? sub : null;
+  const elementMenuEntry = id => ELEMENT_MENU.find(e => e.id === id) || null;
+  // Apply a menu choice to a block (pure; renderer handles dual pairing).
+  function applyElementChoice(b, id) {
+    const e = elementMenuEntry(id); if (!b || !e) return null;
+    b.kind = e.kind;
+    if (e.sub) b.sub = e.sub; else delete b.sub;
+    return e;
+  }
+  const currentElementId = b => {
+    if (!b) return 'action';
+    if (b.sub && validSub(b.kind, b.sub)) return b.sub;
+    return b.kind;
+  };
   const SLUG_RE = /^(INT\.?\/EXT\.?|EXT\.?\/INT\.?|I\/E\.?|INT\.|EXT\.|EST\.|INT(?=\s+[A-ZĂÂÎȘȚÀ-Þ0-9])|EXT(?=\s+[A-ZĂÂÎȘȚÀ-Þ0-9])|EST(?=\s+[A-ZĂÂÎȘȚÀ-Þ0-9]))(?=[\s]|$)/i;
   const isSlugline = t => SLUG_RE.test(String(t||'').trim());
   // FD/WGA revision cycle incl. Tan + second cycle (fidelity/COMPARISON.md).
@@ -48,7 +94,9 @@
   };
   const CAPS_KINDS = ['sceneHeading','character','transition','shot'];
   let seq = 0; const uid = () => 'b' + Date.now().toString(36) + (++seq).toString(36) + Math.random().toString(36).slice(2,6);
-  const block = (kind, text) => ({ id: uid(), kind: KINDS.includes(kind) ? kind : 'action', text: String(text || '') });
+  const block = (kind, text, sub) => ({ id: uid(),
+    kind: KINDS.includes(kind) ? kind : 'action', text: String(text || ''),
+    ...(validSub(KINDS.includes(kind) ? kind : 'action', sub) ? { sub } : {}) });
 
 
   // --- shared validation helpers (normalize / security) ---
@@ -132,6 +180,8 @@
         kind: KINDS.includes(b.kind) ? b.kind : 'action',
         text: blockText(b.text).slice(0, 2000000),
         ...(b.dual === 'left' || b.dual === 'right' ? { dual: b.dual } : {}),
+        ...(validSub(KINDS.includes(b.kind) ? b.kind : 'action', b.sub)
+          ? { sub: b.sub } : {}),
         ...(rev ? { rev } : {}),
         ...(b.autoContd ? { autoContd: true } : {}),
         ...(b.contdOptOut ? { contdOptOut: true } : {}) });
@@ -747,7 +797,9 @@
         // dialogue let the following action/cue be swallowed as the
         // speech, and empty action/section/heading vanished. Emit the
         // marker form the parser reads back as the same empty kind.
-        if (b.kind === 'section') out.push('#');
+        if (b.sub === 'summary' || b.sub === 'synopsis') out.push('=');
+        else if (b.kind === 'section')
+          out.push({ sequence:'##', outline1:'###', outline2:'####' }[b.sub] || '#');
         else if (b.kind === 'sceneHeading') out.push('.');
         else if (b.kind === 'character')
           out.push('@' + (b.dual === 'right' ? ' ^'
@@ -765,19 +817,26 @@
           // encoding); orphan empty dialogue uses our \> extension.
           out.push(inSpeech ? '  ' : '\\>');
         } else if (b.kind === 'transition') out.push('>');
-        else if (b.kind === 'centered') out.push('> <');
+        else if (b.kind === 'centered')
+          out.push('> <' + (b.sub ? ' [[scenarist:' + b.sub + ']]' : ''));
         else if (b.kind === 'shot') out.push('!!');
-        else out.push('!'); // empty action
+        else out.push('!' + (b.sub ? ' [[scenarist:' + b.sub + ']]' : '')); // empty action
         const tightEmpty = (b.kind === 'character' && next &&
             (next.kind === 'dialogue' || next.kind === 'parenthetical')) ||
           (b.kind === 'parenthetical' && next && next.kind === 'dialogue');
         if (!tightEmpty) out.push('');
         return;
       }
-      if (b.kind === 'section') {
-        out.push(/^#{2,6}\s/.test(t) ? t : '# ' + t.replace(/^#+\s*/, ''));
+      if (b.sub === 'summary' || b.sub === 'synopsis') {
+        out.push('= ' + t);
+      } else if (b.kind === 'section') {
+        const depth = { sequence:'##', outline1:'###', outline2:'####' }[b.sub];
+        out.push(depth && !/^#{2,6}\s/.test(t)
+          ? depth + ' ' + t.replace(/^#+\s*/, '')
+          : (/^#{2,6}\s/.test(t) ? t : '# ' + t.replace(/^#+\s*/, '')));
       } else if (b.kind === 'centered') {
-        out.push('> ' + t + ' <');
+        out.push('> ' + t + ' <'
+          + (b.sub ? ' [[scenarist:' + b.sub + ']]' : ''));
       } else if (b.kind === 'transition') {
         out.push('> ' + t.replace(/<$/, '\\<'));
       } else if (b.kind === 'sceneHeading') {
@@ -824,7 +883,8 @@
         const prev = blocks[i - 1];
         const inSpeech = prev && (prev.kind === 'character' ||
           prev.kind === 'parenthetical');
-        if (!inSpeech) out.push('\\> ' + t); // orphan dialogue extension
+        if (b.sub === 'lyric') out.push('~ ' + t);
+        else if (!inSpeech) out.push('\\> ' + t); // orphan dialogue extension
         // Parenthetical-looking dialogue is escaped so it re-parses as
         // dialogue; a literal '\(beat)' is double-escaped so the
         // parser's single unescape restores the backslash.
@@ -841,8 +901,9 @@
           (/^(FADE IN:|FADE OUT\.?|.*\bTO:)$/.test(t) && isCaps(t)) ||
           (isCaps(plain) && plain.length <= 40 && next && String(next.text || '').trim() &&
             !isSlugline(extractNotes(String(next.text)).clean.trim()));
-        out.push(wouldMisparse ? (t.startsWith('! ') || t.startsWith('!! ')
-          ? '! ' + t : '!' + t) : t);
+        out.push((wouldMisparse ? (t.startsWith('! ') || t.startsWith('!! ')
+          ? '! ' + t : '!' + t) : t)
+          + (b.sub ? ' [[scenarist:' + b.sub + ']]' : ''));
       }
       const tight = (b.kind === 'character' && next &&
           (next.kind === 'dialogue' || next.kind === 'parenthetical')) ||
@@ -921,7 +982,13 @@
         if (!tFull.slice(2).includes('*/')) inBoneyard = true;
         continue;
       }
-      const t = extractNotes(tFull).clean.replace(/[ \t]{2,}/g, ' ').trim();
+      const subMark = tFull.match(/\[\[scenarist:(\w+)\]\]\s*$/);
+      const pendingSub = subMark && ELEMENT_SUBS[subMark[1]] ? subMark[1] : null;
+      const tFullClean = pendingSub
+        ? tFull.replace(/\s*\[\[scenarist:\w+\]\]\s*$/, '') : tFull;
+      const t = extractNotes(tFullClean).clean.replace(/[ \t]{2,}/g, ' ').trim();
+      const pushSub = blk => { if (pendingSub && validSub(blk.kind, pendingSub))
+        blk.sub = pendingSub; state.blocks.push(blk); return blk; };
       if (!tFull) {
         // A two-space line inside a speech is an explicit empty
         // dialogue line, not a paragraph break: without it the next
@@ -965,10 +1032,16 @@
       if (!t && tFull.startsWith('[[')) { // note-only line: keep as action note
         state.blocks.push(block('action', tFull)); expectDialogue = false; continue;
       }
-      if (/^#{1,6}\s/.test(tFull) || /^#{1,6}$/.test(tFull)) {
-        const depth = (tFull.match(/^#+/) || ['#'])[0].length;
+      if (/^#{1,6}\s/.test(tFullClean) || /^#{1,6}$/.test(tFullClean)) {
+        const depth = (tFullClean.match(/^#+/) || ['#'])[0].length;
+        const sub = { 2:'sequence', 3:'outline1', 4:'outline2' }[depth];
         state.blocks.push(block('section',
-          depth >= 2 ? tFull : tFull.replace(/^#+\s*/, '')));
+          depth >= 2 ? tFullClean : tFullClean.replace(/^#+\s*/, ''), sub));
+        expectDialogue = false; continue;
+      }
+      if (/^~\s/.test(tFullClean) || tFullClean === '~') {
+        state.blocks.push(block('dialogue',
+          tFullClean.replace(/^~\s*/, ''), 'lyric'));
         expectDialogue = false; continue;
       }
       if (/^!!(\s|$)/.test(tFull)) { // our shot extension (generic shots)
@@ -983,10 +1056,15 @@
         state.blocks.push(block('parenthetical', tFull.slice(1)));
         expectDialogue = true; continue;
       }
-      if (/^=\s/.test(tFull) || tFull === '=') { expectDialogue = false; continue; } // synopsis
-      if (/^>.*<$/.test(tFull) && !/^>.*\\<$/.test(tFull)) {
-        state.blocks.push(block('centered',
-          tFull.replace(/^>\s*/, '').replace(/\s*<$/, '')));
+      if (/^=\s/.test(tFullClean) || tFullClean === '=') {
+        // Fountain synopsis = FD Summary element (v2.4.0: kept, not dropped)
+        state.blocks.push(block('section',
+          tFullClean.replace(/^=\s*/, ''), 'summary'));
+        expectDialogue = false; continue;
+      }
+      if (/^>.*<$/.test(tFullClean) && !/^>.*\\<$/.test(tFullClean)) {
+        pushSub(block('centered',
+          tFullClean.replace(/^>\s*/, '').replace(/\s*<$/, '')));
         expectDialogue = false; continue;
       }
       if (/^>/.test(tFull)) {
@@ -1008,8 +1086,8 @@
         else if (dualLeft) ch.dual = 'left';
         state.blocks.push(ch); expectDialogue = true; continue;
       }
-      if (/^!/.test(tFull)) {
-        state.blocks.push(block('action', tFull.slice(1).trim()));
+      if (/^!/.test(tFullClean)) {
+        pushSub(block('action', tFullClean.slice(1).trim()));
         expectDialogue = false; continue;
       }
       if (isSlugline(t)) {
@@ -1036,13 +1114,13 @@
         if (dualRight) markDualRight(ch);
         state.blocks.push(ch); expectDialogue = true; continue;
       }
-      let txt = tFull;
+      let txt = tFullClean;
       while (i < lines.length && lines[i].trim() &&
              !isSlugline(extractNotes(lines[i].trim()).clean.trim()) &&
              !lines[i].trim().startsWith('/*')) {
         txt += ' ' + lines[i].trim(); i++;
       }
-      state.blocks.push(block('action', txt));
+      pushSub(block('action', txt));
     }
     return normalizeState(state);
   }
@@ -1087,6 +1165,13 @@
     const align = b.kind === 'centered' ? ' Alignment="Center"' : '';
     const custom = (b.kind === 'centered' || b.kind === 'section')
       ? ' CustomKind="' + b.kind + '"' : '';
+    const sub = validSub(b.kind, b.sub);
+    const customSub = sub ? ' CustomSub="' + sub + '"' : '';
+    const FDX_SUB_TYPE = { general:'General', castList:'Cast List',
+      newAct:'New Act', endOfAct:'End of Act', sequence:'Sequence',
+      summary:'Summary', outline1:'Outline 1', outline2:'Outline 2',
+      synopsis:'Summary', lyric:'Lyric' };
+    const fdxType = (sub && FDX_SUB_TYPE[sub]) || FDX_TYPE[b.kind];
     const rev = marked ? ' RevisionID="' + revId + '"' : '';
     const raw = CAPS_KINDS.includes(b.kind) ? b.text.trim().toUpperCase() : b.text.trim();
     const { clean: noNotes, notes: noteTexts } = extractNotes(raw);
@@ -1099,7 +1184,7 @@
     const texts = parseEmphasis(clean).map(r => '<Text' +
       fdxTextAttrs(marked ? revId : null, revColor, styleOf(r)) + '>' +
       esc(r.text) + '</Text>').join('');
-    return '<Paragraph Type="' + FDX_TYPE[b.kind] + '"' + align + custom + rev + '>' +
+    return '<Paragraph Type="' + fdxType + '"' + align + custom + customSub + rev + '>' +
       texts + notes + '</Paragraph>';
   }
   /* FD-shaped export (P5, mirroring core src/fdx.ts): body <Content> FIRST,
@@ -1302,7 +1387,12 @@
       'Parenthetical':'parenthetical','Dialogue':'dialogue','Transition':'transition',
       'Shot':'shot','General':'action','Cast List':'action',
       'New Act':'centered','End of Act':'centered','Sequence':'section',
+      'Summary':'section','Outline 1':'section','Outline 2':'section',
       'Lyric':'dialogue','Lyrics':'dialogue' };
+    const FDX_TYPE_SUB = { 'General':'general', 'Cast List':'castList',
+      'New Act':'newAct', 'End of Act':'endOfAct', 'Sequence':'sequence',
+      'Summary':'summary', 'Outline 1':'outline1', 'Outline 2':'outline2',
+      'Lyric':'lyric', 'Lyrics':'lyric' };
     const safeCp = n => (Number.isFinite(n) && n >= 0 && n <= 0x10FFFF &&
       !(n >= 0xD800 && n <= 0xDFFF)) ? String.fromCodePoint(n) : '\uFFFD';
     const unesc = t => String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')
@@ -1474,7 +1564,11 @@
         : (TYPE[p.type] || 'action');
       if (!p.attrs.CustomKind && p.type === 'General' && p.attrs.Alignment === 'Center')
         kind = 'centered';
-      const b = block(kind, text);
+      const sub = validSub(kind, p.attrs.CustomSub)
+        || (p.type === 'Summary' && p.attrs.CustomSub === 'synopsis'
+          ? 'synopsis' : null)
+        || validSub(kind, FDX_TYPE_SUB[p.type]);
+      const b = block(kind, text, sub);
       if (dual) b.dual = dual;
       const revColor = (p.revisionId && revById[p.revisionId]) ||
         (p.revisionId && activeColor) || null;
@@ -4153,6 +4247,12 @@
       resetExampleProject:'Reset example project', shotTemplates:'Shot templates',
       sluglineBuilder:'Slugline builder',
       exportStoryboard:'Export storyboard…',
+      elements:'Elements', elementsMenu:'Elements menu',
+      general:'General', castList:'Cast List', newAct:'New Act',
+      endOfAct:'End of Act', sequence:'Sequence', summary:'Summary',
+      outline1:'Outline 1', outline2:'Outline 2', synopsis:'Synopsis',
+      lyric:'Lyric', dualDialogue:'Dual Dialogue',
+      sceneHeading:'Scene Heading',
     },
     ro: {
       editor:'Editor', corkboard:'Panou cu fișe', beats:'Momente-cheie',
@@ -4254,6 +4354,12 @@
       resetExampleProject:'Resetează proiectul exemplu', shotTemplates:'Șabloane de cadre',
       sluglineBuilder:'Constructor de slugline',
       exportStoryboard:'Exportă storyboard…',
+      elements:'Elemente', elementsMenu:'Meniu elemente',
+      general:'General', castList:'Listă distribuție', newAct:'Act nou',
+      endOfAct:'Sfârșit de act', sequence:'Secvență', summary:'Rezumat',
+      outline1:'Schiță 1', outline2:'Schiță 2', synopsis:'Sinopsis',
+      lyric:'Versuri', dualDialogue:'Dialog dual',
+      sceneHeading:'Titlu de scenă',
     },
   };
   // Hyphenated template ids also resolve directly: t(lang, 'tpl_' + id).
@@ -8247,6 +8353,22 @@
           runtimeMin: 8, stillsCount: 0, posterReady: false, subtitles: ['en'] },
         doctorThresholds: {},
       },
+      // Tutorial guide lives in Scratchpad (Plan): numbered tour of
+      // Write -> Plan -> Produce -> Analyze -> Export on this project.
+      scratchpad: [
+        { id: 'ex-guide-1', kind: 'action', at: '',
+          text: 'START HERE — a 5-minute tour. This example is a complete short film: 7 scenes, storyboard, shot list, schedule, budget.' },
+        { id: 'ex-guide-2', kind: 'action', at: '',
+          text: '1) WRITE: press Enter after a slugline, Tab to change element, double-Space (or Ctrl+Space) for the Elements menu. The strip under the page shows storyboard frames; drag its top edge to grow them.' },
+        { id: 'ex-guide-3', kind: 'action', at: '',
+          text: '2) PLAN: Corkboard and Beats show the 7 scenes as cards; Bible holds ANA / MATEI / DOBRE; this Scratchpad is where cut lines live.' },
+        { id: 'ex-guide-4', kind: 'action', at: '',
+          text: '3) PRODUCE: Shot List (status, takes, board link), Storyboard board C1-C8 with arrows, Coverage score, Schedule, Budget, Call Sheets.' },
+        { id: 'ex-guide-5', kind: 'action', at: '',
+          text: '4) ANALYZE: Script Doctor findings, Analytics, Table Read voices.' },
+        { id: 'ex-guide-6', kind: 'action', at: '',
+          text: '5) EXPORT: Ctrl+E opens Export — edit the title page (Written by starts blank: your name), pick PDF / Fountain / FDX / DOCX and options. Delete this example anytime from the launcher card; restore it in Settings.' },
+      ],
       titlePage: { contact: '', draftDate: '', copyright: '',
         credit: 'Written by' },
       settings: { pageSize: 'Letter', templateId: 'short',
@@ -8326,10 +8448,11 @@
     {id:'trackChanges',labelKey:'trackChanges',group:'edit',keywords:'track changes accept reject'},
     {id:'addScene',labelKey:'addScene',group:'edit',keywords:'new scene slugline'},
     {id:'moveToScratchpad',labelKey:'moveToScratchpad',group:'edit',keywords:'scratchpad cut boneyard',shortcut:'Ctrl+Shift+B'},
-    ...['sceneHeading','action','character','parenthetical','dialogue','transition','shot','centered','section']
-      .map((k,i) => ({ id:'element:'+k, labelKey:k==='sceneHeading'?'slugline':k,
-        group:'element', keywords:'element format '+k,
-        shortcut:i<7 ? 'Ctrl+'+(i+1) : '' })),
+    {id:'elementsMenu',labelKey:'elementsMenu',group:'element',
+      keywords:'elements menu final draft double space general cast list new act sequence summary outline lyric',shortcut:'Ctrl+Space'},
+    ...ELEMENT_MENU.map(e => ({ id:'element:'+e.id, labelKey:e.id==='sceneHeading'?'slugline':e.id,
+      group:'element', keywords:'element format '+e.id+' ['+e.key+']',
+      shortcut:'' })),
     {id:'format:bold',labelKey:'bold',group:'element',keywords:'bold format emphasis'},
     {id:'format:italic',labelKey:'italic',group:'element',keywords:'italic format emphasis'},
     {id:'format:underline',labelKey:'underline',group:'element',keywords:'underline format emphasis'},
@@ -8723,6 +8846,8 @@
     storyboardExportCSV, storyboardExportJSON,
     storyboardContactSheetLayout, storyboardContactSheetSVG,
     storyboardExportFilename,
+    ELEMENT_MENU, ELEMENT_SUBS, validSub, elementMenuEntry,
+    applyElementChoice, currentElementId,
     SNIPPET_CATEGORIES, SNIPPETS, SHOT_STATUSES, CUE_EXTENSIONS,
     TRANSITION_WORDS, SLUGLINE_TIMES, snippetLabel, normalizeSnippetBlocks,
     normalizeCustomSnippets, normalizeShotTemplates, normalizeWriter,

@@ -59,7 +59,7 @@ app.whenReady().then(async () => {
   };
 
   await win.loadFile(path.join(__dirname, '..', 'app', 'index.html'));
-  await js(`try{localStorage.setItem('scenarist-tutorial-seen','1')}catch(e){}
+  await js(`try{localStorage.setItem('scenarist-tutorial-seen','1'); localStorage.setItem('scenarist-update-check-on-start','0')}catch(e){}
     window.confirm = () => false; window.prompt = () => null; true`);
   await sleep(1300);
   await js(`openExampleProject(); true`); await sleep(600);
@@ -249,9 +249,28 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('#boardMore').click(); true`); }, '#boardMenu');
   await auditSurface('storyboard-export-dialog', async () => {
     await js(`switchView('storyboard'); openStoryboardExport(); true`); }, '#docModal');
+  await auditSurface('export-dialog', async () => {
+    await js(`switchView('editor'); openExportModal(); true`); }, '#docModal');
   await auditSurface('launcher', async () => {
     await js(`openStartScreen(); true`); }, '#startScreen');
   await js(`closeStartScreen(false); true`).catch(() => {});
+  await auditSurface('elements-menu', async () => {
+    await js(`(async () => { await openExampleProject();
+      switchView('editor');
+      const last = state.blocks[state.blocks.length - 1];
+      const nb = insertAfter(last, 'action', '', null, true);
+      renderEditor(nb.id, 0);
+      const ta = document.querySelector(
+        'textarea.blk[data-id="' + nb.id + '"]');
+      ta.scrollIntoView({block:'center'}); ta.focus();
+      ta.setSelectionRange(0, 0);
+      openElementsMenu(nb, ta);
+      return true; })()`);
+    console.log('elements-menu state', await js(
+      `document.querySelector('#elementsMenu').hidden + '/' +
+       document.querySelectorAll('#elementsMenu [data-em]').length`));
+  }, '#elementsMenu');
+  await key('Escape');
   await auditSurface('snippet-picker', async () => {
     await js(`switchView('editor'); openSnippetPicker(); true`); }, '#snippetPicker');
   await key('Escape');

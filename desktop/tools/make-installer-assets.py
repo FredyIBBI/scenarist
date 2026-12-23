@@ -16,6 +16,7 @@ Background and accent colours are sampled from logo.png itself.
 Re-run: python3 desktop/tools/make-installer-assets.py
 """
 from collections import Counter
+import json, sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -103,7 +104,14 @@ def fit_font(draw, kind, text, start, max_width):
     return font(kind, size)
 
 
-def welcome(logo, bg, accent) -> Image.Image:
+def app_version() -> str:
+    if len(sys.argv) > 1:
+        return sys.argv[1]
+    pkg = DESKTOP / 'app' / 'package.json'
+    return json.loads(pkg.read_text())['version']
+
+
+def welcome(logo, bg, accent, version) -> Image.Image:
     w, h = 164, 314
     img = panel(w, h, bg, accent)
     draw = ImageDraw.Draw(img)
@@ -111,7 +119,7 @@ def welcome(logo, bg, accent) -> Image.Image:
 
     paste_logo(img, logo, w // 2, 82, 118)
     centred(draw, w // 2, 150, 'Scenarist',
-            fit_font(draw, 'bold', 'Scenarist', 27, w - 16), white)
+            fit_font(draw, 'bold', 'Scenarist', 27, w - 40), white)
     # Accent rule under the wordmark.
     draw.rectangle([(w // 2 - 18) * SS, 190 * SS,
                     (w // 2 + 18) * SS, 193 * SS], fill=accent)
@@ -122,7 +130,19 @@ def welcome(logo, bg, accent) -> Image.Image:
             tracking=1)
     centred(draw, w // 2, 266, 'PRODUCE · ANALYZE', font('bold', 9), accent,
             tracking=1)
-    centred(draw, w // 2, 290, 'Version 1.9.0', font('regular', 9), grey)
+    # Film-strip perforations down both edges.
+    for y in range(10, h - 14, 22):
+        for x in (3, w - 9):
+            draw.rounded_rectangle([x * SS, y * SS, (x + 6) * SS,
+                                    (y + 11) * SS], radius=2 * SS,
+                                   fill=(72, 72, 80))
+    # Version pill.
+    label = f'Version {version}'
+    tw = draw.textlength(label, font=font('bold', 9)) / SS
+    draw.rounded_rectangle([(w // 2 - tw / 2 - 10) * SS, 286 * SS,
+                            (w // 2 + tw / 2 + 10) * SS, 304 * SS],
+                           radius=9 * SS, outline=accent, width=SS)
+    centred(draw, w // 2, 289, label, font('bold', 9), white)
     draw.rectangle([0, (h - 4) * SS, w * SS, h * SS], fill=accent)
     return img.resize((w, h), Image.LANCZOS)
 
@@ -147,13 +167,14 @@ def main() -> None:
     logo = Image.open(LOGO).convert('RGBA')
     bg, accent = sample_colours(logo)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for name, img in (('welcome.bmp', welcome(logo, bg, accent)),
+    version = app_version()
+    for name, img in (('welcome.bmp', welcome(logo, bg, accent, version)),
                       ('header.bmp', header(logo, bg, accent))):
         path = OUT_DIR / name
         img.convert('RGB').save(path, 'BMP')  # 24-bit BMP for NSIS MUI
         print(f'{path}: {img.width}x{img.height} '
               f'({path.stat().st_size} bytes)')
-    print(f'logo {LOGO} ({logo.width}x{logo.height}) composited as-is; '
+    print(f'version {version}; logo {LOGO} ({logo.width}x{logo.height}) composited as-is; '
           f'panel bg={bg} accent={accent} sampled from it')
 
 

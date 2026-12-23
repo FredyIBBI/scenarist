@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0
+- Final Draft-style Elements menu: press Space twice at the start of an empty block (or Ctrl+Space) — [G] General, [S] Scene Heading, [A] Action, [C] Character, [P] Parenthetical, [D] Dialogue, [T] Transition, [H] Shot, [L] Cast List, [N] New Act, [Q] Sequence, [O] End of Act, [0] Summary, [1] Outline 1, [2] Outline 2, plus Section, Synopsis, Centered, Lyric, Dual Dialogue. Letter keys select instantly; Fountain/FDX round-trips preserve every element.
+- Write storyboard strip: compact by default; reference frames grow progressively as you drag the strip taller, so the reference image becomes actually visible; Add-frame card matches frame size and alignment at any height/zoom.
+- Shot list redesign: compact full-width aligned table (65px rows), overlay attach-image, no repeated labels, progressive-disclosure details.
+- Custom Export dialog (Ctrl+E / Export PDF button): edit title page (title, Written by, contact, draft date, copyright), format PDF/Fountain/FDX/DOCX/RTF/TXT/HTML/JSON backup, include-title-page / scene numbers / watermark / revision / page size options, live summary. EN/RO.
+- Neutral author: fresh profile, templates and example start with blank Written by ("Your Name" placeholder) — no personal name shipped or propagated.
+- Example project: deletable from the launcher (persisted), restorable in Settings, with a guided START HERE tour in Scratchpad (Write/Plan/Produce/Analyze/Export).
+- Installer: beautiful dark/orange film-strip branding with the real version generated per release (no stale bitmap version); updates in place over an existing install, preserving projects/library/settings, refreshing shortcuts and uninstaller.
+- Auto-update from GitHub Releases: check on launch (Settings toggle) + manual Check for updates, release notes, sha256-verified installer download and launch, offline-graceful.
+- Navigator: full width or clean icon rail at any window width/zoom — no clipped letters (resize sweep QA).
+- QA: desktop 347/347, core 311/311, interaction audit 1,439 controls found / 1,307 operated / 132 safely verified / 0 failed, visual matrix 102/102.
+
 ## 2.3.2
 - Fixed storyboard shot-size dropdown closing its own menu (attribute collision + mousedown re-render).
 - Exhaustive interaction audit harness: 1,383 controls enumerated, 1,262 operated, 0 failed.

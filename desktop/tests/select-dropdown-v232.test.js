@@ -1,5 +1,5 @@
 'use strict';
-/* v2.3.2 regression: Fredy's real-use bug — clicking the storyboard
+/* v2.4.0 regression: Fredy's real-use bug — clicking the storyboard
    card shot-size select (CU/WS/...) closed the dropdown instantly.
    Root causes: (1) attribute collision: card-size buttons S/M/L and
    card shot-size selects both used data-board-size, so the button
@@ -64,9 +64,9 @@ test('no data attribute is shared across element types with unscoped handlers', 
   }
 });
 
-test('version 2.3.2', () => {
-  assert.match(renderer, /APP_VERSION = '2\.3\.2'/);
+test('version 2.4.0', () => {
+  assert.match(renderer, /APP_VERSION = '2\.4\.0'/);
   const pkg = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', 'app', 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '2.3.2');
+  assert.strictEqual(pkg.version, '2.4.0');
 });

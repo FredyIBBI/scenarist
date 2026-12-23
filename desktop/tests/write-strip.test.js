@@ -135,10 +135,10 @@ test('write strip UI: bottom of Write, collapse/scope/add/dblclick, Zen hidden',
   assert.ok(L.t('ro', 'writeStripToggle').includes('banda de cadre'));
 });
 
-test('v2.3.2 version everywhere', () => {
-  assert.ok(indexHtml.includes('Scenarist v2.3.2'));
+test('v2.4.0 version everywhere', () => {
+  assert.ok(indexHtml.includes('Scenarist v2.4.0'));
   assert.ok(fs.readFileSync(path.join(root, 'app', 'package.json'), 'utf8')
-    .includes('"version": "2.3.2"'));
+    .includes('"version": "2.4.0"'));
   assert.ok(fs.readFileSync(path.join(root, 'installer.nsi'), 'utf8')
-    .includes('VIProductVersion "2.3.2.0"'));
+    .includes('VIProductVersion "${VERSION}.0"'));
 });

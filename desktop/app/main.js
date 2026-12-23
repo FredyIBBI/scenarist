@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell } = require('electron');
 const fs = require('fs'); const path = require('path');
 const crypto = require('crypto'); const http = require('http');
 const https = require('https'); const os = require('os');
@@ -686,6 +686,7 @@ ipcMain.handle('sync:write', async (e, opts = {}) => { assertSender(e);
 // Downloads are capped at 300 MB and aborted (partial file deleted) past it.
 const UPDATE_MAX_BYTES = 300 * 1024 * 1024;
 let lastUpdateFeed = null; // { url, sha256 } from the last update:check
+let lastDownloadedUpdate = null; // sha256-verified installer path
 function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5 } = {}) {
   return new Promise((resolve, reject) => {
     const attempt = (u, left) => {
@@ -832,7 +833,16 @@ ipcMain.handle('update:download', async (e, url, expectedSha256) => { assertSend
     return { error: 'sha256-mismatch' };
   }
   approvedPaths.add(dest);
+  lastDownloadedUpdate = dest;
   return { path: dest, sha256: digest, size: received };
+});
+
+ipcMain.handle('update:launch', async (e, p) => { assertSender(e);
+  // Only the sha256-verified installer from update:download may launch.
+  if (!lastDownloadedUpdate || p !== lastDownloadedUpdate)
+    return { error: 'not-verified' };
+  const err = await shell.openPath(lastDownloadedUpdate);
+  return err ? { error: err } : { ok: true };
 });
 
 // ---- P4: LAN collaboration (RFC 6455 server, no deps) ----------------------

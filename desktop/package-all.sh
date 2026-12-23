@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package Scenarist 2.3.2 for Windows, Linux and macOS (Electron 35.7.5, x64).
+# Package Scenarist 2.4.0 for Windows, Linux and macOS (Electron 35.7.5, x64).
 # Usage: bash package-all.sh [win] [linux] [mac]   (no args = all three)
 # Output in ../dist/: Scenarist-Windows-x64.zip (+ Scenarist-Setup-x64.exe if
 # makensis is present), Scenarist-Linux-x64.tar.gz, Scenarist-macOS-x64.zip.
@@ -7,7 +7,7 @@
 # All builds are unsigned: SmartScreen (Windows) / Gatekeeper (macOS) will warn.
 set -euo pipefail
 ELECTRON_VERSION="35.7.5"
-APP_VERSION="2.3.2"
+APP_VERSION="2.4.0"
 cd "$(dirname "$0")"
 DESKTOP="$(pwd)"
 ROOT="$(cd .. && pwd)"
@@ -138,20 +138,20 @@ EOF
 
 build_mobile() {
   echo "=== Mobile PWA ==="
-  rm -f "$DIST/Scenarist-Mobile-PWA.zip"
-  (cd "$DESKTOP" && zip -qr "$DIST/Scenarist-Mobile-PWA.zip" mobile)
+  rm -f
+  (cd "$DESKTOP" && zip -qr mobile)
   echo "Mobile: $DIST/Scenarist-Mobile-PWA.zip"
 }
 
 [ "$want_win" -eq 1 ] && build_windows
-build_mobile
+# PC only (Fredy): no mobile build
 [ "$want_linux" -eq 1 ] && build_linux
 [ "$want_mac" -eq 1 ] && build_mac
 
 echo
 echo "=== Artifacts (Scenarist $APP_VERSION) ==="
 for f in "$DIST/Scenarist-Windows-x64.zip" "$DIST/Scenarist-Setup-x64.exe" \
-         "$DIST/Scenarist-Linux-x64.tar.gz" "$DIST/Scenarist-macOS-x64.zip" "$DIST/Scenarist-Mobile-PWA.zip"; do
+         "$DIST/Scenarist-Linux-x64.tar.gz" "$DIST/Scenarist-macOS-x64.zip"; do
   if [ -f "$f" ]; then
     ls -lh "$f"
     sha256sum "$f"

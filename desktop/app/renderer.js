@@ -1,7 +1,6 @@
 'use strict';
 const L = window.ScriptLogic, $ = s => document.querySelector(s);
 const SAMPLE = `Title: Bacau, 2026
-Author: Fredy
 
 # ACT I
 
@@ -693,7 +692,7 @@ scratchNote:'Cut lines live here instead of dying. Move a block here with Ctrl+S
 emptyWord:'(empty)',restoreWord:'Restore',
 compareVersionsLabel:'Compare versions',changedBlocks:'{changed} changed block(s), {same} unchanged.',
 noDifferences:'No differences.',
-titlePageLabel:'Title page',titleWord:'Title',authorWord:'Author',contactLabel:'Contact',
+titlePageLabel:'Title page',titleWord:'Title',authorWord:'Author',yourNamePlaceholder:'Your Name',contactLabel:'Contact',
 contactPlaceholder:'email / phone',draftDateLabel:'Draft date',draftDatePlaceholder:'e.g. 21 December 2026',
 copyrightLabel:'Copyright',copyrightPlaceholder:'e.g. (c) 2026',saveTitlePage:'Save title page',cancelWord:'Cancel',
 snapshotsLabel:'Snapshots',snapshotsNote:'Frozen copies of the whole project, stored inside it (max 20).',
@@ -773,7 +772,7 @@ openBible:'open Bible',scenesPass:'{passed} / {total} scene(s) pass.',womenInSce
 noneDetected:'none detected',twoWomen:'Two women',theyTalk:'They talk',notAboutMan:'Not about a man',passWord:'PASS',
 thesaurusTitle:'Thesaurus — “{word}”',clickSynonym:'Click a synonym to replace the selected word.',
 noSynonyms:'No synonyms in the built-in list for “{word}”. Try a more common word.',
-exportTitle:'Export — {title}',exportBtn:'Export',
+exportTitle:'Export — {title}',exportFormatLabel:'Format',includeTitlePageLabel:'Include title page',exportSummaryLabel:'Summary',exportNowLabel:'Export',writtenByLabel:'Written by',htmlLabel:'HTML',exportPagesScenes:'{pages} pages \u00b7 {scenes} scenes \u00b7 {file}',exportBtn:'Export',
 exportPdfDesc:'{file} · paginated, locked numbers, revision color',
 exportFountainDesc:'{file} · plain-text screenplay standard',
 exportFdxDesc:'{file} · for Final Draft / Fade In / WriterDuet',
@@ -816,7 +815,7 @@ launcherImport:'Import',launcherSearch:'Search projects…',launcherSortRecent:'
 launcherSortName:'Name A–Z',launcherGrid:'Grid view',launcherList:'List view',
 launcherContinue:'Continue',launcherBack:'Back to editor',launcherBlank:'Blank screenplay',
 launcherBlankDesc:'One slugline and a blank page. No structure imposed.',
-launcherExampleBadge:'Example',launcherPinned:'Pinned',launcherModified:'Modified {date}',
+launcherExampleBadge:'Example',exampleDeleted:'Example removed. Restore it anytime in Settings.',exampleRestore:'Restore example project',exampleRestored:'Example project restored.',launcherPinned:'Pinned',launcherModified:'Modified {date}',
 launcherStats:'{scenes} scenes · {pages} pages · {shots} shots',
 launcherCoverage:'coverage {score}/100',launcherNoCoverage:'no coverage yet',
 launcherOpenCard:'Open',launcherDuplicate:'Duplicate',launcherRename:'Rename',
@@ -1107,7 +1106,7 @@ scratchNote:'Replicile tăiate trăiesc aici în loc să moară. Mută un bloc a
 emptyWord:'(gol)',restoreWord:'Restaurează',
 compareVersionsLabel:'Compară versiuni',changedBlocks:'{changed} blocuri modificate, {same} neschimbate.',
 noDifferences:'Nicio diferență.',
-titlePageLabel:'Pagină de titlu',titleWord:'Titlu',authorWord:'Autor',contactLabel:'Contact',
+titlePageLabel:'Pagină de titlu',titleWord:'Titlu',authorWord:'Autor',yourNamePlaceholder:'Numele tău',contactLabel:'Contact',
 contactPlaceholder:'email / telefon',draftDateLabel:'Data versiunii',draftDatePlaceholder:'ex. 21 decembrie 2026',
 copyrightLabel:'Copyright',copyrightPlaceholder:'ex. (c) 2026',saveTitlePage:'Salvează pagina de titlu',cancelWord:'Anulează',
 snapshotsLabel:'Instantanee',snapshotsNote:'Copii înghețate ale întregului proiect, stocate în el (max. 20).',
@@ -1187,7 +1186,7 @@ openBible:'deschide Biblia',scenesPass:'{passed} / {total} scene trec.',womenInS
 noneDetected:'niciuna detectată',twoWomen:'Două femei',theyTalk:'Vorbesc între ele',notAboutMan:'Nu despre un bărbat',passWord:'TRECUT',
 thesaurusTitle:'Sinonime — „{word}”',clickSynonym:'Dă clic pe un sinonim pentru a înlocui cuvântul selectat.',
 noSynonyms:'Niciun sinonim în lista încorporată pentru „{word}”. Încearcă un cuvânt mai comun.',
-exportTitle:'Export — {title}',exportBtn:'Exportă',
+exportTitle:'Export — {title}',exportFormatLabel:'Format',includeTitlePageLabel:'Include pagina de titlu',exportSummaryLabel:'Rezumat',exportNowLabel:'Exportă',writtenByLabel:'Scris de',htmlLabel:'HTML',exportPagesScenes:'{pages} pagini \u00b7 {scenes} scene \u00b7 {file}',exportBtn:'Exportă',
 exportPdfDesc:'{file} · paginat, numere blocate, culoare de revizie',
 exportFountainDesc:'{file} · standard de scenariu în text simplu',
 exportFdxDesc:'{file} · pentru Final Draft / Fade In / WriterDuet',
@@ -1230,7 +1229,7 @@ launcherImport:'Importă',launcherSearch:'Caută proiecte…',launcherSortRecent
 launcherSortName:'Nume A–Z',launcherGrid:'Vizualizare grilă',launcherList:'Vizualizare listă',
 launcherContinue:'Continuă',launcherBack:'Înapoi la editor',launcherBlank:'Scenariu gol',
 launcherBlankDesc:'Un slugline și o pagină goală. Fără structură impusă.',
-launcherExampleBadge:'Exemplu',launcherPinned:'Fixat',launcherModified:'Modificat {date}',
+launcherExampleBadge:'Exemplu',exampleDeleted:'Exemplul a fost șters. Îl poți restaura din Setări.',exampleRestore:'Restaurează proiectul exemplu',exampleRestored:'Proiectul exemplu a fost restaurat.',launcherPinned:'Fixat',launcherModified:'Modificat {date}',
 launcherStats:'{scenes} scene · {pages} pagini · {shots} cadre',
 launcherCoverage:'acoperire {score}/100',launcherNoCoverage:'fără acoperire încă',
 launcherOpenCard:'Deschide',launcherDuplicate:'Duplică',launcherRename:'Redenumește',
@@ -1879,7 +1878,33 @@ function onPaste(e, b, ta) {
   else renderEditor(b.id, plan.focusCaret);
   toast([PT('pasteBlocks', { count: parsed.blocks.length }), ...notes].join(' '));
 }
+let lastEmptySpace = { id:'', at:0 };
 function onKey(e, b, ta) {
+  // v2.4.0 Final Draft Elements menu: Ctrl+Space anywhere in a block,
+  // or Space twice quickly at the start of an empty block (FD behaviour).
+  // Mid-sentence double-space typing is untouched.
+  if ((e.ctrlKey || e.metaKey) && e.code === 'Space' && !e.shiftKey) {
+    e.preventDefault(); syncSegment(b, ta); openElementsMenu(b, ta); return;
+  }
+  if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      ta.selectionStart === ta.selectionEnd &&
+      (+ta.dataset.start || 0) === 0) {
+    const onlySpace = b.text === ' ' && ta.selectionStart === 1;
+    const emptyStart = !b.text.trim() && ta.selectionStart === 0;
+    if (onlySpace) { // second Space after a lone leading space
+      e.preventDefault(); b.text = ''; ta.value = '';
+      openElementsMenu(b, ta); return;
+    }
+    if (emptyStart) {
+      const now = Date.now();
+      if (lastEmptySpace.id === b.id && now - lastEmptySpace.at < 700) {
+        e.preventDefault(); lastEmptySpace = { id:'', at:0 };
+        openElementsMenu(b, ta); return;
+      }
+      lastEmptySpace = { id:b.id, at:now };
+      e.preventDefault(); return; // swallow first Space, await second
+    }
+  }
   if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey &&
       !b.text.trim() && ta.selectionStart === 0 && ta.selectionEnd === 0 &&
       (+ta.dataset.start || 0) === 0) {
@@ -2136,11 +2161,16 @@ function updateElementNote() {
   const el = $('#elementNote'); if (!el) return;
   const b = state.blocks.find(x => x.id === focusId);
   el.innerHTML = b ? icon(ELEMENT_ICONS[b.kind] || 'type', 13) +
-    '<span>' + esc(elementLabel(b.kind)) + '</span>' : '';
+    '<span>' + esc(blockElementLabel(b)) + '</span>' : '';
 }
 function elementLabel(kind) {
   const key = kind === 'sceneHeading' ? 'slugline' : kind;
   const v = TT(key); return v === key ? kind : v;
+}
+function blockElementLabel(b) {
+  if (!b) return '';
+  const id = L.currentElementId(b);
+  return id === b.kind ? elementLabel(b.kind) : TT(id);
 }
 /* ---------- corkboard / outline ---------- */
 function renderCorkboard() {
@@ -2556,7 +2586,7 @@ function toggleFocusMode() { document.body.classList.toggle('focusMode'); render
 function toggleTypewriter() { settings().typewriter = !settings().typewriter;
   markDirty(); syncTypewriterBtn(); renderInspector();
   toast(settings().typewriter ? PT('typewriterOn') : PT('typewriterOff')); }
-$('#pdfBtn').addEventListener('click', exportPdf);
+$('#pdfBtn').addEventListener('click', () => openExportModal());
 $('#helpClose').addEventListener('click', closeHelpModal);
 $('#helpModal').addEventListener('click', e => { if (e.target.id === 'helpModal') closeHelpModal(); });
 $('#helpModal').addEventListener('keydown', e => trapTab($('#helpModal'), e));
@@ -2642,7 +2672,7 @@ function openTitlePage() {
   const tp = state.titlePage || {};
   openDocModal('<h2>' + esc(PT('titlePageLabel')) + '</h2>'
     + '<label for="tpTitle">' + esc(PT('titleWord')) + '</label><input id="tpTitle" value="' + esc(state.title) + '">'
-    + '<label for="tpAuthor">' + esc(PT('authorWord')) + '</label><input id="tpAuthor" value="' + esc(state.author) + '">'
+    + '<label for="tpAuthor">' + esc(PT('authorWord')) + '</label><input id="tpAuthor" value="' + esc(state.author) + '" placeholder="' + esc(PT('yourNamePlaceholder')) + '">'
     + '<label for="tpContact">' + esc(PT('contactLabel')) + '</label><input id="tpContact" value="' + esc(tp.contact) + '" placeholder="' + esc(PT('contactPlaceholder')) + '">'
     + '<label for="tpDate">' + esc(PT('draftDateLabel')) + '</label><input id="tpDate" value="' + esc(tp.draftDate) + '" placeholder="' + esc(PT('draftDatePlaceholder')) + '">'
     + '<label for="tpCopy">' + esc(PT('copyrightLabel')) + '</label><input id="tpCopy" value="' + esc(tp.copyright) + '" placeholder="' + esc(PT('copyrightPlaceholder')) + '">'
@@ -2845,9 +2875,9 @@ async function openRecent(p) {
   try { return await openFrom(await window.api.openPath(p)); }
   catch (e) { toast(PT('errOpen', { msg: e.message }), true); return false; }
 }
-function printBody() {
+function printBody(extra) {
   const st = settings();
-  return L.printHTML(state, { sceneNumbers: showSceneNumbers,
+  return L.printHTML(state, Object.assign({ sceneNumbers: showSceneNumbers,
     sceneLabels: sceneLabelsMap(),
     paginated: true,
     includeComments: !!st.includeCommentsPdf,
@@ -2856,16 +2886,18 @@ function printBody() {
     pageSize: st.pageSize,
     date: new Date().toLocaleDateString('en-GB'),
     watermark: st.watermarkOn ? st.watermarkText : '',
-    headerText: st.headerText });
+    headerText: st.headerText }, extra || {}));
 }
 function doPrint() { $('#printArea').innerHTML = printBody(); window.print(); }
-async function exportPdf() {
+async function exportPdf(opts) {
+  opts = opts || {};
   const name = L.sanitizeFilename(state.title, 'screenplay') + '.pdf';
-  if (!window.api || !window.api.exportPdf) { toast(PT('pdfDesktopOnly'), true); doPrint(); return; }
+  if (!window.api || !window.api.exportPdf) { toast(PT('pdfDesktopOnly'), true);
+    $('#printArea').innerHTML = printBody(opts.print); window.print(); return; }
   try {
     const st = settings();
-    const p = await window.api.exportPdf({ defaultName: name, html: printBody(),
-      pageSize: st.pageSize, headerText: st.headerText, pageNumStyle: st.pageNumStyle,
+    const p = await window.api.exportPdf({ defaultName: name, html: printBody(opts.print),
+      pageSize: opts.pageSize || st.pageSize, headerText: st.headerText, pageNumStyle: st.pageNumStyle,
       printBackground: true });
     if (p) { toast(PT('pdfSavedTo', { path: p })); $('#savedNote').textContent = PT('pdfSavedTo', { path: p }); }
   } catch (e) { toast(PT('errPdf', { msg: e.message }), true); }
@@ -2893,7 +2925,7 @@ async function menuAction(a) {
   else if (a === 'exportFdx') saveText(L.sanitizeFilename(state.title,'screenplay') + '.fdx', L.toFDX(state));
   else if (a === 'exportTxt') saveText(L.sanitizeFilename(state.title,'screenplay') + '.txt', L.toFountain(state));
   else if (a === 'print') doPrint();
-  else if (a === 'exportPdf') exportPdf();
+  else if (a === 'exportPdf') openExportModal();
   else if (a === 'saveBackup') saveBackup();
   else if (a === 'zen') document.body.classList.toggle('zen');
   else if (a === 'focusMode') document.body.classList.toggle('focusMode');
@@ -2980,7 +3012,7 @@ document.addEventListener('keydown', e => {
     if (!$('#palette').hidden || !$('#helpModal').hidden || !$('#docModal').hidden ||
         !$('#startScreen').hidden || !$('#snippetPicker').hidden ||
         !$('#overflowMenu').hidden || !$('#settingsPop').hidden ||
-        !$('#elementPicker').hidden ||
+        !$('#elementPicker').hidden || !$('#elementsMenu').hidden ||
         (document.querySelector('#tutorial') && !document.querySelector('#tutorial').hidden)) {
       e.preventDefault(); return; // modal trap wins
     }
@@ -2990,6 +3022,7 @@ document.addEventListener('keydown', e => {
     if (!$('#snippetPicker').hidden) { e.preventDefault(); closeSnippetPicker(true); return; }
     if (!$('#palette').hidden) { e.preventDefault(); closePalette(); return; }
     if (!$('#overflowMenu').hidden || !$('#settingsPop').hidden) { closePopovers(true); return; }
+    if (!$('#elementsMenu').hidden) { closeElementsMenu(true); return; }
     if (!$('#elementPicker').hidden) { hideElementPicker(true); return; }
     if (!$('#helpModal').hidden) { closeHelpModal(); return; }
     if (!$('#docModal').hidden) { closeDocModal(); return; }
@@ -4115,7 +4148,7 @@ try {
   writeStripScope = localStorage.getItem('scenarist-writestrip-scope') === 'scene'
     ? 'scene' : 'all';
   const h = parseInt(localStorage.getItem('scenarist-writestrip-height') || '', 10);
-  if (h >= 140 && h <= 240) writeStripHeight = h; // v2.3.1: <140 clipped frame captions
+  if (h >= 120 && h <= 380) writeStripHeight = h; // v2.4.0: compact default, frames scale up
 } catch (e) {}
 function toggleWriteStrip(force) {
   writeStripCollapsed = typeof force === 'boolean' ? force : !writeStripCollapsed;
@@ -4273,7 +4306,7 @@ function wireWriteStrip(frames) {
     e.preventDefault();
     const startY = e.clientY, startH = writeStripHeight;
     const move = ev => {
-      writeStripHeight = Math.max(140, Math.min(240,
+      writeStripHeight = Math.max(120, Math.min(380,
         startH + (startY - ev.clientY)));
       const el = $('#writeStrip');
       if (el) el.style.setProperty('--ws-height', writeStripHeight + 'px');
@@ -5660,10 +5693,10 @@ function base64FromBytes(bytes) {
     bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
   return btoa(bin);
 }
-async function exportDocx() {
+async function exportDocx(src, sceneNums) {
   if (typeof L.toDOCX !== 'function') { toast(PT('docxUnavailable'), true); return; }
   try {
-    const bytes = L.toDOCX(state, { sceneNumbers: showSceneNumbers, sceneLabels: sceneLabelsMap(),
+    const bytes = L.toDOCX(src || state, { sceneNumbers: sceneNums == null ? showSceneNumbers : sceneNums, sceneLabels: sceneLabelsMap(),
       includeComments: !!settings().includeCommentsPdf, showChanges: !!settings().showChangesPdf });
     const name = L.sanitizeFilename(state.title, 'screenplay') + '.docx';
     if (window.api && window.api.saveBinary) {
@@ -5679,39 +5712,138 @@ async function exportDocx() {
     a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (e) { toast(PT('errGeneric', { what: 'DOCX', msg: e.message }), true); }
 }
-function exportRtf() {
+function exportRtf(src, sceneNums) {
   if (typeof L.toRTF !== 'function') { toast(PT('rtfUnavailable'), true); return; }
-  try { saveText(L.sanitizeFilename(state.title, 'screenplay') + '.rtf', L.toRTF(state, { sceneNumbers: showSceneNumbers,
+  try { saveText(L.sanitizeFilename(state.title, 'screenplay') + '.rtf', L.toRTF(src || state, { sceneNumbers: sceneNums == null ? showSceneNumbers : sceneNums,
       sceneLabels: sceneLabelsMap(), includeComments: !!settings().includeCommentsPdf,
       showChanges: !!settings().showChangesPdf })); }
   catch (e) { toast(PT('errGeneric', { what: 'RTF', msg: e.message }), true); }
 }
+/* v2.4.0 custom Export dialog: title page editing + format + options */
+let exportChoice = { format: 'pdf', titlePage: true };
+function exportStateClone(includeTitle) {
+  if (includeTitle) return state;
+  const c = JSON.parse(JSON.stringify(state));
+  c.title = ''; c.author = '';
+  c.titlePage = { contact: '', draftDate: '', copyright: '' };
+  return c;
+}
 function openExportModal() {
-  const base = L.sanitizeFilename(state.title, 'screenplay');
-  const item = (id, label, desc) => '<div class="snapRow"><span><b>' + esc(label) + '</b><br>'
-    + '<small style="color:var(--muted)">' + esc(desc) + '</small></span>'
-    + '<button data-export="' + esc(id) + '">' + esc(PT('exportBtn')) + '</button></div>';
-  openDocModal('<h2>' + esc(PT('exportTitle', { title: state.title || STR('untitled') })) + '</h2>'
-    + item('pdf', 'PDF', PT('exportPdfDesc', { file: base + '.pdf' }))
-    + item('fountain', 'Fountain', PT('exportFountainDesc', { file: base + '.fountain' }))
-    + item('fdx', 'Final Draft (.fdx)', PT('exportFdxDesc', { file: base + '.fdx' }))
-    + item('docx', 'Word (.docx)', PT('exportDocxDesc', { file: base + '.docx' }))
-    + item('rtf', 'RTF', PT('exportRtfDesc', { file: base + '.rtf' }))
-    + item('txt', PT('plainTextLabel'), base + '.txt')
-    + item('json', PT('projectBackupLabel'), PT('exportJsonDesc', { file: base + '.json' }))
-    + '<div class="docBtns"><button id="exportClose">' + esc(PT('closeLabel')) + '</button></div>');
+  const tp = state.titlePage || {};
+  const st = settings();
+  const formats = [
+    ['pdf', 'PDF', 'pdf'], ['fountain', 'Fountain', 'fountain'],
+    ['fdx', 'Final Draft (.fdx)', 'fdx'], ['docx', 'Word (.docx)', 'docx'],
+    ['rtf', 'RTF', 'rtf'], ['txt', PT('plainTextLabel'), 'txt'],
+    ['html', PT('htmlLabel'), 'html'],
+    ['json', PT('projectBackupLabel'), 'json']];
+  const field = (id, label, val, ph) => '<label for="' + id + '">' + esc(label) +
+    '</label><input id="' + id + '" value="' + esc(val || '') + '"' +
+    (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+  openDocModal('<h2>' + esc(PT('exportTitle',
+      { title: state.title || STR('untitled') })) + '</h2>'
+    + '<div class="exportGrid"><div class="exportCol"><h3>' +
+      esc(PT('titlePageLabel')) + '</h3>'
+    + field('exTitle', PT('titleWord'), state.title)
+    + field('exAuthor', PT('writtenByLabel'), state.author,
+        PT('yourNamePlaceholder'))
+    + field('exContact', PT('contactLabel'), tp.contact,
+        PT('contactPlaceholder'))
+    + field('exDate', PT('draftDateLabel'), tp.draftDate,
+        PT('draftDatePlaceholder'))
+    + field('exCopy', PT('copyrightLabel'), tp.copyright,
+        PT('copyrightPlaceholder'))
+    + '<label class="exportCheck"><input type="checkbox" id="exTitlePage"' +
+      (exportChoice.titlePage ? ' checked' : '') + '> ' +
+      esc(PT('includeTitlePageLabel')) + '</label></div>'
+    + '<div class="exportCol"><h3>' + esc(PT('exportFormatLabel')) + '</h3>'
+    + '<div class="exportFormats" role="radiogroup" aria-label="' +
+      esc(PT('exportFormatLabel')) + '">'
+    + formats.map(f => '<button type="button" role="radio" aria-checked="' +
+        (exportChoice.format === f[0]) + '" data-export-format="' + f[0] +
+        '" class="' + (exportChoice.format === f[0] ? 'sel' : '') + '">' +
+        esc(f[1]) + '</button>').join('')
+    + '</div>'
+    + '<label class="exportCheck"><input type="checkbox" id="exSceneNums"' +
+      (showSceneNumbers ? ' checked' : '') + '> ' +
+      esc(PT('showSceneNumbersLabel')) + '</label>'
+    + '<label class="exportCheck"><input type="checkbox" id="exWatermark"' +
+      (st.watermarkOn ? ' checked' : '') + '> ' +
+      esc(PT('watermarkOnLabel')) + '</label>'
+    + field('exWatermarkText', PT('watermarkTextLabel'),
+        st.watermarkText || 'CONFIDENTIAL')
+    + '<label class="exportCheck"><input type="checkbox" id="exRevision"' +
+      (state.revision && state.revision.enabled ? ' checked' : '') + '> ' +
+      esc(PT('revisionModeLabel')) +
+      (state.revision && state.revision.color
+        ? ' (' + esc(state.revision.color) + ')' : '') + '</label>'
+    + '<label for="exPageSize">' + esc(PT('pageSizeLabel')) +
+      '</label><select id="exPageSize"><option value="Letter"' +
+      (st.pageSize !== 'A4' ? ' selected' : '') +
+      '>US Letter</option><option value="A4"' +
+      (st.pageSize === 'A4' ? ' selected' : '') + '>A4</option></select>'
+    + '<p class="exportSummary" id="exSummary"></p>'
+    + '</div></div>'
+    + '<div class="docBtns"><button id="exportGo" class="primary">' +
+      esc(PT('exportNowLabel')) + '</button>'
+    + '<button id="exportClose">' + esc(PT('closeLabel')) + '</button></div>');
+  const extOf = () => (formats.find(f => f[0] === exportChoice.format) ||
+    formats[0])[2];
+  const summary = () => {
+    const base = L.sanitizeFilename($('#exTitle').value || state.title,
+      'screenplay');
+    $('#exSummary').textContent = PT('exportSummaryLabel') + ': ' +
+      PT('exportPagesScenes', {
+        pages: pagination ? pagination.pageCount
+          : L.totalPages(state.blocks),
+        scenes: scenes().length, file: base + '.' + extOf() });
+  };
+  document.querySelectorAll('[data-export-format]').forEach(b =>
+    b.addEventListener('click', () => {
+      exportChoice.format = b.dataset.exportFormat;
+      document.querySelectorAll('[data-export-format]').forEach(x => {
+        x.classList.toggle('sel', x === b);
+        x.setAttribute('aria-checked', String(x === b)); });
+      summary();
+    }));
+  ['exTitle', 'exAuthor', 'exContact', 'exDate', 'exCopy']
+    .forEach(id => $('#' + id).addEventListener('input', summary));
+  summary();
   $('#exportClose').addEventListener('click', closeDocModal);
-  document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
-    const kind = b.dataset.export;
+  $('#exportGo').addEventListener('click', () => {
+    // Title page edits are real project edits, saved before exporting.
+    state.title = $('#exTitle').value;
+    state.author = $('#exAuthor').value;
+    state.titlePage = Object.assign({}, state.titlePage, {
+      contact: $('#exContact').value, draftDate: $('#exDate').value,
+      copyright: $('#exCopy').value });
+    exportChoice.titlePage = $('#exTitlePage').checked;
+    const sceneNums = $('#exSceneNums').checked;
+    const watermark = $('#exWatermark').checked
+      ? ($('#exWatermarkText').value || 'CONFIDENTIAL') : '';
+    const pageSize = $('#exPageSize').value;
+    if (state.revision) state.revision.enabled = $('#exRevision').checked;
+    markDirty(); renderStats(); syncDocState();
+    const kind = exportChoice.format;
+    const base = L.sanitizeFilename(state.title, 'screenplay');
+    const src = exportStateClone(exportChoice.titlePage);
     closeDocModal();
-    if (kind === 'pdf') exportPdf();
-    else if (kind === 'fountain') saveText(base + '.fountain', L.toFountain(state));
-    else if (kind === 'fdx') saveText(base + '.fdx', L.toFDX(state));
-    else if (kind === 'docx') exportDocx();
-    else if (kind === 'rtf') exportRtf();
-    else if (kind === 'txt') saveText(base + '.txt', L.toFountain(state));
+    if (kind === 'pdf') exportPdf({ pageSize, print: {
+      titlePage: exportChoice.titlePage, sceneNumbers: sceneNums,
+      watermark, pageSize } });
+    else if (kind === 'fountain') saveText(base + '.fountain', L.toFountain(src));
+    else if (kind === 'fdx') saveText(base + '.fdx', L.toFDX(src));
+    else if (kind === 'docx') exportDocx(src, sceneNums);
+    else if (kind === 'rtf') exportRtf(src, sceneNums);
+    else if (kind === 'txt') saveText(base + '.txt', L.toFountain(src));
+    else if (kind === 'html') saveText(base + '.html',
+      '<!DOCTYPE html><html lang="' + lang() + '"><head><meta charset="utf-8">'
+      + '<title>' + esc(state.title || 'Screenplay') + '</title></head><body>'
+      + printBody({ titlePage: exportChoice.titlePage,
+          sceneNumbers: sceneNums, watermark, pageSize })
+      + '</body></html>');
     else if (kind === 'json') saveBackup();
-  }));
+  });
 }
 
 syncTrackBtn();
@@ -5833,8 +5965,8 @@ async function newFromTemplate(id) {
   if (typeof preserveCurrentToLibrary === 'function' &&
       preserveCurrentToLibrary() === false) return; // library save failed
   clearUndoHistory();
-  const keepLang = lang(), keepAuthor = state.author, keepWriter = ensureWriter(state);
-  state = L.templateState(id, { author: keepAuthor });
+  const keepLang = lang(), keepWriter = ensureWriter(state);
+  state = L.templateState(id, { author: '' }); // blank: Your Name placeholder
   stateRev++; // replacement: preserve/memo caches must not leak across
   state.writer = keepWriter;
   state.settings.language = keepLang; ensureP4(state); ensureWriter(state);
@@ -6579,19 +6711,24 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.3.2';
+const APP_VERSION = '2.4.0';
+const GITHUB_UPDATE_FEED =
+  'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
    (opened, synced or received via collab) carrying settings.updateFeedUrl
    must never trigger a check by itself. Auto-check on start uses only
    the feed the user typed into the update dialog on this machine
    (localStorage); a manual check may fall back to the project value. */
 const appUpdateFeed = () => {
-  try { return localStorage.getItem('scenarist-update-feed-url') || ''; }
-  catch (e) { return ''; }
+  try { return localStorage.getItem('scenarist-update-feed-url') ||
+    GITHUB_UPDATE_FEED; }
+  catch (e) { return GITHUB_UPDATE_FEED; }
 };
+// Default ON (GitHub Releases); user can turn it off in Settings/update
+// dialog — only an explicit '0' disables the launch check.
 const appCheckUpdatesOnStart = () => {
-  try { return localStorage.getItem('scenarist-update-check-on-start') === '1'; }
-  catch (e) { return false; }
+  try { return localStorage.getItem('scenarist-update-check-on-start') !== '0'; }
+  catch (e) { return true; }
 };
 async function checkForUpdates(manual) {
   const feed = manual
@@ -6619,8 +6756,8 @@ function openUpdateModal(res) {
     (res ? '<br>' + esc(T('latestVersion')) + ': <b>' + esc(res.latest) + '</b>' : '') + '</p>' +
     (res && res.notes ? '<p style="color:var(--muted)">' + esc(res.notes) + '</p>' : '') +
     (!res ? '<p style="color:var(--muted)">' + (lang() === 'ro' ?
-      'Niciun flux de actualizări configurat. Pune URL-ul unui fișier JSON {version,url,notes,sha256} găzduit de tine (vezi update-feed.example.json).' :
-      'No update feed configured. Enter the URL of a JSON file {version,url,notes,sha256} that you host (see update-feed.example.json).') + '</p>' : '') +
+      'Actualizările vin din GitHub Releases (FredyIBBI/scenarist), cu verificare sha256 a installerului.' :
+      'Updates come from GitHub Releases (FredyIBBI/scenarist), with sha256 verification of the installer.') + '</p>' : '') +
     (res && res.url && !/^[0-9a-fA-F]{64}$/.test(res.sha256 || '')
       ? '<p style="color:var(--muted)">' + (lang() === 'ro' ?
         'Fluxul nu oferă sha256 pentru installer, deci descărcarea este blocată.' :
@@ -6651,8 +6788,12 @@ function openUpdateModal(res) {
   if (dl) dl.addEventListener('click', async () => {
     saveUpd(); dl.disabled = true; dl.textContent = '…';
     const r = await window.api.downloadUpdate(res.url, res.sha256);
-    if (r && r.path) toast(T('downloadUpdate') + ': ' + r.path +
-      (lang() === 'ro' ? ' — rulează installerul pentru a actualiza.' : ' — run the installer to update.'));
+    if (r && r.path) {
+      toast(lang() === 'ro'
+        ? 'Installer descărcat și verificat (sha256). Se lansează — proiectele și setările se păstrează.'
+        : 'Installer downloaded and sha256-verified. Launching — your projects and settings are preserved.');
+      if (window.api.launchUpdate) await window.api.launchUpdate(r.path);
+    }
     else toast(PT('downloadFailed', { msg: (r && r.error) || 'unknown' }), true);
     closeDocModal(); });
 }
@@ -6662,7 +6803,7 @@ if (window.api && window.api.setLanguage) window.api.setLanguage(lang());
 applyLanguage();
 scheduleSync();
 if (state.sync && state.sync.folder) syncStatus(T('sync'));
-if (appCheckUpdatesOnStart() && appUpdateFeed())
+if (appCheckUpdatesOnStart())
   setTimeout(() => checkForUpdates(false), 2500);
 
 /* ================= v1.3.2 declutter: palette, overflow, settings,
@@ -6780,6 +6921,17 @@ function renderSettingsPop() {
       }).join('')
     + '<div class="setRow">' + setLabel('zen', T('zen')) +
       '<button id="setZen">Ctrl+Shift+F</button></div>'
+    + checkRow('setUpdateCheck', 'updates', T('checkOnStart'),
+        appCheckUpdatesOnStart())
+    + '<div class="setRow">' + setLabel('updates', T('checkForUpdates')) +
+      '<button id="setCheckUpdates">' + icon('updates', 13) +
+      '<span class="btnLabel">' + esc(T('checkForUpdates')) +
+      '</span></button></div>'
+    + (exampleHidden()
+      ? '<div class="setRow">' + setLabel('example', PT('exampleRestore')) +
+        '<button id="setExampleRestore">' + icon('example', 13) +
+        '<span class="btnLabel">' + esc(PT('exampleRestore')) +
+        '</span></button></div>' : '')
     + '<div class="setRow">' + setLabel('help', PT('tutorialReplay')) +
       '<button id="setTutorial">' + icon('play', 13) + '<span class="btnLabel">' +
       esc(PT('tutorialReplay')) + '</span></button></div>';
@@ -6806,6 +6958,17 @@ function renderSettingsPop() {
       if (currentView === 'storyboard') renderStoryboard(); }
   });
   $('#setZen').addEventListener('click', () => { closePopovers(true); toggleZen(); });
+  $('#setUpdateCheck').addEventListener('change', e => {
+    try { localStorage.setItem('scenarist-update-check-on-start',
+      e.target.checked ? '1' : '0'); } catch (err) {}
+  });
+  $('#setCheckUpdates').addEventListener('click', () => {
+    closePopovers(); checkForUpdates(true); });
+  const exRestore = $('#setExampleRestore');
+  if (exRestore) exRestore.addEventListener('click', () => {
+    setExampleHidden(false); toast(PT('exampleRestored'));
+    renderSettingsPop();
+  });
   $('#setTutorial').addEventListener('click', () => {
     try { localStorage.removeItem('scenarist-tutorial-seen'); } catch (e) {}
     closePopovers(); startTutorial();
@@ -6834,8 +6997,84 @@ function toggleSettingsPop() {
 function setElementKind(kind) {
   const b = state.blocks.find(x => x.id === focusId) || state.blocks[0];
   if (!b) return;
-  pushUndo(true); b.kind = kind; markDirty();
-  switchView('editor'); renderEditor(b.id); updateElementNote();
+  const entry = L.elementMenuEntry(kind);
+  pushUndo(true);
+  if (entry) L.applyElementChoice(b, kind);
+  else { b.kind = kind; delete b.sub; }
+  markDirty();
+  switchView('editor');
+  if (entry && entry.dual) { renderEditor(b.id); toggleDual(b); }
+  else renderEditor(b.id);
+  updateElementNote();
+}
+/* ---- v2.4.0 Elements menu (Final Draft-style, double-Space) ---- */
+let elementsMenuIndex = 0, elementsMenuBlockId = null;
+function elementsMenuLabel(e) { return TT(e.id); }
+function openElementsMenu(b, ta) {
+  b = b || state.blocks.find(x => x.id === focusId);
+  if (!b) return;
+  hideAc(); hideElementPicker();
+  elementsMenuBlockId = b.id; focusId = b.id;
+  const curId = L.currentElementId(b);
+  elementsMenuIndex = Math.max(0,
+    L.ELEMENT_MENU.findIndex(e => e.id === curId));
+  const menu = $('#elementsMenu');
+  menu.innerHTML = '<div class="emHead">' + esc(TT('elements')) + '</div>'
+    + L.ELEMENT_MENU.map((e, i) =>
+      '<button type="button" role="menuitem" class="emItem'
+      + (i === elementsMenuIndex ? ' sel' : '')
+      + (e.id === curId ? ' current' : '')
+      + '" data-em="' + esc(e.id) + '" data-i="' + i
+      + '" aria-current="' + (e.id === curId) + '">'
+      + '<span class="emKey">[' + esc(e.key) + ']</span>'
+      + '<span class="btnLabel">' + esc(elementsMenuLabel(e)) + '</span>'
+      + (e.id === curId ? '<span class="emDot" aria-hidden="true"></span>' : '')
+      + '</button>').join('');
+  menu.hidden = false;
+  // Anchor at caret, flip/clamp inside viewport.
+  const anchor = ta && document.contains(ta) ? ta
+    : document.querySelector('textarea.blk[data-id="' + selAttr(b.id) + '"]');
+  const r = anchor ? anchor.getBoundingClientRect()
+    : { left: 120, top: 120, bottom: 140 };
+  const caretCol = anchor ? (anchor.selectionStart || 0) : 0;
+  const mw = menu.offsetWidth || 248, mh = menu.offsetHeight || 420;
+  let x = r.left + Math.min(caretCol * 7.2, 180);
+  let y = r.bottom + 4;
+  if (y + mh > window.innerHeight - 8) y = Math.max(8, r.top - mh - 4);
+  x = Math.max(8, Math.min(x, window.innerWidth - mw - 8));
+  menu.style.left = x + 'px'; menu.style.top = y + 'px';
+  menu.querySelectorAll('[data-em]').forEach(btn => {
+    btn.addEventListener('mousedown', ev => {
+      ev.preventDefault(); chooseElement(btn.dataset.em); });
+    btn.addEventListener('mousemove', () =>
+      setElementsMenuIndex(+btn.dataset.i));
+  });
+  menu.focus();
+  setElementsMenuIndex(elementsMenuIndex);
+}
+function setElementsMenuIndex(i) {
+  const items = [...$('#elementsMenu').querySelectorAll('[data-em]')];
+  if (!items.length) return;
+  elementsMenuIndex = (i + items.length) % items.length;
+  items.forEach((el, j) => el.classList.toggle('sel', j === elementsMenuIndex));
+  const sel = items[elementsMenuIndex];
+  if (sel) sel.scrollIntoView({ block:'nearest' });
+}
+function closeElementsMenu(restoreFocus) {
+  const menu = $('#elementsMenu');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  if (restoreFocus) focusEditorBlock();
+}
+function chooseElement(id) {
+  const b = state.blocks.find(x => x.id === elementsMenuBlockId)
+    || state.blocks.find(x => x.id === focusId);
+  closeElementsMenu(false);
+  if (!b) return;
+  focusId = b.id;
+  if (!b.text.trim()) b.text = ''; // drop trigger spaces
+  setElementKind(id);
+  focusEditorBlock();
 }
 function formatSelection(marker) {
   // From the keyboard-focused element picker, the editor textarea keeps its
@@ -6913,6 +7152,7 @@ function runCommand(id) {
     exampleProject: () => openExampleProject(),
     resetExampleProject: () => resetExampleProject(),
     writeStrip: () => toggleWriteStrip(),
+    elementsMenu: () => { switchView('editor'); openElementsMenu(); },
   };
   if (handlers[id]) handlers[id]();
 }
@@ -7980,6 +8220,14 @@ function recordRecent() {
     }
   } catch (e) {}
 }
+function exampleHidden() {
+  try { return localStorage.getItem('scenarist-example-hidden') === '1'; }
+  catch (e) { return false; }
+}
+function setExampleHidden(on) {
+  try { if (on) localStorage.setItem('scenarist-example-hidden', '1');
+    else localStorage.removeItem('scenarist-example-hidden'); } catch (e) {}
+}
 function exampleLibraryCard() {
   if (!exampleCardCache) {
     const st = L.exampleProjectState({});
@@ -8043,6 +8291,9 @@ function launcherCard(entry) {
         '<span class="btnLabel">' + esc(PT('launcherOpenCard')) + '</span></button>'
       + '<button data-act="info" aria-label="' + esc(PT('launcherInfo')) + '">' +
         icon('info', 14) + '</button>'
+      + '<button data-act="delete" title="' + esc(PT('launcherDelete')) +
+        '" aria-label="' + esc(PT('launcherDelete')) + '">' +
+        icon('trash', 14) + '</button>'
     : '<button data-act="open" class="primary">' + icon('open', 14) +
         '<span class="btnLabel">' + esc(PT('launcherOpenCard')) + '</span></button>'
       + '<button data-act="duplicate" title="' + esc(PT('launcherDuplicate')) +
@@ -8072,8 +8323,8 @@ function renderStartScreen() {
   const example = exampleLibraryCard();
   const searched = L.libraryFilterSort(lib,
     { query: launcherQuery, sort: launcherSort });
-  const showExample = !launcherQuery ||
-    L.librarySearch([example], launcherQuery).length > 0;
+  const showExample = !exampleHidden() && (!launcherQuery ||
+    L.librarySearch([example], launcherQuery).length > 0);
   const cards = (showExample ? [example] : []).concat(searched);
   const p = workflowProgressNow();
   const tplCards = launcherShowTemplates
@@ -8088,9 +8339,10 @@ function renderStartScreen() {
           icon('templates', 18) + '<b>' +
           esc(launcherTemplateName(tpl.id)) + '</b><small>' +
           esc(T('tpl_' + tpl.id.replace('-', '_') + '_desc')) + '</small></button>').join('')
-      + '<button class="tplCard" data-newtpl="example">' + icon('example', 18) +
+      + (exampleHidden() ? '' :
+        '<button class="tplCard" data-newtpl="example">' + icon('example', 18) +
         '<b>' + esc(PT('exampleOpen')) + '</b><small>' +
-        esc(PT('exampleMeta')) + '</small></button>'
+        esc(PT('exampleMeta')) + '</small></button>')
       + '</div></section>'
     : '';
   const empty = !cards.length
@@ -8295,6 +8547,11 @@ function launcherCardAction(id, act) {
   if (act === 'open') { openLibraryProject(id); return; }
   if (act === 'info') {
     launcherInfoId = launcherInfoId === id ? null : id;
+    renderStartScreen(); return;
+  }
+  if (entry.example && act === 'delete') {
+    setExampleHidden(true);
+    toast(PT('exampleDeleted'));
     renderStartScreen(); return;
   }
   if (entry.example) return;
@@ -8659,8 +8916,8 @@ async function openExampleProject() {
       preserveCurrentToLibrary() === false) return; // library save failed
   ensureWriter(state);
   clearUndoHistory();
-  const keepLang = lang(), keepAuthor = state.author, keepWriter = state.writer;
-  state = L.exampleProjectState({ language: keepLang, author: keepAuthor,
+  const keepLang = lang(), keepWriter = state.writer;
+  state = L.exampleProjectState({ language: keepLang, author: '',
     writer: keepWriter });
   stateRev++; // replacement: preserve/memo caches must not leak across
   ensureP3(state); ensureP4(state); ensureWriter(state);
@@ -8679,8 +8936,8 @@ async function resetExampleProject() {
   if (state.exampleProject && dirty && !confirm(PT('exampleResetConfirm'))) return;
   ensureWriter(state);
   pushUndo(true);
-  const keepLang = lang(), keepAuthor = state.author, keepWriter = state.writer;
-  state = L.exampleProjectState({ language: keepLang, author: keepAuthor,
+  const keepLang = lang(), keepWriter = state.writer;
+  state = L.exampleProjectState({ language: keepLang, author: '',
     writer: keepWriter });
   stateRev++; // replacement: preserve/memo caches must not leak across
   ensureP3(state); ensureP4(state); ensureWriter(state);
@@ -8832,19 +9089,22 @@ function shotRowHTML(sh, codes) {
     esc(PT('shotSelectLabel')) + '"></td>' +
     '<td><b>' + esc(shotNumber(sh)) + '</b>' +
     (codes[sh.id] ? '<br><span class="shotBoardCode">' + esc(codes[sh.id]) + '</span>' : '') +
-    '</td><td>' +
+    '</td><td class="shotImgCell"><span class="shotThumbWrap">' +
     (sh.image ? '<img class="shotThumb" src="' + esc(qaSafeImageSrc(sh.image)) + '" alt="">'
       : '<span class="shotThumbGen" aria-hidden="true"><span>' +
         esc(codes[sh.id] || shotNumber(sh)) + '</span><b>' +
         esc(sh.size || 'CU') + '</b></span>') +
-    '<button class="shotImgBtn" data-shot-img="' + esc(sh.id) + '">' +
-    (sh.image ? PT('replaceWord') : PT('attachImage')) + '</button>' +
-    (sh.image ? ' <button class="del" data-shot-img-del="' + esc(sh.id) +
+    '<button class="shotImgBtn" data-shot-img="' + esc(sh.id) +
+    '" title="' + esc(sh.image ? PT('replaceWord') : PT('attachImage')) +
+    '" aria-label="' + esc(sh.image ? PT('replaceWord') : PT('attachImage')) +
+    '">+</button>' +
+    (sh.image ? '<button class="del shotImgDel" data-shot-img-del="' + esc(sh.id) +
       '" title="' + esc(PT('removeImage')) + '" aria-label="' +
-      esc(PT('removeImage')) + '">x</button>' : '') + '</td>' +
-    '<td class="shotDescCell"><b>' + esc(sh.desc) + '</b><br><small>' +
-    esc([sh.size, sh.movement, sh.lens].filter(Boolean).join(' · ')) +
-    (sh.setup ? ' · ' + esc(sh.setup) : '') + '</small>' +
+      esc(PT('removeImage')) + '">x</button>' : '') + '</span></td>' +
+    '<td class="shotDescCell"><span class="shotDescLine"><b>' + esc(sh.desc) +
+    '</b><small>' +
+    esc([sh.size, sh.movement, sh.lens].filter(Boolean).join(' \u00b7 ')) +
+    (sh.setup ? ' \u00b7 ' + esc(sh.setup) : '') + '</small></span>' +
     '<details class="shotDetails" data-shot-details="' + esc(sh.id) + '"' +
     (shotDetailsOpen.has(sh.id) ? ' open' : '') + '><summary>' +
     esc(PT('shotDetailsLabel')) + '</summary><div class="shotDetailsGrid">' +
@@ -8872,7 +9132,7 @@ function shotRowHTML(sh, codes) {
     '<td><input type="number" min="0" max="999" class="shotTakes" ' +
     'data-shot-field="takes" data-shot-id="' + esc(sh.id) + '" value="' +
     esc(sh.takes) + '" aria-label="' + esc(PT('shotTakesLabel')) + '"></td>' +
-    '<td><button data-shot-board="' + esc(sh.id) + '" title="' +
+    '<td class="shotActions"><button data-shot-board="' + esc(sh.id) + '" title="' +
     esc(PT('boardSendShot')) + '">' + esc(PT('boardSendShotShort')) + '</button> ' +
     '<button class="del" data-shot="' + esc(sh.id) + '" title="' +
     esc(PT('deleteLabel')) + '" aria-label="' + esc(PT('deleteLabel')) +
@@ -9177,6 +9437,32 @@ function maybeStartTutorial() {
   document.addEventListener('mousedown', e => {
     if (!e.target.closest('#overflowMenu,#settingsPop,#menuBtn')) closePopovers();
     if (!e.target.closest('#elementPicker,textarea.blk')) hideElementPicker();
+  });
+  $('#elementsMenu').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation();
+      closeElementsMenu(true); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault();
+      setElementsMenuIndex(elementsMenuIndex + 1); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault();
+      setElementsMenuIndex(elementsMenuIndex - 1); return; }
+    if (e.key === 'Home') { e.preventDefault(); setElementsMenuIndex(0); return; }
+    if (e.key === 'End') { e.preventDefault();
+      setElementsMenuIndex(L.ELEMENT_MENU.length - 1); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault();
+      const e2 = L.ELEMENT_MENU[elementsMenuIndex];
+      if (e2) chooseElement(e2.id); return; }
+    if (e.key === 'Tab') { e.preventDefault();
+      setElementsMenuIndex(elementsMenuIndex + (e.shiftKey ? -1 : 1)); return; }
+    if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const hit = L.ELEMENT_MENU.find(x =>
+        x.key.toLowerCase() === e.key.toLowerCase());
+      if (hit) { e.preventDefault(); chooseElement(hit.id); }
+    }
+  });
+  document.addEventListener('mousedown', e => {
+    const menu = $('#elementsMenu');
+    if (menu && !menu.hidden && !menu.contains(e.target))
+      closeElementsMenu(false);
   });
   $('#elementPicker').addEventListener('keydown', e => {
     if (e.key === 'Tab') { trapTab($('#elementPicker'), e); return; }
