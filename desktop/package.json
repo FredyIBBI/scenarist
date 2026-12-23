@@ -1,0 +1,13 @@
+{
+  "name": "scenarist-desktop",
+  "version": "2.3.2",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "package:windows": "bash package-windows.sh",
+    "package:all": "bash package-all.sh",
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "GPL-3.0-only",
+  "author": "Fredy"
+}

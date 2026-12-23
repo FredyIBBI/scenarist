@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenarist — Write the film. Plan the shoot.</title>
+<meta name="description" content="Screenwriting + pre-production for directors. Shot list, storyboard, coverage, script doctor. Local-first, Fountain/FDX/PDF.">
+<meta property="og:title" content="Scenarist">
+<meta property="og:description" content="Write the film. Plan the shoot.">
+<meta property="og:image" content="assets/social-preview.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f6f6f4;--surface:#fff;--text:#1b1b1e;--muted:#6b6b66;--line:#e3e3de;--accent:#e86a10;--accent-text:#9a4300}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--surface:#1b1b1e;--text:#f2efe9;--muted:#a3a099;--line:#2b2b2e;--accent-text:#f58a3c}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 -apple-system,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent-text)}img{max-width:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:12px;padding:20px 0}
+header img{width:40px;height:40px}header b{font-size:20px;letter-spacing:-.02em}
+header nav{margin-left:auto;display:flex;gap:20px;font-size:14px}
+header nav a{color:var(--muted);text-decoration:none}header nav a:hover{color:var(--text)}
+.hero{text-align:center;padding:48px 0 8px}
+.hero h1{font-size:clamp(36px,6vw,60px);line-height:1.05;letter-spacing:-.03em;margin:0 0 14px}
+.hero h1 em{color:var(--accent);font-style:normal}
+.hero p{color:var(--muted);font-size:19px;max-width:640px;margin:0 auto 28px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.btn{background:var(--accent);color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.note{font-size:13px;color:var(--muted)}
+.shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:36px 0;box-shadow:0 24px 60px rgba(0,0,0,.18)}
+.shot img{display:block;width:100%}
+h2{font-size:30px;letter-spacing:-.02em;margin:64px 0 8px}
+.sub{color:var(--muted);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14.5px}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-weight:600;margin:20px 0}
+.flow span{border:1px solid var(--line);background:var(--surface);padding:8px 16px;border-radius:99px}
+.flow i{color:var(--accent);font-style:normal}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.gallery figure{margin:0}.gallery img{border:1px solid var(--line);border-radius:12px;display:block;width:100%}
+.gallery figcaption{font-size:13px;color:var(--muted);padding:8px 2px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0 44px;color:var(--muted);font-size:14px;display:flex;gap:12px;align-items:center}
+footer img{width:28px;height:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="assets/logo.svg" alt="Scenarist logo"><b>Scenarist</b>
+  <nav><a href="#features">Features</a><a href="#gallery">Screenshots</a><a href="#download">Download</a><a href="#faq">FAQ</a></nav>
+</header>
+
+<section class="hero">
+  <h1>Write the film.<br><em>Plan the shoot.</em></h1>
+  <p>Screenwriting + pre-production for directors. Every scene you write appears on the storyboard board. Coverage is scored. The whole project exports as a production package.</p>
+  <div class="btns" id="download">
+    <a class="btn" href="#">Download for Windows</a>
+    <a class="btn ghost" href="#">macOS</a>
+    <a class="btn ghost" href="#">Linux</a>
+  </div>
+  <p class="note">v2.3.2 · Local-first, no account · Builds currently unsigned (SmartScreen/Gatekeeper will warn once)</p>
+  <div class="shot"><img src="assets/editor.png" alt="Scenarist editor with storyboard strip"></div>
+</section>
+
+<h2 id="features">One workflow, script to shoot</h2>
+<div class="flow"><span>✍️ Write</span><i>→</i><span>🗂️ Plan</span><i>→</i><span>🎬 Produce</span><i>→</i><span>🔍 Analyze</span></div>
+<p class="sub">Minimal chrome, command palette for everything, English + Romanian UI.</p>
+<div class="grid">
+  <div class="card"><h3>Industry formatting</h3><p>Courier 12pt, exact pagination, (MORE)/(CONT'D), page eighths, dual dialogue, revision colors.</p></div>
+  <div class="card"><h3>Storyboard whiteboard</h3><p>Cards C1, C2, C3… with reference images and elegant arrows. Scenes auto-appear on the board.</p></div>
+  <div class="card"><h3>Advanced shot list</h3><p>Status, takes, circled take, continuity notes, setup grouping, time estimates, CSV export.</p></div>
+  <div class="card"><h3>Coverage planner</h3><p>Per-scene coverage score, gaps with severity, one-click suggested shots.</p></div>
+  <div class="card"><h3>Script Doctor</h3><p>Local rule-based analysis with evidence and click-to-jump. Your script never leaves your machine.</p></div>
+  <div class="card"><h3>Production package</h3><p>Festival / CNC / sales profiles, completeness check, zip with PDF + Fountain + FDX + reports.</p></div>
+  <div class="card"><h3>Writing starter</h3><p>54 snippets for shots, dialogue, transitions and structures, plus shot templates.</p></div>
+  <div class="card"><h3>Project launcher</h3><p>Resolve-style project library with poster cards, templates and a full example project.</p></div>
+</div>
+
+<h2 id="gallery">Screenshots</h2>
+<p class="sub">Real screenshots from the current build — no mockups.</p>
+<div class="gallery">
+  <figure><img src="assets/launcher.png" alt="Project launcher"><figcaption>Launcher — project library</figcaption></figure>
+  <figure><img src="assets/storyboard.png" alt="Storyboard whiteboard"><figcaption>Storyboard whiteboard, C1 → C8</figcaption></figure>
+  <figure><img src="assets/production.png" alt="Shot list and breakdown"><figcaption>Shot list + breakdown</figcaption></figure>
+  <figure><img src="assets/coverage.png" alt="Coverage planner"><figcaption>Coverage planner</figcaption></figure>
+  <figure><img src="assets/doctor.png" alt="Script Doctor"><figcaption>Script Doctor</figcaption></figure>
+  <figure><img src="assets/editor-dark.png" alt="Dark editor"><figcaption>Dark theme, warm-white page</figcaption></figure>
+</div>
+
+<h2>Formats</h2>
+<table>
+<tr><th>Format</th><th>Import</th><th>Export</th></tr>
+<tr><td>Fountain</td><td>✅</td><td>✅</td></tr>
+<tr><td>Final Draft .fdx</td><td>✅</td><td>✅</td></tr>
+<tr><td>PDF (print-ready, diacritics)</td><td>—</td><td>✅</td></tr>
+<tr><td>DOCX / RTF / HTML / TXT</td><td>✅</td><td>✅</td></tr>
+<tr><td>Storyboard PDF / PNG / CSV / JSON</td><td>—</td><td>✅</td></tr>
+</table>
+
+<h2 id="faq">FAQ</h2>
+<div class="grid">
+  <div class="card"><h3>Is my script uploaded?</h3><p>No. Local-first; optional sync uses your own cloud folder, collaboration is LAN-only.</p></div>
+  <div class="card"><h3>Why the Windows warning?</h3><p>Builds are unsigned until a code-signing certificate is in place. Expected, one-time.</p></div>
+  <div class="card"><h3>Romanian?</h3><p>Full RO UI, correct ș/ț diacritics in editor, Fountain, FDX and PDF.</p></div>
+</div>
+
+<footer><img src="assets/logo.svg" alt=""><span>Scenarist — write the film, plan the shoot.</span><span>·</span><span>Free &amp; open source under <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a> · © 2026 Fredy</span></footer>
+</div>
+</body>
+</html>

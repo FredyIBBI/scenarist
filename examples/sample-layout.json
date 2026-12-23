@@ -1,0 +1,212 @@
+{
+  "pageSize": "us-letter",
+  "pages": [
+    {
+      "number": 0,
+      "label": "title",
+      "widthPt": 612,
+      "heightPt": 792,
+      "background": "white",
+      "draw": [
+        {
+          "text": "BACĂU, 2026",
+          "xPt": 306,
+          "yPt": 252,
+          "align": "center",
+          "sizePt": 12,
+          "font": "CourierPrime-Bold"
+        },
+        {
+          "text": "Fredy",
+          "xPt": 306,
+          "yPt": 338.40000000000003,
+          "align": "center",
+          "sizePt": 12,
+          "font": "CourierPrime"
+        },
+        {
+          "text": "21 Dec 2026",
+          "xPt": 306,
+          "yPt": 612,
+          "align": "center",
+          "sizePt": 12,
+          "font": "CourierPrime"
+        }
+      ]
+    },
+    {
+      "number": 1,
+      "label": "1",
+      "widthPt": 612,
+      "heightPt": 792,
+      "background": "white",
+      "draw": [
+        {
+          "text": "INT. LICEU - CORIDOR - ZI",
+          "xPt": 108,
+          "yPt": 84,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime-Bold",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "1",
+          "xPt": 54,
+          "yPt": 84,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime"
+        },
+        {
+          "text": "1",
+          "xPt": 531.36,
+          "yPt": 84,
+          "align": "right",
+          "sizePt": 12,
+          "font": "CourierPrime"
+        },
+        {
+          "text": "O lumină **rece** taie coridorul. ANDREI (17) ține un ceas",
+          "xPt": 108,
+          "yPt": 108,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "de buzunar.",
+          "xPt": 108,
+          "yPt": 120,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "CLOSE UP - CEASUL",
+          "xPt": 108,
+          "yPt": 144,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "ANDREI",
+          "xPt": 252,
+          "yPt": 168.00000000000003,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "(șoptind)",
+          "xPt": 208.79999999999998,
+          "yPt": 179.99999999999997,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "Nu trebuia să fii aici, Ștefan.",
+          "xPt": 180,
+          "yPt": 192,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "ȘTEFAN",
+          "xPt": 252,
+          "yPt": 215.99999999999997,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "Ba da. Și tu știi de ce.",
+          "xPt": 180,
+          "yPt": 228,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "TRACKING SHOT - ANDREI MERGE SPRE UȘĂ",
+          "xPt": 108,
+          "yPt": 252,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "EXT. CURTEA ȘCOLII - NOAPTE",
+          "xPt": 108,
+          "yPt": 288,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime-Bold",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "2",
+          "xPt": 54,
+          "yPt": 288,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime"
+        },
+        {
+          "text": "2",
+          "xPt": 531.36,
+          "yPt": 288,
+          "align": "right",
+          "sizePt": 12,
+          "font": "CourierPrime"
+        },
+        {
+          "text": "ȘTEFAN așteaptă lângă poartă.",
+          "xPt": 108,
+          "yPt": 311.99999999999994,
+          "align": "left",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        },
+        {
+          "text": "THE END",
+          "xPt": 306,
+          "yPt": 336,
+          "align": "center",
+          "sizePt": 12,
+          "font": "CourierPrime",
+          "revisionAsterisk": false
+        }
+      ]
+    }
+  ],
+  "sceneEighths": [
+    {
+      "sceneId": "n3",
+      "slugline": "INT. LICEU - CORIDOR - ZI",
+      "lines": 17,
+      "eighths": 3,
+      "label": "3/8"
+    },
+    {
+      "sceneId": "n12",
+      "slugline": "EXT. CURTEA ȘCOLII - NOAPTE",
+      "lines": 5,
+      "eighths": 1,
+      "label": "1/8"
+    }
+  ]
+}

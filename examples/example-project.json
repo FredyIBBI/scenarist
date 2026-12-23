@@ -1,0 +1,3502 @@
+{
+  "project": {
+    "id": "ex-project-last-tram",
+    "name": "The Last Tram (example)",
+    "createdAt": "2027-01-15T09:00:00.000Z",
+    "updatedAt": "2027-01-15T09:00:00.000Z",
+    "document": {
+      "id": "ex-doc-last-tram",
+      "pageSize": "a4",
+      "titlePage": {
+        "title": "THE LAST TRAM",
+        "credit": "Written by",
+        "author": "Scenarist Example",
+        "draftDate": "15 January 2027"
+      },
+      "nodes": [
+        {
+          "id": "ex-scene-1",
+          "kind": "sceneHeading",
+          "text": "EXT. STAȚIA DE TRAMVAI - DUSK",
+          "sceneNumber": "1"
+        },
+        {
+          "id": "ex-n1-1",
+          "kind": "action",
+          "text": "Rain on the shelter roof. ANA (24), red scarf, watches the empty tracks. A tram bell, far away."
+        },
+        {
+          "id": "ex-n1-2",
+          "kind": "action",
+          "text": "ȘTEFAN (26) runs in, soaked. Something small and bright falls from his pocket: a brass key."
+        },
+        {
+          "id": "ex-n1-3",
+          "kind": "character",
+          "text": "ȘTEFAN"
+        },
+        {
+          "id": "ex-n1-4",
+          "kind": "dialogue",
+          "text": "You waited."
+        },
+        {
+          "id": "ex-n1-5",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n1-6",
+          "kind": "dialogue",
+          "text": "The tram didn't. Neither should I have."
+        },
+        {
+          "id": "ex-n1-7",
+          "kind": "action",
+          "text": "Ana picks up the brass key. Ștefan does not ask for it back."
+        },
+        {
+          "id": "ex-scene-2",
+          "kind": "sceneHeading",
+          "text": "INT. TRAM - NIGHT",
+          "sceneNumber": "2"
+        },
+        {
+          "id": "ex-n2-1",
+          "kind": "action",
+          "text": "Empty seats, wet windows. The city slides past in streaks of light."
+        },
+        {
+          "id": "ex-n2-2",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n2-3",
+          "kind": "dialogue",
+          "text": "Whose key is it?"
+        },
+        {
+          "id": "ex-n2-4",
+          "kind": "character",
+          "text": "ȘTEFAN"
+        },
+        {
+          "id": "ex-n2-5",
+          "kind": "parenthetical",
+          "text": "(beat)"
+        },
+        {
+          "id": "ex-n2-6",
+          "kind": "dialogue",
+          "text": "My father's locker at the depot. Everything he left is in it. Including a letter."
+        },
+        {
+          "id": "ex-n2-7",
+          "kind": "action",
+          "text": "From his coat, Ștefan takes a sealed letter, soft with age."
+        },
+        {
+          "id": "ex-n2-8",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n2-9",
+          "kind": "dialogue",
+          "text": "You never sent it."
+        },
+        {
+          "id": "ex-n2-10",
+          "kind": "character",
+          "text": "ȘTEFAN"
+        },
+        {
+          "id": "ex-n2-11",
+          "kind": "dialogue",
+          "text": "Nu am avut curaj. I still don't."
+        },
+        {
+          "id": "ex-scene-3",
+          "kind": "sceneHeading",
+          "text": "INT. ANA'S APARTMENT - NIGHT",
+          "sceneNumber": "3"
+        },
+        {
+          "id": "ex-n3-1",
+          "kind": "action",
+          "text": "A small kitchen, one lamp. The letter lies open beside a cooling cup of tea."
+        },
+        {
+          "id": "ex-n3-2",
+          "kind": "character",
+          "text": "MAMA (V.O.)",
+          "extension": "(V.O.)"
+        },
+        {
+          "id": "ex-n3-3",
+          "kind": "dialogue",
+          "text": "Ana? You sound like you've been crying."
+        },
+        {
+          "id": "ex-n3-4",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n3-5",
+          "kind": "dialogue",
+          "text": "I'm reading someone else's goodbye, mamă."
+        },
+        {
+          "id": "ex-n3-6",
+          "kind": "action",
+          "text": "She folds the letter exactly along its old creases. A decision."
+        },
+        {
+          "id": "ex-scene-4",
+          "kind": "sceneHeading",
+          "text": "EXT. OLD TOWN STREET - NIGHT",
+          "sceneNumber": "4"
+        },
+        {
+          "id": "ex-n4-1",
+          "kind": "action",
+          "text": "Cobblestones, closed cafés. Ana and Ștefan walk without touching."
+        },
+        {
+          "id": "ex-n4-2",
+          "kind": "character",
+          "text": "ȘTEFAN"
+        },
+        {
+          "id": "ex-n4-3",
+          "kind": "dialogue",
+          "text": "The depot opens at five."
+        },
+        {
+          "id": "ex-n4-4",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n4-5",
+          "kind": "dialogue",
+          "text": "Then we'll be there at five. Both of us."
+        },
+        {
+          "id": "ex-n4-6",
+          "kind": "action",
+          "text": "Ștefan stops. From his wallet he takes an old tram ticket and gives it to her, like a promise."
+        },
+        {
+          "id": "ex-scene-5",
+          "kind": "sceneHeading",
+          "text": "INT. CAFÉ - DAY",
+          "sceneNumber": "5"
+        },
+        {
+          "id": "ex-n5-1",
+          "kind": "action",
+          "text": "First light through steamed glass. The tram ticket sits between two coffees."
+        },
+        {
+          "id": "ex-n5-2",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n5-3",
+          "kind": "dialogue",
+          "text": "I almost didn't come."
+        },
+        {
+          "id": "ex-n5-4",
+          "kind": "character",
+          "text": "ȘTEFAN"
+        },
+        {
+          "id": "ex-n5-5",
+          "kind": "dialogue",
+          "text": "But you did. That's the whole story, isn't it?"
+        },
+        {
+          "id": "ex-n5-6",
+          "kind": "action",
+          "text": "Ana slides the tram ticket back to him. The brass key stays in her palm."
+        },
+        {
+          "id": "ex-scene-6",
+          "kind": "sceneHeading",
+          "text": "EXT. TRAM DEPOT - DAY",
+          "sceneNumber": "6"
+        },
+        {
+          "id": "ex-n6-1",
+          "kind": "action",
+          "text": "Rows of sleeping trams. A wall of lockers, paint peeling."
+        },
+        {
+          "id": "ex-n6-2",
+          "kind": "action",
+          "text": "Ana turns the brass key. The locker door swings open on a folded uniform and a photograph."
+        },
+        {
+          "id": "ex-n6-3",
+          "kind": "character",
+          "text": "ȘTEFAN"
+        },
+        {
+          "id": "ex-n6-4",
+          "kind": "parenthetical",
+          "text": "(whispering)"
+        },
+        {
+          "id": "ex-n6-5",
+          "kind": "dialogue",
+          "text": "That's it. That's all it ever was."
+        },
+        {
+          "id": "ex-n6-6",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n6-7",
+          "kind": "dialogue",
+          "text": "Then carry it lighter."
+        },
+        {
+          "id": "ex-scene-7",
+          "kind": "sceneHeading",
+          "text": "EXT. STAȚIA DE TRAMVAI - DAWN",
+          "sceneNumber": "7"
+        },
+        {
+          "id": "ex-n7-1",
+          "kind": "action",
+          "text": "The same shelter, washed clean. First tram of the day rounds the corner, bell ringing."
+        },
+        {
+          "id": "ex-n7-2",
+          "kind": "character",
+          "text": "ANA"
+        },
+        {
+          "id": "ex-n7-3",
+          "kind": "dialogue",
+          "text": "Same time tomorrow?"
+        },
+        {
+          "id": "ex-n7-4",
+          "kind": "action",
+          "text": "She boards. Through the window, Ștefan raises a hand — and, for once, does not run."
+        },
+        {
+          "id": "ex-n7-5",
+          "kind": "transition",
+          "text": "FADE OUT."
+        },
+        {
+          "id": "ex-n7-6",
+          "kind": "centered",
+          "text": "THE END"
+        }
+      ]
+    },
+    "scenes": [
+      {
+        "sceneId": "ex-scene-1",
+        "number": "1",
+        "slugline": "EXT. STAȚIA DE TRAMVAI - DUSK",
+        "intExt": "EXT",
+        "location": "STAȚIA DE TRAMVAI",
+        "timeOfDay": "DUSK",
+        "synopsis": "Ana waits; Ștefan arrives late and drops a brass key.",
+        "color": "#f07818",
+        "characterIds": [
+          "ex-char-tefan",
+          "ex-char-ana"
+        ],
+        "status": "draft",
+        "estimatedEighths": 3
+      },
+      {
+        "sceneId": "ex-scene-2",
+        "number": "2",
+        "slugline": "INT. TRAM - NIGHT",
+        "intExt": "INT",
+        "location": "TRAM",
+        "timeOfDay": "NIGHT",
+        "synopsis": "On the last tram, Ștefan admits the letter was never sent.",
+        "color": "#60a5fa",
+        "characterIds": [
+          "ex-char-ana",
+          "ex-char-tefan"
+        ],
+        "status": "draft",
+        "estimatedEighths": 4
+      },
+      {
+        "sceneId": "ex-scene-3",
+        "number": "3",
+        "slugline": "INT. ANA'S APARTMENT - NIGHT",
+        "intExt": "INT",
+        "location": "ANA'S APARTMENT",
+        "timeOfDay": "NIGHT",
+        "synopsis": "Ana reads the letter while her mother calls.",
+        "color": "#a855f7",
+        "characterIds": [
+          "ex-char-mama",
+          "ex-char-ana"
+        ],
+        "status": "draft",
+        "estimatedEighths": 3
+      },
+      {
+        "sceneId": "ex-scene-4",
+        "number": "4",
+        "slugline": "EXT. OLD TOWN STREET - NIGHT",
+        "intExt": "EXT",
+        "location": "OLD TOWN STREET",
+        "timeOfDay": "NIGHT",
+        "synopsis": "Walking home, they agree to open the locker at dawn.",
+        "color": "#22c55e",
+        "characterIds": [
+          "ex-char-tefan",
+          "ex-char-ana"
+        ],
+        "status": "draft",
+        "estimatedEighths": 3
+      },
+      {
+        "sceneId": "ex-scene-5",
+        "number": "5",
+        "slugline": "INT. CAFÉ - DAY",
+        "intExt": "INT",
+        "location": "CAFÉ",
+        "timeOfDay": "DAY",
+        "synopsis": "Morning coffee; Ana returns the ticket, keeps the promise.",
+        "color": "#eab308",
+        "characterIds": [
+          "ex-char-ana",
+          "ex-char-tefan"
+        ],
+        "status": "draft",
+        "estimatedEighths": 3
+      },
+      {
+        "sceneId": "ex-scene-6",
+        "number": "6",
+        "slugline": "EXT. TRAM DEPOT - DAY",
+        "intExt": "EXT",
+        "location": "TRAM DEPOT",
+        "timeOfDay": "DAY",
+        "synopsis": "The locker opens: a uniform, a photograph, nothing to fear.",
+        "color": "#f87171",
+        "characterIds": [
+          "ex-char-tefan",
+          "ex-char-ana"
+        ],
+        "status": "draft",
+        "estimatedEighths": 2
+      },
+      {
+        "sceneId": "ex-scene-7",
+        "number": "7",
+        "slugline": "EXT. STAȚIA DE TRAMVAI - DAWN",
+        "intExt": "EXT",
+        "location": "STAȚIA DE TRAMVAI",
+        "timeOfDay": "DAWN",
+        "synopsis": "Ana boards the first tram; Ștefan stays, finally still.",
+        "color": "#f07818",
+        "characterIds": [
+          "ex-char-ana"
+        ],
+        "status": "draft",
+        "estimatedEighths": 3
+      }
+    ],
+    "characters": [
+      {
+        "id": "ex-char-ana",
+        "name": "ANA",
+        "age": "24",
+        "objective": "Stop waiting for people who arrive late.",
+        "arc": "From waiting in the rain to boarding on her own terms."
+      },
+      {
+        "id": "ex-char-tefan",
+        "name": "ȘTEFAN",
+        "age": "26",
+        "objective": "Open his father's locker without running away.",
+        "arc": "From running late to standing still."
+      },
+      {
+        "id": "ex-char-mama",
+        "name": "MAMA",
+        "age": "58",
+        "notes": "Voice only (phone, scene 3)."
+      }
+    ],
+    "locations": [
+      {
+        "id": "ex-loc-statie",
+        "name": "STAȚIA DE TRAMVAI",
+        "intExt": "EXT",
+        "description": "Tram shelter; scenes 1 and 7 rhyme (dusk/rain vs dawn/clean)."
+      },
+      {
+        "id": "ex-loc-tram",
+        "name": "TRAM",
+        "intExt": "INT",
+        "description": "Parked tram interior for night work."
+      },
+      {
+        "id": "ex-loc-apartment",
+        "name": "ANA'S APARTMENT",
+        "intExt": "INT"
+      },
+      {
+        "id": "ex-loc-street",
+        "name": "OLD TOWN STREET",
+        "intExt": "EXT"
+      },
+      {
+        "id": "ex-loc-cafe",
+        "name": "CAFÉ",
+        "intExt": "INT"
+      },
+      {
+        "id": "ex-loc-depot",
+        "name": "TRAM DEPOT",
+        "intExt": "EXT"
+      }
+    ],
+    "shots": [
+      {
+        "id": "ex-shot-1-1",
+        "sceneId": "ex-scene-1",
+        "number": "1A",
+        "description": "Master wide — ȘTEFAN and ANA in STAȚIA DE TRAMVAI: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "approved",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-1-2",
+        "takes": 3,
+        "circledTake": 2,
+        "takeNotes": "Take 2: bell lands on the look.",
+        "durationSec": 18
+      },
+      {
+        "id": "ex-shot-1-2",
+        "sceneId": "ex-scene-1",
+        "number": "1B",
+        "description": "OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "shot",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-1-1",
+        "nextShotId": "ex-shot-1-3",
+        "takes": 2,
+        "circledTake": 2
+      },
+      {
+        "id": "ex-shot-1-3",
+        "sceneId": "ex-scene-1",
+        "number": "1C",
+        "description": "OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-1-2",
+        "nextShotId": "ex-shot-1-4"
+      },
+      {
+        "id": "ex-shot-1-4",
+        "sceneId": "ex-scene-1",
+        "number": "1D",
+        "description": "MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-1-3",
+        "nextShotId": "ex-shot-1-5"
+      },
+      {
+        "id": "ex-shot-1-5",
+        "sceneId": "ex-scene-1",
+        "number": "1E",
+        "description": "MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-1-4",
+        "nextShotId": "ex-shot-1-6"
+      },
+      {
+        "id": "ex-shot-1-6",
+        "sceneId": "ex-scene-1",
+        "number": "1F",
+        "description": "CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "estSetupMin": 5,
+        "estShootMin": 5,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-1-5",
+        "nextShotId": "ex-shot-1-insert-brass-key"
+      },
+      {
+        "id": "ex-shot-1-insert-brass-key",
+        "sceneId": "ex-scene-1",
+        "number": "1G",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of brass key — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-1-6"
+      },
+      {
+        "id": "ex-shot-2-1",
+        "sceneId": "ex-scene-2",
+        "number": "2A",
+        "description": "Master wide — ANA and ȘTEFAN in TRAM: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "planned",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-2-2",
+        "continuityNote": "Windows wetter than scene 1; reset between takes."
+      },
+      {
+        "id": "ex-shot-2-2",
+        "sceneId": "ex-scene-2",
+        "number": "2B",
+        "description": "OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-2-1",
+        "nextShotId": "ex-shot-2-3"
+      },
+      {
+        "id": "ex-shot-2-3",
+        "sceneId": "ex-scene-2",
+        "number": "2C",
+        "description": "OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-2-2",
+        "nextShotId": "ex-shot-2-4"
+      },
+      {
+        "id": "ex-shot-2-4",
+        "sceneId": "ex-scene-2",
+        "number": "2D",
+        "description": "MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-2-3",
+        "nextShotId": "ex-shot-2-5"
+      },
+      {
+        "id": "ex-shot-2-5",
+        "sceneId": "ex-scene-2",
+        "number": "2E",
+        "description": "MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-2-4",
+        "nextShotId": "ex-shot-2-6"
+      },
+      {
+        "id": "ex-shot-2-6",
+        "sceneId": "ex-scene-2",
+        "number": "2F",
+        "description": "CU reaction — ȘTEFAN listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "estSetupMin": 5,
+        "estShootMin": 5,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-2-5",
+        "nextShotId": "ex-shot-2-insert-letter"
+      },
+      {
+        "id": "ex-shot-2-insert-letter",
+        "sceneId": "ex-scene-2",
+        "number": "2G",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of letter — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-2-6"
+      },
+      {
+        "id": "ex-shot-3-1",
+        "sceneId": "ex-scene-3",
+        "number": "3A",
+        "description": "Master wide — MAMA and ANA in ANA'S APARTMENT: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "planned",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-3-2"
+      },
+      {
+        "id": "ex-shot-3-2",
+        "sceneId": "ex-scene-3",
+        "number": "3B",
+        "description": "OTS over MAMA onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-3-1",
+        "nextShotId": "ex-shot-3-3"
+      },
+      {
+        "id": "ex-shot-3-3",
+        "sceneId": "ex-scene-3",
+        "number": "3C",
+        "description": "OTS over ANA onto MAMA — MAMA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-3-2",
+        "nextShotId": "ex-shot-3-4"
+      },
+      {
+        "id": "ex-shot-3-4",
+        "sceneId": "ex-scene-3",
+        "number": "3D",
+        "description": "MCU single on MAMA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-3-3",
+        "nextShotId": "ex-shot-3-5"
+      },
+      {
+        "id": "ex-shot-3-5",
+        "sceneId": "ex-scene-3",
+        "number": "3E",
+        "description": "MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-3-4",
+        "nextShotId": "ex-shot-3-6"
+      },
+      {
+        "id": "ex-shot-3-6",
+        "sceneId": "ex-scene-3",
+        "number": "3F",
+        "description": "CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "estSetupMin": 5,
+        "estShootMin": 5,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-3-5",
+        "nextShotId": "ex-shot-3-insert-letter"
+      },
+      {
+        "id": "ex-shot-3-insert-letter",
+        "sceneId": "ex-scene-3",
+        "number": "3G",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of letter — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-3-6",
+        "nextShotId": "ex-shot-3-insert-cup-of-tea"
+      },
+      {
+        "id": "ex-shot-3-insert-cup-of-tea",
+        "sceneId": "ex-scene-3",
+        "number": "3H",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of cup of tea — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-3-insert-letter"
+      },
+      {
+        "id": "ex-shot-4-1",
+        "sceneId": "ex-scene-4",
+        "number": "4A",
+        "description": "Master wide — ȘTEFAN and ANA in OLD TOWN STREET: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "planned",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-4-2"
+      },
+      {
+        "id": "ex-shot-4-2",
+        "sceneId": "ex-scene-4",
+        "number": "4B",
+        "description": "OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-4-1",
+        "nextShotId": "ex-shot-4-3"
+      },
+      {
+        "id": "ex-shot-4-3",
+        "sceneId": "ex-scene-4",
+        "number": "4C",
+        "description": "OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-4-2",
+        "nextShotId": "ex-shot-4-insert-tram-ticket"
+      },
+      {
+        "id": "ex-shot-4-insert-tram-ticket",
+        "sceneId": "ex-scene-4",
+        "number": "4D",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of tram ticket — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-4-3"
+      },
+      {
+        "id": "ex-shot-5-1",
+        "sceneId": "ex-scene-5",
+        "number": "5A",
+        "description": "Master wide — ANA and ȘTEFAN in CAFÉ: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "planned",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-5-2"
+      },
+      {
+        "id": "ex-shot-5-2",
+        "sceneId": "ex-scene-5",
+        "number": "5B",
+        "description": "OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-5-1",
+        "nextShotId": "ex-shot-5-3"
+      },
+      {
+        "id": "ex-shot-5-3",
+        "sceneId": "ex-scene-5",
+        "number": "5C",
+        "description": "OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-5-2",
+        "nextShotId": "ex-shot-5-4"
+      },
+      {
+        "id": "ex-shot-5-4",
+        "sceneId": "ex-scene-5",
+        "number": "5D",
+        "description": "MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-5-3",
+        "nextShotId": "ex-shot-5-5"
+      },
+      {
+        "id": "ex-shot-5-5",
+        "sceneId": "ex-scene-5",
+        "number": "5E",
+        "description": "MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-5-4",
+        "nextShotId": "ex-shot-5-6"
+      },
+      {
+        "id": "ex-shot-5-6",
+        "sceneId": "ex-scene-5",
+        "number": "5F",
+        "description": "CU reaction — ȘTEFAN listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "estSetupMin": 5,
+        "estShootMin": 5,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-5-5",
+        "nextShotId": "ex-shot-5-insert-tram-ticket"
+      },
+      {
+        "id": "ex-shot-5-insert-tram-ticket",
+        "sceneId": "ex-scene-5",
+        "number": "5G",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of tram ticket — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-5-6",
+        "nextShotId": "ex-shot-5-insert-brass-key"
+      },
+      {
+        "id": "ex-shot-5-insert-brass-key",
+        "sceneId": "ex-scene-5",
+        "number": "5H",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of brass key — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-5-insert-tram-ticket"
+      },
+      {
+        "id": "ex-shot-6-1",
+        "sceneId": "ex-scene-6",
+        "number": "6A",
+        "description": "Master wide — ȘTEFAN and ANA in TRAM DEPOT: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "omit",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-6-2",
+        "takeNotes": "Covered by 6B crane move; keep for safety."
+      },
+      {
+        "id": "ex-shot-6-2",
+        "sceneId": "ex-scene-6",
+        "number": "6B",
+        "description": "OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-6-1",
+        "nextShotId": "ex-shot-6-3"
+      },
+      {
+        "id": "ex-shot-6-3",
+        "sceneId": "ex-scene-6",
+        "number": "6C",
+        "description": "OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 10,
+        "estShootMin": 8,
+        "setupGroup": "ots",
+        "prevShotId": "ex-shot-6-2",
+        "nextShotId": "ex-shot-6-4"
+      },
+      {
+        "id": "ex-shot-6-4",
+        "sceneId": "ex-scene-6",
+        "number": "6D",
+        "description": "MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-6-3",
+        "nextShotId": "ex-shot-6-5"
+      },
+      {
+        "id": "ex-shot-6-5",
+        "sceneId": "ex-scene-6",
+        "number": "6E",
+        "description": "MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-6-4",
+        "nextShotId": "ex-shot-6-6"
+      },
+      {
+        "id": "ex-shot-6-6",
+        "sceneId": "ex-scene-6",
+        "number": "6F",
+        "description": "CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "estSetupMin": 5,
+        "estShootMin": 5,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-6-5",
+        "nextShotId": "ex-shot-6-insert-brass-key"
+      },
+      {
+        "id": "ex-shot-6-insert-brass-key",
+        "sceneId": "ex-scene-6",
+        "number": "6G",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "setupGroup": "inserts",
+        "estSetupMin": 5,
+        "estShootMin": 4,
+        "description": "Insert close-up of brass key — hands in frame, the beat lands",
+        "prevShotId": "ex-shot-6-6"
+      },
+      {
+        "id": "ex-shot-7-1",
+        "sceneId": "ex-scene-7",
+        "number": "7A",
+        "description": "Master wide — ANA in STAȚIA DE TRAMVAI: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm",
+        "status": "planned",
+        "estSetupMin": 15,
+        "estShootMin": 10,
+        "setupGroup": "master",
+        "nextShotId": "ex-shot-7-2"
+      },
+      {
+        "id": "ex-shot-7-2",
+        "sceneId": "ex-scene-7",
+        "number": "7B",
+        "description": "MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm",
+        "status": "planned",
+        "estSetupMin": 8,
+        "estShootMin": 8,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-7-1",
+        "nextShotId": "ex-shot-7-3"
+      },
+      {
+        "id": "ex-shot-7-3",
+        "sceneId": "ex-scene-7",
+        "number": "7C",
+        "description": "CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm",
+        "status": "planned",
+        "estSetupMin": 5,
+        "estShootMin": 5,
+        "setupGroup": "singles",
+        "prevShotId": "ex-shot-7-2"
+      }
+    ],
+    "tags": [
+      {
+        "id": "ex-tag-1-1",
+        "sceneId": "ex-scene-1",
+        "nodeId": "ex-n1-2",
+        "category": "props",
+        "label": "brass key"
+      },
+      {
+        "id": "ex-tag-1-2",
+        "sceneId": "ex-scene-1",
+        "nodeId": "ex-n1-1",
+        "category": "wardrobe",
+        "label": "red scarf"
+      },
+      {
+        "id": "ex-tag-1-3",
+        "sceneId": "ex-scene-1",
+        "nodeId": "ex-n1-1",
+        "category": "vehicles",
+        "label": "tram"
+      },
+      {
+        "id": "ex-tag-2-1",
+        "sceneId": "ex-scene-2",
+        "nodeId": "ex-n2-7",
+        "category": "props",
+        "label": "letter"
+      },
+      {
+        "id": "ex-tag-2-2",
+        "sceneId": "ex-scene-2",
+        "nodeId": "ex-scene-2",
+        "category": "vehicles",
+        "label": "tram"
+      },
+      {
+        "id": "ex-tag-2-3",
+        "sceneId": "ex-scene-2",
+        "nodeId": "ex-n2-1",
+        "category": "setDressing",
+        "label": "wet windows"
+      },
+      {
+        "id": "ex-tag-3-1",
+        "sceneId": "ex-scene-3",
+        "nodeId": "ex-n3-1",
+        "category": "props",
+        "label": "letter"
+      },
+      {
+        "id": "ex-tag-3-2",
+        "sceneId": "ex-scene-3",
+        "nodeId": "ex-n3-1",
+        "category": "props",
+        "label": "cup of tea"
+      },
+      {
+        "id": "ex-tag-3-3",
+        "sceneId": "ex-scene-3",
+        "nodeId": "ex-scene-3",
+        "category": "setDressing",
+        "label": "kitchen lamp"
+      },
+      {
+        "id": "ex-tag-4-1",
+        "sceneId": "ex-scene-4",
+        "nodeId": "ex-n4-6",
+        "category": "props",
+        "label": "tram ticket"
+      },
+      {
+        "id": "ex-tag-4-2",
+        "sceneId": "ex-scene-4",
+        "nodeId": "ex-n4-1",
+        "category": "setDressing",
+        "label": "closed cafés"
+      },
+      {
+        "id": "ex-tag-5-1",
+        "sceneId": "ex-scene-5",
+        "nodeId": "ex-n5-1",
+        "category": "props",
+        "label": "tram ticket"
+      },
+      {
+        "id": "ex-tag-5-2",
+        "sceneId": "ex-scene-5",
+        "nodeId": "ex-n5-6",
+        "category": "props",
+        "label": "brass key"
+      },
+      {
+        "id": "ex-tag-5-3",
+        "sceneId": "ex-scene-5",
+        "nodeId": "ex-n5-1",
+        "category": "setDressing",
+        "label": "steamed glass"
+      },
+      {
+        "id": "ex-tag-6-1",
+        "sceneId": "ex-scene-6",
+        "nodeId": "ex-n6-2",
+        "category": "props",
+        "label": "brass key"
+      },
+      {
+        "id": "ex-tag-6-2",
+        "sceneId": "ex-scene-6",
+        "nodeId": "ex-n6-2",
+        "category": "wardrobe",
+        "label": "folded uniform"
+      },
+      {
+        "id": "ex-tag-6-3",
+        "sceneId": "ex-scene-6",
+        "nodeId": "ex-n6-1",
+        "category": "vehicles",
+        "label": "tram"
+      },
+      {
+        "id": "ex-tag-7-1",
+        "sceneId": "ex-scene-7",
+        "nodeId": "ex-n7-1",
+        "category": "vehicles",
+        "label": "tram"
+      },
+      {
+        "id": "ex-tag-7-2",
+        "sceneId": "ex-scene-7",
+        "nodeId": "ex-scene-7",
+        "category": "wardrobe",
+        "label": "red scarf"
+      }
+    ],
+    "beats": [
+      {
+        "id": "ex-beat-1",
+        "title": "Opening image",
+        "synopsis": "Ana waits in the rain; a brass key falls.",
+        "order": 0,
+        "act": "Act I",
+        "x": 40,
+        "y": 40,
+        "linkedSceneId": "ex-scene-1",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-beat-2",
+        "title": "Inciting incident",
+        "synopsis": "The unsent letter is revealed on the last tram.",
+        "order": 1,
+        "act": "Act I",
+        "x": 300,
+        "y": 220,
+        "linkedSceneId": "ex-scene-2",
+        "color": "#60a5fa"
+      },
+      {
+        "id": "ex-beat-3",
+        "title": "Decision",
+        "synopsis": "Ana reads the letter and chooses to help.",
+        "order": 2,
+        "act": "Act II",
+        "x": 560,
+        "y": 40,
+        "linkedSceneId": "ex-scene-3",
+        "color": "#a855f7"
+      },
+      {
+        "id": "ex-beat-4",
+        "title": "Promise",
+        "synopsis": "A tram ticket changes hands; dawn rendezvous set.",
+        "order": 3,
+        "act": "Act II",
+        "x": 820,
+        "y": 220,
+        "linkedSceneId": "ex-scene-4",
+        "color": "#22c55e"
+      },
+      {
+        "id": "ex-beat-5",
+        "title": "Test",
+        "synopsis": "Morning doubt in the café — she came anyway.",
+        "order": 4,
+        "act": "Act II",
+        "x": 1080,
+        "y": 40,
+        "linkedSceneId": "ex-scene-5",
+        "color": "#eab308"
+      },
+      {
+        "id": "ex-beat-6",
+        "title": "Climax",
+        "synopsis": "The locker opens; the past is smaller than feared.",
+        "order": 5,
+        "act": "Act III",
+        "x": 1340,
+        "y": 220,
+        "linkedSceneId": "ex-scene-6",
+        "color": "#f87171"
+      },
+      {
+        "id": "ex-beat-7",
+        "title": "Final image",
+        "synopsis": "First tram, clean light; Ștefan does not run.",
+        "order": 6,
+        "act": "Act III",
+        "x": 1600,
+        "y": 40,
+        "linkedSceneId": "ex-scene-7",
+        "color": "#f07818"
+      }
+    ],
+    "revisions": [],
+    "snapshots": [],
+    "comments": [],
+    "settings": {
+      "dialogueEnterGoesTo": "action",
+      "autoContd": true,
+      "autoContdExtensions": true,
+      "sceneNumbersInExport": true,
+      "notesInExport": false,
+      "font": "courier-prime",
+      "theme": "warm-paper"
+    }
+  },
+  "schedule": {
+    "days": [
+      {
+        "id": "ex-day-1",
+        "index": 0,
+        "label": "Day 1 — interiors & depot",
+        "date": "2027-03-06",
+        "strips": [
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-5",
+            "sceneNumber": "5",
+            "slugline": "INT. CAFÉ - DAY",
+            "intExt": "INT",
+            "location": "CAFÉ",
+            "timeOfDay": "DAY",
+            "dayNight": "DAY",
+            "eighths": 3,
+            "eighthsLabel": "3/8",
+            "cast": [
+              "ANA",
+              "ȘTEFAN"
+            ],
+            "pageStart": 2
+          },
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-6",
+            "sceneNumber": "6",
+            "slugline": "EXT. TRAM DEPOT - DAY",
+            "intExt": "EXT",
+            "location": "TRAM DEPOT",
+            "timeOfDay": "DAY",
+            "dayNight": "DAY",
+            "eighths": 2,
+            "eighthsLabel": "2/8",
+            "cast": [
+              "ȘTEFAN",
+              "ANA"
+            ],
+            "pageStart": 2
+          },
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-3",
+            "sceneNumber": "3",
+            "slugline": "INT. ANA'S APARTMENT - NIGHT",
+            "intExt": "INT",
+            "location": "ANA'S APARTMENT",
+            "timeOfDay": "NIGHT",
+            "dayNight": "NIGHT",
+            "eighths": 3,
+            "eighthsLabel": "3/8",
+            "cast": [
+              "MAMA",
+              "ANA"
+            ],
+            "pageStart": 1
+          }
+        ],
+        "banners": []
+      },
+      {
+        "id": "ex-day-2",
+        "index": 1,
+        "label": "Day 2 — dusk to dawn",
+        "date": "2027-03-07",
+        "strips": [
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-1",
+            "sceneNumber": "1",
+            "slugline": "EXT. STAȚIA DE TRAMVAI - DUSK",
+            "intExt": "EXT",
+            "location": "STAȚIA DE TRAMVAI",
+            "timeOfDay": "DUSK",
+            "dayNight": "DUSK",
+            "eighths": 3,
+            "eighthsLabel": "3/8",
+            "cast": [
+              "ȘTEFAN",
+              "ANA"
+            ],
+            "pageStart": 1
+          },
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-4",
+            "sceneNumber": "4",
+            "slugline": "EXT. OLD TOWN STREET - NIGHT",
+            "intExt": "EXT",
+            "location": "OLD TOWN STREET",
+            "timeOfDay": "NIGHT",
+            "dayNight": "NIGHT",
+            "eighths": 3,
+            "eighthsLabel": "3/8",
+            "cast": [
+              "ȘTEFAN",
+              "ANA"
+            ],
+            "pageStart": 2
+          },
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-2",
+            "sceneNumber": "2",
+            "slugline": "INT. TRAM - NIGHT",
+            "intExt": "INT",
+            "location": "TRAM",
+            "timeOfDay": "NIGHT",
+            "dayNight": "NIGHT",
+            "eighths": 4,
+            "eighthsLabel": "4/8",
+            "cast": [
+              "ANA",
+              "ȘTEFAN"
+            ],
+            "pageStart": 1
+          },
+          {
+            "kind": "scene",
+            "sceneId": "ex-scene-7",
+            "sceneNumber": "7",
+            "slugline": "EXT. STAȚIA DE TRAMVAI - DAWN",
+            "intExt": "EXT",
+            "location": "STAȚIA DE TRAMVAI",
+            "timeOfDay": "DAWN",
+            "dayNight": "DAWN",
+            "eighths": 3,
+            "eighthsLabel": "3/8",
+            "cast": [
+              "ANA"
+            ],
+            "pageStart": 3
+          }
+        ],
+        "banners": [
+          {
+            "kind": "banner",
+            "id": "ex-banner-move",
+            "label": "Company move to tram interior",
+            "position": 2
+          }
+        ]
+      }
+    ],
+    "unscheduled": []
+  },
+  "budget": {
+    "id": "ex-budget-last-tram",
+    "title": "The Last Tram — example budget",
+    "baseCurrency": "RON",
+    "contingencyPct": 10,
+    "accounts": [
+      {
+        "id": "ex-acc-cast",
+        "code": "1100",
+        "name": "Cast",
+        "category": "above-line",
+        "items": [
+          {
+            "id": "ex-bi-ana",
+            "accountId": "ex-acc-cast",
+            "description": "Cast — ANA",
+            "quantity": 2,
+            "unit": "day",
+            "rate": 800,
+            "currency": "RON"
+          },
+          {
+            "id": "ex-bi-stefan",
+            "accountId": "ex-acc-cast",
+            "description": "Cast — ȘTEFAN",
+            "quantity": 2,
+            "unit": "day",
+            "rate": 800,
+            "currency": "RON"
+          },
+          {
+            "id": "ex-bi-mama",
+            "accountId": "ex-acc-cast",
+            "description": "Cast — MAMA (voice)",
+            "quantity": 1,
+            "unit": "flat",
+            "rate": 400,
+            "currency": "RON"
+          }
+        ]
+      },
+      {
+        "id": "ex-acc-crew",
+        "code": "1200",
+        "name": "Crew",
+        "category": "below-line",
+        "items": [
+          {
+            "id": "ex-bi-crew",
+            "accountId": "ex-acc-crew",
+            "description": "Crew (all departments)",
+            "quantity": 2,
+            "unit": "day",
+            "rate": 4500,
+            "currency": "RON"
+          }
+        ]
+      },
+      {
+        "id": "ex-acc-locations",
+        "code": "1300",
+        "name": "Locations",
+        "category": "below-line",
+        "items": [
+          {
+            "id": "ex-bi-tram",
+            "accountId": "ex-acc-locations",
+            "description": "Location fee — tram + depot",
+            "quantity": 2,
+            "unit": "day",
+            "rate": 1200,
+            "currency": "RON"
+          },
+          {
+            "id": "ex-bi-cafe",
+            "accountId": "ex-acc-locations",
+            "description": "Location fee — café + apartment",
+            "quantity": 1,
+            "unit": "day",
+            "rate": 900,
+            "currency": "RON"
+          }
+        ]
+      },
+      {
+        "id": "ex-acc-equipment",
+        "code": "1400",
+        "name": "Equipment",
+        "category": "below-line",
+        "items": [
+          {
+            "id": "ex-bi-kit",
+            "accountId": "ex-acc-equipment",
+            "description": "Camera, lighting & grip package",
+            "quantity": 2,
+            "unit": "day",
+            "rate": 1800,
+            "currency": "RON"
+          }
+        ]
+      },
+      {
+        "id": "ex-acc-post",
+        "code": "2100",
+        "name": "Post-production",
+        "category": "post",
+        "items": [
+          {
+            "id": "ex-bi-edit",
+            "accountId": "ex-acc-post",
+            "description": "Editing",
+            "quantity": 1,
+            "unit": "flat",
+            "rate": 6000,
+            "currency": "RON"
+          },
+          {
+            "id": "ex-bi-sound",
+            "accountId": "ex-acc-post",
+            "description": "Sound design & mix",
+            "quantity": 1,
+            "unit": "flat",
+            "rate": 3500,
+            "currency": "RON"
+          },
+          {
+            "id": "ex-bi-color",
+            "accountId": "ex-acc-post",
+            "description": "Color grade",
+            "quantity": 1,
+            "unit": "flat",
+            "rate": 3000,
+            "currency": "RON"
+          }
+        ]
+      }
+    ]
+  },
+  "budgetItems": [
+    {
+      "id": "ex-bi-ana",
+      "accountId": "ex-acc-cast",
+      "description": "Cast — ANA",
+      "quantity": 2,
+      "unit": "day",
+      "rate": 800,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-stefan",
+      "accountId": "ex-acc-cast",
+      "description": "Cast — ȘTEFAN",
+      "quantity": 2,
+      "unit": "day",
+      "rate": 800,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-mama",
+      "accountId": "ex-acc-cast",
+      "description": "Cast — MAMA (voice)",
+      "quantity": 1,
+      "unit": "flat",
+      "rate": 400,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-crew",
+      "accountId": "ex-acc-crew",
+      "description": "Crew (all departments)",
+      "quantity": 2,
+      "unit": "day",
+      "rate": 4500,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-tram",
+      "accountId": "ex-acc-locations",
+      "description": "Location fee — tram + depot",
+      "quantity": 2,
+      "unit": "day",
+      "rate": 1200,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-cafe",
+      "accountId": "ex-acc-locations",
+      "description": "Location fee — café + apartment",
+      "quantity": 1,
+      "unit": "day",
+      "rate": 900,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-kit",
+      "accountId": "ex-acc-equipment",
+      "description": "Camera, lighting & grip package",
+      "quantity": 2,
+      "unit": "day",
+      "rate": 1800,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-edit",
+      "accountId": "ex-acc-post",
+      "description": "Editing",
+      "quantity": 1,
+      "unit": "flat",
+      "rate": 6000,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-sound",
+      "accountId": "ex-acc-post",
+      "description": "Sound design & mix",
+      "quantity": 1,
+      "unit": "flat",
+      "rate": 3500,
+      "currency": "RON"
+    },
+    {
+      "id": "ex-bi-color",
+      "accountId": "ex-acc-post",
+      "description": "Color grade",
+      "quantity": 1,
+      "unit": "flat",
+      "rate": 3000,
+      "currency": "RON"
+    }
+  ],
+  "board": {
+    "id": "ex-board-main",
+    "name": "The Last Tram — storyboard",
+    "cards": [
+      {
+        "id": "ex-card-1",
+        "code": "C1",
+        "x": 40,
+        "y": 40,
+        "shotId": "ex-shot-1-1",
+        "sceneId": "ex-scene-1",
+        "description": "1A — Master wide — ȘTEFAN and ANA in STAȚIA DE TRAMVAI: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-2",
+        "code": "C2",
+        "x": 352,
+        "y": 40,
+        "shotId": "ex-shot-1-2",
+        "sceneId": "ex-scene-1",
+        "description": "1B — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-3",
+        "code": "C3",
+        "x": 664,
+        "y": 40,
+        "shotId": "ex-shot-1-3",
+        "sceneId": "ex-scene-1",
+        "description": "1C — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-4",
+        "code": "C4",
+        "x": 976,
+        "y": 40,
+        "shotId": "ex-shot-1-4",
+        "sceneId": "ex-scene-1",
+        "description": "1D — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-5",
+        "code": "C5",
+        "x": 1288,
+        "y": 40,
+        "shotId": "ex-shot-1-5",
+        "sceneId": "ex-scene-1",
+        "description": "1E — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-6",
+        "code": "C6",
+        "x": 1600,
+        "y": 40,
+        "shotId": "ex-shot-1-6",
+        "sceneId": "ex-scene-1",
+        "description": "1F — CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-7",
+        "code": "C7",
+        "x": 40,
+        "y": 314,
+        "shotId": "ex-shot-1-insert-brass-key",
+        "sceneId": "ex-scene-1",
+        "description": "1G — Insert close-up of brass key — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-8",
+        "code": "C8",
+        "x": 352,
+        "y": 314,
+        "shotId": "ex-shot-2-1",
+        "sceneId": "ex-scene-2",
+        "description": "2A — Master wide — ANA and ȘTEFAN in TRAM: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-9",
+        "code": "C9",
+        "x": 664,
+        "y": 314,
+        "shotId": "ex-shot-2-2",
+        "sceneId": "ex-scene-2",
+        "description": "2B — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-10",
+        "code": "C10",
+        "x": 976,
+        "y": 314,
+        "shotId": "ex-shot-2-3",
+        "sceneId": "ex-scene-2",
+        "description": "2C — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-11",
+        "code": "C11",
+        "x": 1288,
+        "y": 314,
+        "shotId": "ex-shot-2-4",
+        "sceneId": "ex-scene-2",
+        "description": "2D — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-12",
+        "code": "C12",
+        "x": 1600,
+        "y": 314,
+        "shotId": "ex-shot-2-5",
+        "sceneId": "ex-scene-2",
+        "description": "2E — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-13",
+        "code": "C13",
+        "x": 40,
+        "y": 588,
+        "shotId": "ex-shot-2-6",
+        "sceneId": "ex-scene-2",
+        "description": "2F — CU reaction — ȘTEFAN listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-14",
+        "code": "C14",
+        "x": 352,
+        "y": 588,
+        "shotId": "ex-shot-2-insert-letter",
+        "sceneId": "ex-scene-2",
+        "description": "2G — Insert close-up of letter — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-15",
+        "code": "C15",
+        "x": 664,
+        "y": 588,
+        "shotId": "ex-shot-3-1",
+        "sceneId": "ex-scene-3",
+        "description": "3A — Master wide — MAMA and ANA in ANA'S APARTMENT: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-16",
+        "code": "C16",
+        "x": 976,
+        "y": 588,
+        "shotId": "ex-shot-3-2",
+        "sceneId": "ex-scene-3",
+        "description": "3B — OTS over MAMA onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-17",
+        "code": "C17",
+        "x": 1288,
+        "y": 588,
+        "shotId": "ex-shot-3-3",
+        "sceneId": "ex-scene-3",
+        "description": "3C — OTS over ANA onto MAMA — MAMA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-18",
+        "code": "C18",
+        "x": 1600,
+        "y": 588,
+        "shotId": "ex-shot-3-4",
+        "sceneId": "ex-scene-3",
+        "description": "3D — MCU single on MAMA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-19",
+        "code": "C19",
+        "x": 40,
+        "y": 862,
+        "shotId": "ex-shot-3-5",
+        "sceneId": "ex-scene-3",
+        "description": "3E — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-20",
+        "code": "C20",
+        "x": 352,
+        "y": 862,
+        "shotId": "ex-shot-3-6",
+        "sceneId": "ex-scene-3",
+        "description": "3F — CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-21",
+        "code": "C21",
+        "x": 664,
+        "y": 862,
+        "shotId": "ex-shot-3-insert-letter",
+        "sceneId": "ex-scene-3",
+        "description": "3G — Insert close-up of letter — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-22",
+        "code": "C22",
+        "x": 976,
+        "y": 862,
+        "shotId": "ex-shot-3-insert-cup-of-tea",
+        "sceneId": "ex-scene-3",
+        "description": "3H — Insert close-up of cup of tea — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-23",
+        "code": "C23",
+        "x": 1288,
+        "y": 862,
+        "shotId": "ex-shot-4-1",
+        "sceneId": "ex-scene-4",
+        "description": "4A — Master wide — ȘTEFAN and ANA in OLD TOWN STREET: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-24",
+        "code": "C24",
+        "x": 1600,
+        "y": 862,
+        "shotId": "ex-shot-4-2",
+        "sceneId": "ex-scene-4",
+        "description": "4B — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-25",
+        "code": "C25",
+        "x": 40,
+        "y": 1136,
+        "shotId": "ex-shot-4-3",
+        "sceneId": "ex-scene-4",
+        "description": "4C — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-26",
+        "code": "C26",
+        "x": 352,
+        "y": 1136,
+        "shotId": "ex-shot-4-insert-tram-ticket",
+        "sceneId": "ex-scene-4",
+        "description": "4D — Insert close-up of tram ticket — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-27",
+        "code": "C27",
+        "x": 664,
+        "y": 1136,
+        "shotId": "ex-shot-5-1",
+        "sceneId": "ex-scene-5",
+        "description": "5A — Master wide — ANA and ȘTEFAN in CAFÉ: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-28",
+        "code": "C28",
+        "x": 976,
+        "y": 1136,
+        "shotId": "ex-shot-5-2",
+        "sceneId": "ex-scene-5",
+        "description": "5B — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-29",
+        "code": "C29",
+        "x": 1288,
+        "y": 1136,
+        "shotId": "ex-shot-5-3",
+        "sceneId": "ex-scene-5",
+        "description": "5C — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-30",
+        "code": "C30",
+        "x": 1600,
+        "y": 1136,
+        "shotId": "ex-shot-5-4",
+        "sceneId": "ex-scene-5",
+        "description": "5D — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-31",
+        "code": "C31",
+        "x": 40,
+        "y": 1410,
+        "shotId": "ex-shot-5-5",
+        "sceneId": "ex-scene-5",
+        "description": "5E — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-32",
+        "code": "C32",
+        "x": 352,
+        "y": 1410,
+        "shotId": "ex-shot-5-6",
+        "sceneId": "ex-scene-5",
+        "description": "5F — CU reaction — ȘTEFAN listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-33",
+        "code": "C33",
+        "x": 664,
+        "y": 1410,
+        "shotId": "ex-shot-5-insert-tram-ticket",
+        "sceneId": "ex-scene-5",
+        "description": "5G — Insert close-up of tram ticket — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-34",
+        "code": "C34",
+        "x": 976,
+        "y": 1410,
+        "shotId": "ex-shot-5-insert-brass-key",
+        "sceneId": "ex-scene-5",
+        "description": "5H — Insert close-up of brass key — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-35",
+        "code": "C35",
+        "x": 1288,
+        "y": 1410,
+        "shotId": "ex-shot-6-1",
+        "sceneId": "ex-scene-6",
+        "description": "6A — Master wide — ȘTEFAN and ANA in TRAM DEPOT: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-36",
+        "code": "C36",
+        "x": 1600,
+        "y": 1410,
+        "shotId": "ex-shot-6-2",
+        "sceneId": "ex-scene-6",
+        "description": "6B — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-37",
+        "code": "C37",
+        "x": 40,
+        "y": 1684,
+        "shotId": "ex-shot-6-3",
+        "sceneId": "ex-scene-6",
+        "description": "6C — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+        "size": "OTS",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-38",
+        "code": "C38",
+        "x": 352,
+        "y": 1684,
+        "shotId": "ex-shot-6-4",
+        "sceneId": "ex-scene-6",
+        "description": "6D — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-39",
+        "code": "C39",
+        "x": 664,
+        "y": 1684,
+        "shotId": "ex-shot-6-5",
+        "sceneId": "ex-scene-6",
+        "description": "6E — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-40",
+        "code": "C40",
+        "x": 976,
+        "y": 1684,
+        "shotId": "ex-shot-6-6",
+        "sceneId": "ex-scene-6",
+        "description": "6F — CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-41",
+        "code": "C41",
+        "x": 1288,
+        "y": 1684,
+        "shotId": "ex-shot-6-insert-brass-key",
+        "sceneId": "ex-scene-6",
+        "description": "6G — Insert close-up of brass key — hands in frame, the beat lands",
+        "size": "INSERT",
+        "movement": "static",
+        "lens": "85mm"
+      },
+      {
+        "id": "ex-card-42",
+        "code": "C42",
+        "x": 1600,
+        "y": 1684,
+        "shotId": "ex-shot-7-1",
+        "sceneId": "ex-scene-7",
+        "description": "7A — Master wide — ANA in STAȚIA DE TRAMVAI: full geography, all blocking in frame",
+        "size": "WS",
+        "movement": "static",
+        "lens": "24mm"
+      },
+      {
+        "id": "ex-card-43",
+        "code": "C43",
+        "x": 40,
+        "y": 1958,
+        "shotId": "ex-shot-7-2",
+        "sceneId": "ex-scene-7",
+        "description": "7B — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+        "size": "MCU",
+        "movement": "static",
+        "lens": "50mm"
+      },
+      {
+        "id": "ex-card-44",
+        "code": "C44",
+        "x": 352,
+        "y": 1958,
+        "shotId": "ex-shot-7-3",
+        "sceneId": "ex-scene-7",
+        "description": "7C — CU reaction — ANA listening, silent, while the other speaks",
+        "size": "CU",
+        "movement": "static",
+        "lens": "85mm"
+      }
+    ],
+    "arrows": [
+      {
+        "id": "ex-arrow-1",
+        "from": "ex-card-1",
+        "to": "ex-card-2",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-2",
+        "from": "ex-card-2",
+        "to": "ex-card-3",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-3",
+        "from": "ex-card-3",
+        "to": "ex-card-4",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-4",
+        "from": "ex-card-4",
+        "to": "ex-card-5",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-5",
+        "from": "ex-card-5",
+        "to": "ex-card-6",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-6",
+        "from": "ex-card-6",
+        "to": "ex-card-7",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-7",
+        "from": "ex-card-7",
+        "to": "ex-card-8",
+        "label": "cut",
+        "style": "dashed",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-8",
+        "from": "ex-card-8",
+        "to": "ex-card-9",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-9",
+        "from": "ex-card-9",
+        "to": "ex-card-10",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-10",
+        "from": "ex-card-10",
+        "to": "ex-card-11",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-11",
+        "from": "ex-card-11",
+        "to": "ex-card-12",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-12",
+        "from": "ex-card-12",
+        "to": "ex-card-13",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-13",
+        "from": "ex-card-13",
+        "to": "ex-card-14",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-14",
+        "from": "ex-card-14",
+        "to": "ex-card-15",
+        "label": "cut",
+        "style": "dashed",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-15",
+        "from": "ex-card-15",
+        "to": "ex-card-16",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-16",
+        "from": "ex-card-16",
+        "to": "ex-card-17",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-17",
+        "from": "ex-card-17",
+        "to": "ex-card-18",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-18",
+        "from": "ex-card-18",
+        "to": "ex-card-19",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-19",
+        "from": "ex-card-19",
+        "to": "ex-card-20",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-20",
+        "from": "ex-card-20",
+        "to": "ex-card-21",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-21",
+        "from": "ex-card-21",
+        "to": "ex-card-22",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-22",
+        "from": "ex-card-22",
+        "to": "ex-card-23",
+        "label": "cut",
+        "style": "dashed",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-23",
+        "from": "ex-card-23",
+        "to": "ex-card-24",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-24",
+        "from": "ex-card-24",
+        "to": "ex-card-25",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-25",
+        "from": "ex-card-25",
+        "to": "ex-card-26",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-26",
+        "from": "ex-card-26",
+        "to": "ex-card-27",
+        "label": "cut",
+        "style": "dashed",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-27",
+        "from": "ex-card-27",
+        "to": "ex-card-28",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-28",
+        "from": "ex-card-28",
+        "to": "ex-card-29",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-29",
+        "from": "ex-card-29",
+        "to": "ex-card-30",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-30",
+        "from": "ex-card-30",
+        "to": "ex-card-31",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-31",
+        "from": "ex-card-31",
+        "to": "ex-card-32",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-32",
+        "from": "ex-card-32",
+        "to": "ex-card-33",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-33",
+        "from": "ex-card-33",
+        "to": "ex-card-34",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-34",
+        "from": "ex-card-34",
+        "to": "ex-card-35",
+        "label": "cut",
+        "style": "dashed",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-35",
+        "from": "ex-card-35",
+        "to": "ex-card-36",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-36",
+        "from": "ex-card-36",
+        "to": "ex-card-37",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-37",
+        "from": "ex-card-37",
+        "to": "ex-card-38",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-38",
+        "from": "ex-card-38",
+        "to": "ex-card-39",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-39",
+        "from": "ex-card-39",
+        "to": "ex-card-40",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-40",
+        "from": "ex-card-40",
+        "to": "ex-card-41",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-41",
+        "from": "ex-card-41",
+        "to": "ex-card-42",
+        "label": "cut",
+        "style": "dashed",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-42",
+        "from": "ex-card-42",
+        "to": "ex-card-43",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      },
+      {
+        "id": "ex-arrow-43",
+        "from": "ex-card-43",
+        "to": "ex-card-44",
+        "label": "",
+        "style": "solid",
+        "color": "#f07818"
+      }
+    ]
+  },
+  "boards": {
+    "activeId": "ex-board-main",
+    "boards": [
+      {
+        "id": "ex-board-main",
+        "name": "The Last Tram — storyboard",
+        "cards": [
+          {
+            "id": "ex-card-1",
+            "code": "C1",
+            "x": 40,
+            "y": 40,
+            "shotId": "ex-shot-1-1",
+            "sceneId": "ex-scene-1",
+            "description": "1A — Master wide — ȘTEFAN and ANA in STAȚIA DE TRAMVAI: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-2",
+            "code": "C2",
+            "x": 352,
+            "y": 40,
+            "shotId": "ex-shot-1-2",
+            "sceneId": "ex-scene-1",
+            "description": "1B — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-3",
+            "code": "C3",
+            "x": 664,
+            "y": 40,
+            "shotId": "ex-shot-1-3",
+            "sceneId": "ex-scene-1",
+            "description": "1C — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-4",
+            "code": "C4",
+            "x": 976,
+            "y": 40,
+            "shotId": "ex-shot-1-4",
+            "sceneId": "ex-scene-1",
+            "description": "1D — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-5",
+            "code": "C5",
+            "x": 1288,
+            "y": 40,
+            "shotId": "ex-shot-1-5",
+            "sceneId": "ex-scene-1",
+            "description": "1E — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-6",
+            "code": "C6",
+            "x": 1600,
+            "y": 40,
+            "shotId": "ex-shot-1-6",
+            "sceneId": "ex-scene-1",
+            "description": "1F — CU reaction — ANA listening, silent, while the other speaks",
+            "size": "CU",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-7",
+            "code": "C7",
+            "x": 40,
+            "y": 314,
+            "shotId": "ex-shot-1-insert-brass-key",
+            "sceneId": "ex-scene-1",
+            "description": "1G — Insert close-up of brass key — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-8",
+            "code": "C8",
+            "x": 352,
+            "y": 314,
+            "shotId": "ex-shot-2-1",
+            "sceneId": "ex-scene-2",
+            "description": "2A — Master wide — ANA and ȘTEFAN in TRAM: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-9",
+            "code": "C9",
+            "x": 664,
+            "y": 314,
+            "shotId": "ex-shot-2-2",
+            "sceneId": "ex-scene-2",
+            "description": "2B — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-10",
+            "code": "C10",
+            "x": 976,
+            "y": 314,
+            "shotId": "ex-shot-2-3",
+            "sceneId": "ex-scene-2",
+            "description": "2C — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-11",
+            "code": "C11",
+            "x": 1288,
+            "y": 314,
+            "shotId": "ex-shot-2-4",
+            "sceneId": "ex-scene-2",
+            "description": "2D — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-12",
+            "code": "C12",
+            "x": 1600,
+            "y": 314,
+            "shotId": "ex-shot-2-5",
+            "sceneId": "ex-scene-2",
+            "description": "2E — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-13",
+            "code": "C13",
+            "x": 40,
+            "y": 588,
+            "shotId": "ex-shot-2-6",
+            "sceneId": "ex-scene-2",
+            "description": "2F — CU reaction — ȘTEFAN listening, silent, while the other speaks",
+            "size": "CU",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-14",
+            "code": "C14",
+            "x": 352,
+            "y": 588,
+            "shotId": "ex-shot-2-insert-letter",
+            "sceneId": "ex-scene-2",
+            "description": "2G — Insert close-up of letter — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-15",
+            "code": "C15",
+            "x": 664,
+            "y": 588,
+            "shotId": "ex-shot-3-1",
+            "sceneId": "ex-scene-3",
+            "description": "3A — Master wide — MAMA and ANA in ANA'S APARTMENT: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-16",
+            "code": "C16",
+            "x": 976,
+            "y": 588,
+            "shotId": "ex-shot-3-2",
+            "sceneId": "ex-scene-3",
+            "description": "3B — OTS over MAMA onto ANA — ANA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-17",
+            "code": "C17",
+            "x": 1288,
+            "y": 588,
+            "shotId": "ex-shot-3-3",
+            "sceneId": "ex-scene-3",
+            "description": "3C — OTS over ANA onto MAMA — MAMA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-18",
+            "code": "C18",
+            "x": 1600,
+            "y": 588,
+            "shotId": "ex-shot-3-4",
+            "sceneId": "ex-scene-3",
+            "description": "3D — MCU single on MAMA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-19",
+            "code": "C19",
+            "x": 40,
+            "y": 862,
+            "shotId": "ex-shot-3-5",
+            "sceneId": "ex-scene-3",
+            "description": "3E — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-20",
+            "code": "C20",
+            "x": 352,
+            "y": 862,
+            "shotId": "ex-shot-3-6",
+            "sceneId": "ex-scene-3",
+            "description": "3F — CU reaction — ANA listening, silent, while the other speaks",
+            "size": "CU",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-21",
+            "code": "C21",
+            "x": 664,
+            "y": 862,
+            "shotId": "ex-shot-3-insert-letter",
+            "sceneId": "ex-scene-3",
+            "description": "3G — Insert close-up of letter — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-22",
+            "code": "C22",
+            "x": 976,
+            "y": 862,
+            "shotId": "ex-shot-3-insert-cup-of-tea",
+            "sceneId": "ex-scene-3",
+            "description": "3H — Insert close-up of cup of tea — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-23",
+            "code": "C23",
+            "x": 1288,
+            "y": 862,
+            "shotId": "ex-shot-4-1",
+            "sceneId": "ex-scene-4",
+            "description": "4A — Master wide — ȘTEFAN and ANA in OLD TOWN STREET: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-24",
+            "code": "C24",
+            "x": 1600,
+            "y": 862,
+            "shotId": "ex-shot-4-2",
+            "sceneId": "ex-scene-4",
+            "description": "4B — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-25",
+            "code": "C25",
+            "x": 40,
+            "y": 1136,
+            "shotId": "ex-shot-4-3",
+            "sceneId": "ex-scene-4",
+            "description": "4C — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-26",
+            "code": "C26",
+            "x": 352,
+            "y": 1136,
+            "shotId": "ex-shot-4-insert-tram-ticket",
+            "sceneId": "ex-scene-4",
+            "description": "4D — Insert close-up of tram ticket — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-27",
+            "code": "C27",
+            "x": 664,
+            "y": 1136,
+            "shotId": "ex-shot-5-1",
+            "sceneId": "ex-scene-5",
+            "description": "5A — Master wide — ANA and ȘTEFAN in CAFÉ: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-28",
+            "code": "C28",
+            "x": 976,
+            "y": 1136,
+            "shotId": "ex-shot-5-2",
+            "sceneId": "ex-scene-5",
+            "description": "5B — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-29",
+            "code": "C29",
+            "x": 1288,
+            "y": 1136,
+            "shotId": "ex-shot-5-3",
+            "sceneId": "ex-scene-5",
+            "description": "5C — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-30",
+            "code": "C30",
+            "x": 1600,
+            "y": 1136,
+            "shotId": "ex-shot-5-4",
+            "sceneId": "ex-scene-5",
+            "description": "5D — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-31",
+            "code": "C31",
+            "x": 40,
+            "y": 1410,
+            "shotId": "ex-shot-5-5",
+            "sceneId": "ex-scene-5",
+            "description": "5E — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-32",
+            "code": "C32",
+            "x": 352,
+            "y": 1410,
+            "shotId": "ex-shot-5-6",
+            "sceneId": "ex-scene-5",
+            "description": "5F — CU reaction — ȘTEFAN listening, silent, while the other speaks",
+            "size": "CU",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-33",
+            "code": "C33",
+            "x": 664,
+            "y": 1410,
+            "shotId": "ex-shot-5-insert-tram-ticket",
+            "sceneId": "ex-scene-5",
+            "description": "5G — Insert close-up of tram ticket — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-34",
+            "code": "C34",
+            "x": 976,
+            "y": 1410,
+            "shotId": "ex-shot-5-insert-brass-key",
+            "sceneId": "ex-scene-5",
+            "description": "5H — Insert close-up of brass key — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-35",
+            "code": "C35",
+            "x": 1288,
+            "y": 1410,
+            "shotId": "ex-shot-6-1",
+            "sceneId": "ex-scene-6",
+            "description": "6A — Master wide — ȘTEFAN and ANA in TRAM DEPOT: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-36",
+            "code": "C36",
+            "x": 1600,
+            "y": 1410,
+            "shotId": "ex-shot-6-2",
+            "sceneId": "ex-scene-6",
+            "description": "6B — OTS over ȘTEFAN onto ANA — ANA speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-37",
+            "code": "C37",
+            "x": 40,
+            "y": 1684,
+            "shotId": "ex-shot-6-3",
+            "sceneId": "ex-scene-6",
+            "description": "6C — OTS over ANA onto ȘTEFAN — ȘTEFAN speaking, eyeline held",
+            "size": "OTS",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-38",
+            "code": "C38",
+            "x": 352,
+            "y": 1684,
+            "shotId": "ex-shot-6-4",
+            "sceneId": "ex-scene-6",
+            "description": "6D — MCU single on ȘTEFAN — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-39",
+            "code": "C39",
+            "x": 664,
+            "y": 1684,
+            "shotId": "ex-shot-6-5",
+            "sceneId": "ex-scene-6",
+            "description": "6E — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-40",
+            "code": "C40",
+            "x": 976,
+            "y": 1684,
+            "shotId": "ex-shot-6-6",
+            "sceneId": "ex-scene-6",
+            "description": "6F — CU reaction — ANA listening, silent, while the other speaks",
+            "size": "CU",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-41",
+            "code": "C41",
+            "x": 1288,
+            "y": 1684,
+            "shotId": "ex-shot-6-insert-brass-key",
+            "sceneId": "ex-scene-6",
+            "description": "6G — Insert close-up of brass key — hands in frame, the beat lands",
+            "size": "INSERT",
+            "movement": "static",
+            "lens": "85mm"
+          },
+          {
+            "id": "ex-card-42",
+            "code": "C42",
+            "x": 1600,
+            "y": 1684,
+            "shotId": "ex-shot-7-1",
+            "sceneId": "ex-scene-7",
+            "description": "7A — Master wide — ANA in STAȚIA DE TRAMVAI: full geography, all blocking in frame",
+            "size": "WS",
+            "movement": "static",
+            "lens": "24mm"
+          },
+          {
+            "id": "ex-card-43",
+            "code": "C43",
+            "x": 40,
+            "y": 1958,
+            "shotId": "ex-shot-7-2",
+            "sceneId": "ex-scene-7",
+            "description": "7B — MCU single on ANA — clean eyeline, hold through the lines for reaction cutaways",
+            "size": "MCU",
+            "movement": "static",
+            "lens": "50mm"
+          },
+          {
+            "id": "ex-card-44",
+            "code": "C44",
+            "x": 352,
+            "y": 1958,
+            "shotId": "ex-shot-7-3",
+            "sceneId": "ex-scene-7",
+            "description": "7C — CU reaction — ANA listening, silent, while the other speaks",
+            "size": "CU",
+            "movement": "static",
+            "lens": "85mm"
+          }
+        ],
+        "arrows": [
+          {
+            "id": "ex-arrow-1",
+            "from": "ex-card-1",
+            "to": "ex-card-2",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-2",
+            "from": "ex-card-2",
+            "to": "ex-card-3",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-3",
+            "from": "ex-card-3",
+            "to": "ex-card-4",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-4",
+            "from": "ex-card-4",
+            "to": "ex-card-5",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-5",
+            "from": "ex-card-5",
+            "to": "ex-card-6",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-6",
+            "from": "ex-card-6",
+            "to": "ex-card-7",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-7",
+            "from": "ex-card-7",
+            "to": "ex-card-8",
+            "label": "cut",
+            "style": "dashed",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-8",
+            "from": "ex-card-8",
+            "to": "ex-card-9",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-9",
+            "from": "ex-card-9",
+            "to": "ex-card-10",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-10",
+            "from": "ex-card-10",
+            "to": "ex-card-11",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-11",
+            "from": "ex-card-11",
+            "to": "ex-card-12",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-12",
+            "from": "ex-card-12",
+            "to": "ex-card-13",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-13",
+            "from": "ex-card-13",
+            "to": "ex-card-14",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-14",
+            "from": "ex-card-14",
+            "to": "ex-card-15",
+            "label": "cut",
+            "style": "dashed",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-15",
+            "from": "ex-card-15",
+            "to": "ex-card-16",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-16",
+            "from": "ex-card-16",
+            "to": "ex-card-17",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-17",
+            "from": "ex-card-17",
+            "to": "ex-card-18",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-18",
+            "from": "ex-card-18",
+            "to": "ex-card-19",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-19",
+            "from": "ex-card-19",
+            "to": "ex-card-20",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-20",
+            "from": "ex-card-20",
+            "to": "ex-card-21",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-21",
+            "from": "ex-card-21",
+            "to": "ex-card-22",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-22",
+            "from": "ex-card-22",
+            "to": "ex-card-23",
+            "label": "cut",
+            "style": "dashed",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-23",
+            "from": "ex-card-23",
+            "to": "ex-card-24",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-24",
+            "from": "ex-card-24",
+            "to": "ex-card-25",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-25",
+            "from": "ex-card-25",
+            "to": "ex-card-26",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-26",
+            "from": "ex-card-26",
+            "to": "ex-card-27",
+            "label": "cut",
+            "style": "dashed",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-27",
+            "from": "ex-card-27",
+            "to": "ex-card-28",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-28",
+            "from": "ex-card-28",
+            "to": "ex-card-29",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-29",
+            "from": "ex-card-29",
+            "to": "ex-card-30",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-30",
+            "from": "ex-card-30",
+            "to": "ex-card-31",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-31",
+            "from": "ex-card-31",
+            "to": "ex-card-32",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-32",
+            "from": "ex-card-32",
+            "to": "ex-card-33",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-33",
+            "from": "ex-card-33",
+            "to": "ex-card-34",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-34",
+            "from": "ex-card-34",
+            "to": "ex-card-35",
+            "label": "cut",
+            "style": "dashed",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-35",
+            "from": "ex-card-35",
+            "to": "ex-card-36",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-36",
+            "from": "ex-card-36",
+            "to": "ex-card-37",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-37",
+            "from": "ex-card-37",
+            "to": "ex-card-38",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-38",
+            "from": "ex-card-38",
+            "to": "ex-card-39",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-39",
+            "from": "ex-card-39",
+            "to": "ex-card-40",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-40",
+            "from": "ex-card-40",
+            "to": "ex-card-41",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-41",
+            "from": "ex-card-41",
+            "to": "ex-card-42",
+            "label": "cut",
+            "style": "dashed",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-42",
+            "from": "ex-card-42",
+            "to": "ex-card-43",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          },
+          {
+            "id": "ex-arrow-43",
+            "from": "ex-card-43",
+            "to": "ex-card-44",
+            "label": "",
+            "style": "solid",
+            "color": "#f07818"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+# Build outputs / release binaries (attach to GitHub Releases instead)
+dist/
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.zip
+*.tar.gz
+*.tgz
+
+# Dependencies and tool caches
+node_modules/
+desktop/.cache/
+.cache/
+src-tauri/target/
+desktop/src-tauri/target/
+target/
+
+# QA artifacts (regenerable; curated images live in docs/assets/)
+desktop/qa-screenshots/
+desktop/qa/*.png
+*.log
+
+# Python / OS / editor noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+credentials*.json
+*secret*.json
