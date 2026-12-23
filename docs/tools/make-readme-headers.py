@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Compose README section headers from real Scenarist screenshots.
+"""Thematic section-header images for the GitHub README (EN + RO).
 
-No generated imagery: each banner is a crop of an actual QA screenshot,
-the vector-logo PNG, hairlines, and typeset labels.
+Each header IS the section title: a wide-but-short banner (1600x200)
+composed from a real Scenarist screenshot crop, the vector-logo PNG,
+hairlines and typeset section name. No generated imagery.
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "docs" / "assets"
-QA = ROOT / "desktop" / "qa-screenshots"
 OUT = ASSETS / "headers"
 OUT.mkdir(parents=True, exist_ok=True)
 
-W, H = 1600, 340
-INK = (27, 27, 30)
+W, H = 1600, 200
+INK = (20, 20, 22)
 PAPER = (246, 241, 231)
-MUTED = (163, 160, 153)
+MUTED = (168, 165, 158)
 ACCENT = (232, 106, 16)
-LINE = (58, 58, 62)
+LINE = (52, 52, 56)
 
 BOLD = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
 REG = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
@@ -29,93 +29,94 @@ def font(path, size):
     return ImageFont.truetype(path, size)
 
 
-# key, screenshot, crop box (relative), EN (kicker,title,sub), RO (...)
+# key, screenshot (docs/assets), EN (title, sub), RO (title, sub)
 SECTIONS = [
-    ("write", QA / "editor-strip-light-en.png", (0.18, 0.05, 1.0, 1.0),
-     ("01 · WRITE", "The page, with the film under it.", "Courier 12pt · exact pagination · storyboard strip"),
-     ("01 · SCRIE", "Pagina, cu filmul sub ea.", "Courier 12pt · paginare exactă · bandă de cadre")),
-    ("plan", QA / "corkboard-dark-en.png", (0.05, 0.05, 1.0, 1.0),
-     ("02 · PLAN", "Structure you can move.", "Corkboard · beats · outline · bible"),
-     ("02 · PLANIFICĂ", "Structură pe care o poți muta.", "Corkboard · beat-uri · outline · bible")),
-    ("produce", QA / "example-board-dark-en.png", (0.03, 0.08, 1.0, 1.0),
-     ("03 · PRODUCE", "C1 cuts to C2.", "Storyboard arrows · shot list · coverage · schedule"),
-     ("03 · PRODU", "C1 taie la C2.", "Săgeți storyboard · shot list · coverage · program")),
-    ("analyze", QA / "doctor-dark-en.png", (0.05, 0.05, 1.0, 1.0),
-     ("04 · ANALYZE", "Notes with evidence.", "Script Doctor · continuity · table read · analytics"),
-     ("04 · ANALIZEAZĂ", "Note cu dovezi.", "Script Doctor · continuitate · table read · analytics")),
-    ("formats", QA / "storyboard-export-dialog-dark-en.png", (0.22, 0.10, 0.82, 0.98),
-     ("FORMATS", "Your files stay yours.", "Fountain · Final Draft .fdx · PDF · DOCX · CSV"),
-     ("FORMATE", "Fișierele rămân ale tale.", "Fountain · Final Draft .fdx · PDF · DOCX · CSV")),
-    ("install", QA / "launcher-dark-en.png", (0.04, 0.04, 1.0, 1.0),
-     ("INSTALL", "Open the project library.", "Windows · macOS · Linux · PC only"),
-     ("INSTALARE", "Deschide biblioteca de proiecte.", "Windows · macOS · Linux · doar PC")),
-    ("faq", QA / "tutorial-step1-dark-en.png", (0.04, 0.04, 1.0, 1.0),
-     ("FAQ", "Asked, answered plainly.", "Privacy · Final Draft files · SmartScreen · diacritics"),
-     ("ÎNTREBĂRI", "Întrebat, răspuns direct.", "Confidențialitate · fișiere Final Draft · SmartScreen · diacritice")),
-    ("compare", QA / "coverage-dark-en.png", (0.05, 0.05, 1.0, 1.0),
-     ("COMPARISON", "Free, and honest about it.", "What Scenarist does, what it does not — yet"),
-     ("COMPARAȚIE", "Gratuit, și cinstit despre asta.", "Ce face Scenarist, ce nu face încă")),
+    ("why", "editor.png",
+     ("Why Scenarist?", "Directors don't stop at the page"),
+     ("De ce Scenarist?", "Regizorii nu se opresc la pagină")),
+    ("screenshots", "storyboard.png",
+     ("Screenshots", "The actual build — every image is real"),
+     ("Screenshot-uri", "Programul real — fiecare imagine e adevărată")),
+    ("features", "production.png",
+     ("Features", "Write · Plan · Produce · Analyze"),
+     ("Funcții", "Write · Plan · Produce · Analyze")),
+    ("write", "editor.png",
+     ("1 · Write", "The page, with the film under it"),
+     ("1 · Write", "Pagina, cu filmul dedesubt")),
+    ("plan", "corkboard.png",
+     ("2 · Plan", "Structure you can move"),
+     ("2 · Plan", "Structură pe care o muți")),
+    ("produce", "storyboard.png",
+     ("3 · Produce", "C1 cuts to C2"),
+     ("3 · Produce", "C1 taie la C2")),
+    ("analyze", "doctor.png",
+     ("4 · Analyze", "Notes with evidence"),
+     ("4 · Analyze", "Note cu dovezi")),
+    ("launcher", "launcher.png",
+     ("Project launcher", "A library before you enter a project"),
+     ("Launcher de proiecte", "O bibliotecă înainte să intri în proiect")),
+    ("comparison", "coverage.png",
+     ("Comparison", "Free, and honest about it"),
+     ("Comparație", "Gratuit, și cinstit despre asta")),
+    ("install", "launcher.png",
+     ("Install", "Windows · macOS · Linux — PC only"),
+     ("Instalare", "Windows · macOS · Linux — doar PC")),
+    ("formats", "storyboard-export.png",
+     ("Formats", "Fountain · Final Draft .fdx · PDF"),
+     ("Formate", "Fountain · Final Draft .fdx · PDF")),
+    ("shortcuts", "snippet.png",
+     ("Keyboard shortcuts", "Hands on the keys, eyes on the film"),
+     ("Scurtături de tastatură", "Mâinile pe taste, ochii pe film")),
+    ("status", "analytics.png",
+     ("Status & roadmap", "Honest limits, plainly stated"),
+     ("Stare și planuri", "Limite cinstite, spuse direct")),
+    ("faq", "tutorial.png",
+     ("FAQ", "Asked, answered plainly"),
+     ("FAQ", "Întrebat, răspuns direct")),
+    ("development", "editor-dark.png",
+     ("Development", "Core engine, desktop app, QA standard"),
+     ("Dezvoltare", "Motor, aplicație desktop, standard QA")),
+    ("license", "package.png",
+     ("License", "GPL-3.0 — free, and stays free"),
+     ("Licență", "GPL-3.0 — gratuit, și rămâne gratuit")),
 ]
 
 
-def crop_cover(img, box_rel, size):
-    w, h = img.size
-    box = (int(box_rel[0] * w), int(box_rel[1] * h),
-           int(box_rel[2] * w), int(box_rel[3] * h))
-    crop = img.crop(box)
+def crop_cover(img, size):
     tw, th = size
-    scale = max(tw / crop.width, th / crop.height)
-    crop = crop.resize((round(crop.width * scale), round(crop.height * scale)),
-                       Image.LANCZOS)
-    x = (crop.width - tw) // 2
-    y = max(0, (crop.height - th) // 3)
-    return crop.crop((x, y, x + tw, y + th))
+    scale = max(tw / img.width, th / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)),
+                     Image.LANCZOS)
+    x = (img.width - tw) // 2
+    y = max(0, (img.height - th) // 3)
+    return img.crop((x, y, x + tw, y + th))
 
 
-def wrap(draw, text, fnt, max_w):
-    words, lines, cur = text.split(), [], ""
-    for word in words:
-        trial = f"{cur} {word}".strip()
-        if draw.textlength(trial, font=fnt) <= max_w or not cur:
-            cur = trial
-        else:
-            lines.append(cur)
-            cur = word
-    if cur:
-        lines.append(cur)
-    return lines
-
-
-def banner(key, shot, crop_rel, copy, suffix):
-    kicker, title, sub = copy
+def banner(key, shot, copy, suffix):
+    title, sub = copy
     img = Image.new("RGB", (W, H), INK)
     draw = ImageDraw.Draw(img)
 
-    # Right: real screenshot crop, full-bleed to the edge.
-    shot_img = Image.open(shot).convert("RGB")
-    panel_w = 760
-    panel = crop_cover(shot_img, crop_rel, (panel_w, H))
+    # Right: real screenshot crop, slightly dimmed, accent divider.
+    panel_w = 560
+    panel = crop_cover(Image.open(ASSETS / shot).convert("RGB"), (panel_w, H))
+    panel = ImageEnhance.Brightness(panel).enhance(0.82)
     img.paste(panel, (W - panel_w, 0))
     draw.line([(W - panel_w, 0), (W - panel_w, H)], fill=ACCENT, width=3)
 
-    # Left: editorial type block.
-    x = 72
-    logo = Image.open(ASSETS / "logo.png").convert("RGBA").resize((54, 54), Image.LANCZOS)
-    img.paste(logo, (x, 52), logo)
-    draw.text((x + 72, 62), "SCENARIST", font=font(MONO, 25), fill=MUTED)
-    draw.line([(x, 132), (x + 64, 132)], fill=ACCENT, width=4)
-    draw.text((x, 150), kicker, font=font(MONO, 27), fill=ACCENT)
+    # Left: logo + section title as the headline.
+    x = 64
+    logo = Image.open(ASSETS / "logo.png").convert("RGBA").resize((44, 44), Image.LANCZOS)
+    img.paste(logo, (x, 40), logo)
+    draw.text((x + 60, 50), "SCENARIST", font=font(MONO, 22), fill=MUTED)
 
-    title_font = font(BOLD, 54)
-    lines = wrap(draw, title, title_font, 690)
-    if len(lines) > 1:
-        title_font = font(BOLD, 47)
-        lines = wrap(draw, title, title_font, 690)
-    y = 190 if len(lines) == 1 else 184
-    for line in lines[:2]:
-        draw.text((x, y), line, font=title_font, fill=PAPER)
-        y += 58 if len(lines) > 1 else 62
-    draw.text((x, H - 44), sub, font=font(REG, 24), fill=MUTED)
+    size = 56
+    title_font = font(BOLD, size)
+    while draw.textlength(title, font=title_font) > 880 and size > 34:
+        size -= 4
+        title_font = font(BOLD, size)
+    draw.text((x, 88), title, font=title_font, fill=PAPER)
+    draw.text((x + 2, H - 34), sub, font=font(REG, 23), fill=MUTED)
     draw.line([(0, H - 1), (W, H - 1)], fill=LINE, width=1)
 
     out = OUT / f"{key}{suffix}.png"
@@ -123,6 +124,6 @@ def banner(key, shot, crop_rel, copy, suffix):
     print(out.name, img.size)
 
 
-for key, shot, crop_rel, en, ro in SECTIONS:
-    banner(key, shot, crop_rel, en, "")
-    banner(key, shot, crop_rel, ro, "-ro")
+for key, shot, en, ro in SECTIONS:
+    banner(key, shot, en, "")
+    banner(key, shot, ro, "-ro")

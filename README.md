@@ -29,7 +29,9 @@ a free alternative to Final Draft, for filmmakers who shouldn't have to pay to w
 
 <p align="center"><sub>The editor: screenplay page, act navigator, and the storyboard strip of the current scene underneath. Real screenshot, example project <i>The Last Reel</i> — every image on this page is the actual build.</sub></p>
 
-## Why Scenarist?
+<a id="why-scenarist"></a>
+
+<img src="docs/assets/headers/why.png" alt="Why Scenarist?" width="100%">
 
 Most screenwriting apps stop at the page. Directors don't.
 
@@ -41,7 +43,9 @@ Most screenwriting apps stop at the page. Directors don't.
 | **Industry formats** | Fountain and Final Draft `.fdx` in/out, print-ready PDF with revision colors. |
 | **English + Romanian** | Full UI in both languages, correct ș/ț diacritics everywhere, including PDF. |
 
-## Screenshots
+<a id="screenshots"></a>
+
+<img src="docs/assets/headers/screenshots.png" alt="Screenshots" width="100%">
 
 <table>
 <tr>
@@ -106,9 +110,13 @@ Most screenwriting apps stop at the page. Directors don't.
 
 </details>
 
-## Features
+<a id="features"></a>
 
-### 1 · Write — the page, with the film under it
+<img src="docs/assets/headers/features.png" alt="Features" width="100%">
+
+<a id="write"></a>
+
+<img src="docs/assets/headers/write.png" alt="1 · Write" width="100%">
 
 - Courier 12pt, exact pagination, orphan/widow control, `(MORE)` / `(CONT'D)` splits, page eighths, dual dialogue.
 - Enter/Tab element flow, SmartType, auto-(CONT'D), `Ctrl/Cmd+1–7` element switching.
@@ -122,7 +130,9 @@ Most screenwriting apps stop at the page. Directors don't.
 </tr>
 </table>
 
-### 2 · Plan — structure you can move
+<a id="plan"></a>
+
+<img src="docs/assets/headers/plan.png" alt="2 · Plan" width="100%">
 
 - Corkboard, beat board, outline, story threads, character/location bible, scratchpad.
 - **Storyboard strip under the page** while you write; click a frame to jump, double-click to open the board.
@@ -135,7 +145,9 @@ Most screenwriting apps stop at the page. Directors don't.
 </tr>
 </table>
 
-### 3 · Produce — C1 cuts to C2
+<a id="produce"></a>
+
+<img src="docs/assets/headers/produce.png" alt="3 · Produce" width="100%">
 
 - **Storyboard whiteboard**: cards with reference images, cut/match-cut/dissolve arrows, pan/zoom/minimap.
 - **Shot list**: status, takes, circled take, continuity notes, setups, time estimates, CSV.
@@ -149,7 +161,9 @@ Most screenwriting apps stop at the page. Directors don't.
 </tr>
 </table>
 
-### 4 · Analyze — notes with evidence
+<a id="analyze"></a>
+
+<img src="docs/assets/headers/analyze.png" alt="4 · Analyze" width="100%">
 
 - **Script Doctor**: local, rule-based findings with evidence and click-to-jump. Your script stays on your machine.
 - Continuity warnings, table read with per-character voices, analytics, Bechdel tracker, runtime estimate.
@@ -161,13 +175,17 @@ Most screenwriting apps stop at the page. Directors don't.
 </tr>
 </table>
 
-### Project launcher
+<a id="project-launcher"></a>
+
+<img src="docs/assets/headers/launcher.png" alt="Project launcher" width="100%">
 
 A Resolve-style library before you enter a project: poster cards, search, sort, templates (feature, short, TV, sitcom, stage, comic) and a complete example project.
 
 <img src="docs/assets/launcher.png" alt="Scenarist project launcher">
 
-## Comparison
+<a id="comparison"></a>
+
+<img src="docs/assets/headers/comparison.png" alt="Comparison" width="100%">
 
 Honest, including where Scenarist is behind:
 
@@ -186,7 +204,9 @@ Built toward feature parity with Final Draft, Fade In, WriterDuet and Arc Studio
 with a calmer interface: **78 Have / 11 Partial / 1 Missing** of 90 tracked
 functions ([parity matrix](desktop/FEATURE-PARITY.md)).
 
-## Install
+<a id="install"></a>
+
+<img src="docs/assets/headers/install.png" alt="Install" width="100%">
 
 > **Unsigned builds.** Windows SmartScreen / macOS Gatekeeper warn on first
 > launch — expected until a code-signing certificate is in place.
@@ -199,11 +219,9 @@ functions ([parity matrix](desktop/FEATURE-PARITY.md)).
 
 PC only — Windows, macOS and Linux desktop. No phone version, by design.
 
-<details>
-<summary><b>Formats</b> — Fountain, FDX, PDF and friends</summary>
+<a id="formats"></a>
 
-<br>
-
+<img src="docs/assets/headers/formats.png" alt="Formats" width="100%">
 | Format | Import | Export | Notes |
 |---|---|---|---|
 | Fountain `.fountain` | Yes | Yes | Native format: title page, notes, boneyard, dual dialogue |
@@ -213,13 +231,11 @@ PC only — Windows, macOS and Linux desktop. No phone version, by design.
 | Highland / Celtx / Fade In | Yes | — | Best-effort import |
 | CSV / JSON | — | Yes | Reports, shot list, storyboard, backup |
 
-</details>
 
-<details>
-<summary><b>Keyboard shortcuts</b></summary>
 
-<br>
+<a id="keyboard-shortcuts"></a>
 
+<img src="docs/assets/headers/shortcuts.png" alt="Keyboard shortcuts" width="100%">
 | Shortcut | Action |
 |---|---|
 | `Enter` / `Tab` / `Shift+Tab` | Next element / cycle element type |
@@ -232,13 +248,11 @@ PC only — Windows, macOS and Linux desktop. No phone version, by design.
 | `Ctrl+Shift+J` | Storyboard strip on/off |
 | `Esc` | Close menu / back to launcher |
 
-</details>
 
-<details>
-<summary><b>Status & roadmap</b> — honest limits</summary>
 
-<br>
+<a id="status--roadmap"></a>
 
+<img src="docs/assets/headers/status.png" alt="Status & roadmap" width="100%">
 - **Code signing** is the one Missing item — it needs a paid certificate and identity verification.
 - Cloud sync is folder-based; real-time collaboration is LAN-only.
 - Script Doctor is local rule-based analysis, not an LLM — by design, for privacy.
@@ -247,9 +261,11 @@ PC only — Windows, macOS and Linux desktop. No phone version, by design.
 Roadmap: code signing · FD fidelity gate · actor sides · lens/FOV calculator ·
 animatic (board + table read) · SRT subtitles · festival tracker.
 
-</details>
 
-## FAQ
+
+<a id="faq"></a>
+
+<img src="docs/assets/headers/faq.png" alt="FAQ" width="100%">
 
 <details>
 <summary><b>Is my script uploaded anywhere?</b></summary>
@@ -281,7 +297,9 @@ animatic (board + table read) · SRT subtitles · festival tracker.
 <br>Yes — GPL-3.0, vibe-coded with AI as a free alternative to paid screenwriting software. Use it, study it, share it, modify it; distributed modifications stay free.
 </details>
 
-## Development
+<a id="development"></a>
+
+<img src="docs/assets/headers/development.png" alt="Development" width="100%">
 
 ```bash
 npm test                      # core engine — TypeScript, zero dependencies
@@ -294,7 +312,9 @@ interaction audit — every control clicked, every dropdown opened
 (1,383 controls, 0 failed at v2.3.2). See [CONTRIBUTING.md](CONTRIBUTING.md)
 and [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## License
+<a id="license"></a>
+
+<img src="docs/assets/headers/license.png" alt="License" width="100%">
 
 [GNU General Public License v3.0](LICENSE) · Copyright © 2026 Fredy
 

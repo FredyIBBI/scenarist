@@ -29,7 +29,9 @@ alternativă gratuită la Final Draft, pentru cineaști care n-ar trebui să pl�
 
 <p align="center"><sub>Editorul: pagina de scenariu, navigator pe acte și banda de storyboard a scenei curente dedesubt. Screenshot real, proiectul-exemplu <i>The Last Reel</i> — toate imaginile sunt din programul real.</sub></p>
 
-## De ce Scenarist?
+<a id="de-ce-scenarist"></a>
+
+<img src="docs/assets/headers/why-ro.png" alt="De ce Scenarist?" width="100%">
 
 Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 
@@ -41,7 +43,9 @@ Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 | **Formate de industrie** | Fountain și Final Draft `.fdx` import/export, PDF print-ready cu culori de revizie. |
 | **Română + engleză** | Interfață completă în ambele limbi, diacritice ș/ț corecte peste tot, inclusiv PDF. |
 
-## Screenshot-uri
+<a id="screenshot-uri"></a>
+
+<img src="docs/assets/headers/screenshots-ro.png" alt="Screenshot-uri" width="100%">
 
 <table>
 <tr>
@@ -106,9 +110,13 @@ Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 
 </details>
 
-## Funcții
+<a id="funcții"></a>
 
-### 1 · Write — pagina, cu filmul dedesubt
+<img src="docs/assets/headers/features-ro.png" alt="Funcții" width="100%">
+
+<a id="write"></a>
+
+<img src="docs/assets/headers/write-ro.png" alt="1 · Write" width="100%">
 
 - Courier 12pt, paginare exactă, control orphan/widow, împărțiri `(MORE)` / `(CONT'D)`, optimi de pagină, dialog dual.
 - Flux Enter/Tab între elemente, SmartType, auto-(CONT'D), schimbare element cu `Ctrl/Cmd+1–7`.
@@ -122,7 +130,9 @@ Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 </tr>
 </table>
 
-### 2 · Plan — structură pe care o muți
+<a id="plan"></a>
+
+<img src="docs/assets/headers/plan-ro.png" alt="2 · Plan" width="100%">
 
 - Corkboard, beat board, outline, fire narative, biblia personajelor/locațiilor, scratchpad.
 - **Banda de storyboard sub pagină** în timp ce scrii; click pe cadru sare la scenă, dublu-click deschide board-ul.
@@ -135,7 +145,9 @@ Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 </tr>
 </table>
 
-### 3 · Produce — C1 taie la C2
+<a id="produce"></a>
+
+<img src="docs/assets/headers/produce-ro.png" alt="3 · Produce" width="100%">
 
 - **Storyboard whiteboard**: carduri cu imagini de referință, săgeți cut/match-cut/dissolve, pan/zoom/minimap.
 - **Shot list**: status, duble, dubla încercuită, note de continuitate, setup-uri, estimări de timp, CSV.
@@ -149,7 +161,9 @@ Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 </tr>
 </table>
 
-### 4 · Analyze — note cu dovezi
+<a id="analyze"></a>
+
+<img src="docs/assets/headers/analyze-ro.png" alt="4 · Analyze" width="100%">
 
 - **Script Doctor**: constatări locale, pe reguli, cu dovezi și click-to-jump. Scenariul rămâne pe PC-ul tău.
 - Avertismente de continuitate, table read cu voci per personaj, analytics, tracker Bechdel, estimare durată.
@@ -161,13 +175,17 @@ Majoritatea programelor de scenaristică se opresc la pagină. Regizorii nu.
 </tr>
 </table>
 
-### Launcher de proiecte
+<a id="launcher-de-proiecte"></a>
+
+<img src="docs/assets/headers/launcher-ro.png" alt="Launcher de proiecte" width="100%">
 
 Bibliotecă tip Resolve înainte să intri în proiect: carduri-poster, căutare, sortare, template-uri (lungmetraj, scurt, TV, sitcom, teatru, comic) și un proiect-exemplu complet.
 
 <img src="docs/assets/launcher.png" alt="Scenarist project launcher">
 
-## Comparație
+<a id="comparație"></a>
+
+<img src="docs/assets/headers/comparison-ro.png" alt="Comparație" width="100%">
 
 Cinstit, inclusiv unde Scenarist e în urmă:
 
@@ -186,7 +204,9 @@ Construit spre paritate cu Final Draft, Fade In, WriterDuet și Arc Studio,
 cu o interfață mai calmă: **78 Have / 11 Partial / 1 Missing** din 90 de funcții
 urmărite ([matricea de paritate](desktop/FEATURE-PARITY.md)).
 
-## Instalare
+<a id="instalare"></a>
+
+<img src="docs/assets/headers/install-ro.png" alt="Instalare" width="100%">
 
 > **Build-uri nesemnate.** Windows SmartScreen / macOS Gatekeeper avertizează la prima
 > lansare — normal până la un certificat de semnare.
@@ -199,11 +219,9 @@ urmărite ([matricea de paritate](desktop/FEATURE-PARITY.md)).
 
 Doar PC — desktop Windows, macOS și Linux. Fără versiune de telefon, prin design.
 
-<details>
-<summary><b>Formate</b> — Fountain, FDX, PDF și prieteni</summary>
+<a id="formate"></a>
 
-<br>
-
+<img src="docs/assets/headers/formats-ro.png" alt="Formate" width="100%">
 | Format | Import | Export | Note |
 |---|---|---|---|
 | Fountain `.fountain` | Da | Yes | Format nativ: pagină de titlu, note, boneyard, dialog dual |
@@ -213,13 +231,11 @@ Doar PC — desktop Windows, macOS și Linux. Fără versiune de telefon, prin d
 | Highland / Celtx / Fade In | Da | — | Import best-effort |
 | CSV / JSON | — | Da | Rapoarte, shot list, storyboard, backup |
 
-</details>
 
-<details>
-<summary><b>Scurtături de tastatură</b></summary>
 
-<br>
+<a id="scurtături-de-tastatură"></a>
 
+<img src="docs/assets/headers/shortcuts-ro.png" alt="Scurtături de tastatură" width="100%">
 | Scurtătură | Acțiune |
 |---|---|
 | `Enter` / `Tab` / `Shift+Tab` | Elementul următor / ciclează tipul |
@@ -232,13 +248,11 @@ Doar PC — desktop Windows, macOS și Linux. Fără versiune de telefon, prin d
 | `Ctrl+Shift+J` | Banda de storyboard on/off |
 | `Esc` | Închide meniul / înapoi la launcher |
 
-</details>
 
-<details>
-<summary><b>Status și roadmap</b> — limite cinstite</summary>
 
-<br>
+<a id="status-și-roadmap"></a>
 
+<img src="docs/assets/headers/status-ro.png" alt="Stare și planuri" width="100%">
 - **Semnarea codului** e singurul Missing — cere certificat plătit și verificare de identitate.
 - Sync-ul cloud e pe folder; colaborarea în timp real e doar LAN.
 - Script Doctor e analiză locală pe reguli, nu LLM — prin design, pentru intimitate.
@@ -247,9 +261,11 @@ Doar PC — desktop Windows, macOS și Linux. Fără versiune de telefon, prin d
 Roadmap: semnare cod · poarta de fidelitate FD · actor sides · calculator lentilă/FOV ·
 animatic (board + table read) · subtitrări SRT · tracker festivaluri.
 
-</details>
 
-## FAQ
+
+<a id="faq"></a>
+
+<img src="docs/assets/headers/faq-ro.png" alt="FAQ" width="100%">
 
 <details>
 <summary><b>Scenariul meu e urcat undeva?</b></summary>
@@ -281,7 +297,9 @@ animatic (board + table read) · subtitrări SRT · tracker festivaluri.
 <br>Da — GPL-3.0, vibe-coded cu AI ca alternativă gratuită la programele plătite de scenaristică. Folosește-l, studiază-l, împarte-l, modifică-l; modificările distribuite rămân libere.
 </details>
 
-## Dezvoltare
+<a id="dezvoltare"></a>
+
+<img src="docs/assets/headers/development-ro.png" alt="Dezvoltare" width="100%">
 
 ```bash
 npm test                      # motor core — TypeScript, zero dependențe
@@ -294,7 +312,9 @@ de interacțiune — fiecare control apăsat, fiecare dropdown deschis
 (1.383 controale, 0 eșecuri la v2.3.2). Vezi [CONTRIBUTING.md](CONTRIBUTING.md)
 și [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Licență
+<a id="licență"></a>
+
+<img src="docs/assets/headers/license-ro.png" alt="Licență" width="100%">
 
 [GNU General Public License v3.0](LICENSE) · Copyright © 2026 Fredy
 
