@@ -40,7 +40,7 @@
 - Minimalist workflow (Write → Plan → Produce → Analyze), icon set, super-intensive QA.
 
 ## 1.3.x
-- Templates, EN/RO UI, budgeting, call sheets, sync folder, LAN collaboration, mobile PWA; Final Draft fidelity fixes.
+- Templates, EN/RO UI, budgeting, call sheets, sync folder, LAN collaboration; Final Draft fidelity fixes.
 
 ## 1.2.0
 - Beat board, scheduling/DOOD, locking, revision PDF, comments, track changes.
