@@ -60,7 +60,7 @@ test('v2 no function removed: ids, modes, palette, tutorial intact', () => {
     'statusbar', 'palette', 'snippetPicker', 'startScreen', 'splash',
     'shotTable', 'storyboard', 'coverage', 'doctor'])
     assert.ok(indexHtml.includes('id="' + id + '"'), id + ' preserved');
-  assert.ok(indexHtml.includes('Scenarist v2.4.0'));
+  assert.ok(indexHtml.includes('Scenarist v2.4.1'));
   assert.ok(css.includes('#tutCard{border-radius:14px'), 'tutorial restyled');
   assert.ok(mobileCss.includes('v2.0.0 harmonized'), 'mobile harmonized');
 });

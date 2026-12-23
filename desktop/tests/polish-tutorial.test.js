@@ -82,9 +82,9 @@ test('v1.9.1 tutorial: 7 steps, persistence, replay paths, a11y', () => {
   assert.ok(css.includes('.tutDots'), 'progress dots');
 });
 
-test('v2.4.0 version everywhere', () => {
-  assert.ok(indexHtml.includes('v2.4.0'));
-  assert.ok(app('package.json').includes('"version": "2.4.0"'));
+test('v2.4.1 version everywhere', () => {
+  assert.ok(indexHtml.includes('v2.4.1'));
+  assert.ok(app('package.json').includes('"version": "2.4.1"'));
   const nsi = fs.readFileSync(
     path.join(__dirname, '..', 'installer.nsi'), 'utf8');
   assert.ok(nsi.includes('VIProductVersion "${VERSION}.0"'));

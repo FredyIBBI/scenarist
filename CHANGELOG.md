@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1
+- Navigator fix (reported from real use): empty-state text no longer clips letter by letter in the collapsed rail; drag the navigator edge to resize (196-360px, snaps to a clean 46px rail, width remembered); empty state is a compact card; storyboard strip header never cut.
+- Export dialog fix: dialog fits every window/zoom (no left clipping), checkbox rows aligned with labels, responsive single column when narrow.
+
 ## 2.4.0
 - Final Draft-style Elements menu: press Space twice at the start of an empty block (or Ctrl+Space) — [G] General, [S] Scene Heading, [A] Action, [C] Character, [P] Parenthetical, [D] Dialogue, [T] Transition, [H] Shot, [L] Cast List, [N] New Act, [Q] Sequence, [O] End of Act, [0] Summary, [1] Outline 1, [2] Outline 2, plus Section, Synopsis, Centered, Lyric, Dual Dialogue. Letter keys select instantly; Fountain/FDX round-trips preserve every element.
 - Write storyboard strip: compact by default; reference frames grow progressively as you drag the strip taller, so the reference image becomes actually visible; Add-frame card matches frame size and alignment at any height/zoom.

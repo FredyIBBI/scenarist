@@ -1,4 +1,4 @@
-/* v2.4.0: shot list redesign, custom export + title page, example
+/* v2.4.1: shot list redesign, custom export + title page, example
    delete/restore + tutorial guide, installer upgrade-in-place +
    dynamic version, GitHub Releases auto-update, neutral author. */
 const test = require('node:test');
@@ -86,5 +86,5 @@ test('auto-update: GitHub Releases feed, launch verified installer', () => {
   assert.ok(main.includes('lastDownloadedUpdate'));
   assert.ok(main.includes('not-verified'));
   assert.ok(read('app/preload.js').includes('launchUpdate'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.0'"));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.1'"));
 });

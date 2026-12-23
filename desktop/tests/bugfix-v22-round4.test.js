@@ -60,7 +60,7 @@ test('fountain: dialogue context wins on raw import, markers outside speech unch
   assert.deepEqual(parse('ANA\n= spoken\n'),
     [['character', 'ANA'], ['dialogue', '= spoken']]);
   // Outside a speech the same markers keep their element meaning:
-  // boneyard dropped; synopsis kept as Summary section (v2.4.0).
+  // boneyard dropped; synopsis kept as Summary section (v2.4.1).
   assert.deepEqual(
     parse('/* cut\nmore */\n\n= synopsis\n\n# Act One\n\nCUT TO:\n\n' +
       'INT. HOUSE - DAY\n'),

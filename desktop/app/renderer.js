@@ -6711,7 +6711,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -6819,12 +6819,58 @@ function toggleInspector(force) {
 function toggleNavigator(force) {
   const collapsed = force != null ? force : !document.body.classList.contains('nav-collapsed');
   document.body.classList.toggle('nav-collapsed', collapsed);
+  if (!collapsed && typeof applyNavWidth === 'function' && navWidth < 150) applyNavWidth(244, true);
   try { localStorage.setItem('scenarist-nav-collapsed', collapsed ? '1' : '0'); } catch (e) {}
   const b = $('#navToggle');
   if (b) { b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     b.innerHTML = icon(collapsed ? 'chevronRight' : 'chevronLeft', 16);
     const label = PT(collapsed ? 'expandNavigator' : 'collapseNavigator');
     b.setAttribute('aria-label', label); b.title = label + ' (Ctrl+B)'; }
+}
+/* v2.4.1 navigator drag-resize: 196-360px full, snap to 46px rail
+   below 150px. Rail hides ALL text incl. empty state (Fredy bug:
+   empty-state text was not hidden in rail, clipped letter by letter). */
+let navWidth = 244;
+function applyNavWidth(w, persist) {
+  const rail = w < 150;
+  navWidth = rail ? 46 : Math.max(196, Math.min(360, Math.round(w)));
+  document.body.classList.toggle('nav-rail', rail);
+  const nav = $('#navigator');
+  if (nav) nav.style.width = navWidth + 'px';
+  const rz = $('#navResize');
+  if (rz) { rz.setAttribute('aria-valuenow', String(navWidth));
+    rz.setAttribute('aria-valuemin', '46');
+    rz.setAttribute('aria-valuemax', '360'); }
+  if (persist) { try { localStorage.setItem('scenarist-nav-width',
+    String(rail ? 46 : navWidth)); } catch (e) {} }
+  return navWidth;
+}
+function initNavResize() {
+  try { const saved = parseInt(localStorage.getItem('scenarist-nav-width'), 10);
+    if (saved >= 40 && saved <= 360) applyNavWidth(saved, false);
+    else applyNavWidth(244, false); } catch (e) { applyNavWidth(244, false); }
+  const rz = $('#navResize'); if (!rz) return;
+  rz.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const startX = e.clientX, startW = $('#navigator').getBoundingClientRect().width;
+    document.body.classList.add('nav-resizing');
+    const move = ev => applyNavWidth(startW + (ev.clientX - startX), false);
+    const up = () => { document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.body.classList.remove('nav-resizing');
+      applyNavWidth(navWidth, true); };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
+  rz.addEventListener('dblclick', () => applyNavWidth(244, true));
+  rz.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { e.preventDefault();
+      applyNavWidth(navWidth <= 46 ? 46 : navWidth - 16, true); }
+    else if (e.key === 'ArrowRight') { e.preventDefault();
+      applyNavWidth(navWidth <= 46 ? 196 : navWidth + 16, true); }
+    else if (e.key === 'Home') { e.preventDefault(); applyNavWidth(46, true); }
+    else if (e.key === 'End') { e.preventDefault(); applyNavWidth(360, true); }
+  });
 }
 let popoverReturnFocus = null;
 function closePopovers(restoreFocus) {
@@ -9416,6 +9462,7 @@ function maybeStartTutorial() {
   $('#inspectorBtn').addEventListener('click', () => toggleInspector());
   $('#inspClose').addEventListener('click', () => toggleInspector(false));
   $('#navToggle').addEventListener('click', () => toggleNavigator());
+  initNavResize();
   $('#paletteHint').addEventListener('click', openPalette);
   $('#paletteHint').addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPalette(); } });

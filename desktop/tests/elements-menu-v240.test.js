@@ -7,7 +7,7 @@ const renderer = fs.readFileSync(path.join(__dirname, '..', 'app', 'renderer.js'
 const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'styles.css'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');
 
-test('v2.4.0 Elements menu mirrors Final Draft list + extras', () => {
+test('v2.4.1 Elements menu mirrors Final Draft list + extras', () => {
   const ids = L.ELEMENT_MENU.map(e => e.id);
   assert.deepEqual(ids.slice(0, 15),
     ['general','sceneHeading','action','character','parenthetical',
@@ -21,7 +21,7 @@ test('v2.4.0 Elements menu mirrors Final Draft list + extras', () => {
   assert.equal(new Set(keys).size, keys.length, 'unique letter shortcuts');
 });
 
-test('v2.4.0 element choice mapping + current id', () => {
+test('v2.4.1 element choice mapping + current id', () => {
   const b = L.block('action', 'x');
   L.applyElementChoice(b, 'newAct');
   assert.equal(b.kind, 'centered'); assert.equal(b.sub, 'newAct');
@@ -36,7 +36,7 @@ test('v2.4.0 element choice mapping + current id', () => {
   assert.equal(n.blocks[1].sub, undefined, 'invalid sub dropped');
 });
 
-test('v2.4.0 Fountain + FDX round-trip preserve every menu element', () => {
+test('v2.4.1 Fountain + FDX round-trip preserve every menu element', () => {
   const blocks = L.ELEMENT_MENU.filter(e => !e.dual).map(e => {
     const b = L.block(e.kind, 'Text ' + e.id);
     L.applyElementChoice(b, e.id); return b;
@@ -56,7 +56,7 @@ test('v2.4.0 Fountain + FDX round-trip preserve every menu element', () => {
   assert.match(L.toFDX(st), /Type="Outline 1"/);
 });
 
-test('v2.4.0 double-Space + Ctrl+Space wiring, menu keyboard', () => {
+test('v2.4.1 double-Space + Ctrl+Space wiring, menu keyboard', () => {
   assert.ok(html.includes('id="elementsMenu"'));
   assert.ok(renderer.includes("e.code === 'Space'"), 'Ctrl+Space');
   assert.ok(renderer.includes('lastEmptySpace'), 'double-space tracking');
@@ -66,7 +66,7 @@ test('v2.4.0 double-Space + Ctrl+Space wiring, menu keyboard', () => {
   assert.ok(css.includes('#elementsMenu .emItem.sel'));
 });
 
-test('v2.4.0 Write strip frames scale with strip height', () => {
+test('v2.4.1 Write strip frames scale with strip height', () => {
   assert.match(css, /--ws-thumb-h:calc\(var\(--ws-height\) - 92px\)/);
   assert.match(css, /--ws-thumb-w:calc\(var\(--ws-thumb-h\) \* 1\.7778\)/);
   assert.match(css, /\.wsAddFrame\{height:var\(--ws-thumb-h\)/);

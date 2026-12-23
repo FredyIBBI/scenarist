@@ -1813,3 +1813,75 @@ body.nav-collapsed #navigator{width:46px;min-width:46px}
   .navHead{justify-content:center}
   .sceneItem{justify-content:center;padding:7px 2px}
 }
+/* ================= v2.4.1 navigator root fix (Fredy real PC) =====
+   Cause: rail rules hid h3/#addScene/.sceneMain but NOT the empty
+   state, so "No scenes yet..." rendered in a 46px rail and clipped
+   letter by letter. Now: drag-resize 196-360, snap rail <150, rail
+   hides every text node, empty state is a compact card. */
+#navigator{position:relative;width:244px;min-width:46px;max-width:360px;
+  flex:0 0 auto;overflow-x:hidden;overflow-y:auto}
+#navResize{position:absolute;top:0;right:-4px;width:8px;height:100%;
+  cursor:ew-resize;z-index:6;touch-action:none}
+#navResize:hover,#navResize:focus-visible{background:color-mix(in srgb,var(--accent) 35%,transparent);outline:none}
+body.nav-resizing{cursor:ew-resize;user-select:none}
+.navHead{min-width:0;padding:0 2px}
+.navHead h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-width:0;padding-left:2px}
+#sceneList .emptyState{display:flex;gap:8px;align-items:flex-start;
+  border:1px dashed var(--line);border-radius:10px;padding:12px;
+  font-size:12.5px;line-height:1.55;margin:2px 0 4px;max-width:100%}
+#sceneList .emptyState span{min-width:0;overflow-wrap:break-word}
+/* Rail: collapsed toggle, drag-snap, or narrow window — no text at all */
+body.nav-collapsed #navigator,body.nav-rail #navigator{
+  width:46px!important;min-width:46px;padding:14px 6px}
+body.nav-collapsed #navigator h3,body.nav-rail #navigator h3,
+body.nav-collapsed .sceneItem .sceneMain,body.nav-rail .sceneItem .sceneMain,
+body.nav-collapsed .navAct,body.nav-collapsed .navActBar,
+body.nav-rail .navAct,body.nav-rail .navActBar,
+body.nav-collapsed #sceneList .emptyState,
+body.nav-rail #sceneList .emptyState{display:none!important}
+body.nav-collapsed .navHead,body.nav-rail .navHead{justify-content:center}
+body.nav-collapsed .sceneItem,body.nav-rail .sceneItem{
+  justify-content:center;padding:7px 2px}
+body.nav-collapsed .sceneItem .sceneNum,body.nav-rail .sceneItem .sceneNum{
+  min-width:0;text-align:center}
+/* Rail keeps one useful action: icon-only New scene */
+body.nav-collapsed #addScene,body.nav-rail #addScene{
+  display:flex!important;justify-content:center;width:34px;height:34px;
+  margin:10px auto 0;padding:0;align-items:center}
+body.nav-collapsed #addScene .btnLabel,body.nav-rail #addScene .btnLabel{display:none}
+@media (max-width:900px){
+  #navigator{width:46px!important;min-width:46px;padding:14px 6px}
+  #navigator h3,.sceneItem .sceneMain,.navAct,.navActBar,
+  #sceneList .emptyState{display:none!important}
+  .navHead{justify-content:center}
+  .sceneItem{justify-content:center;padding:7px 2px}
+  #addScene{display:flex!important;justify-content:center;width:34px;
+    height:34px;margin:10px auto 0;padding:0;align-items:center}
+  #addScene .btnLabel{display:none}
+  #navResize{display:none}
+}
+/* Storyboard strip header never cut by navigator/centre squeeze */
+#center{min-width:0}
+#writeStrip{min-width:0;overflow:hidden}
+.wsHead{min-width:0;overflow:hidden}
+.wsTitle{min-width:0;flex:0 1 auto;overflow:hidden}
+.wsTitle .wsScene{min-width:0}
+.wsSeg,.wsAdd,.wsChevron{flex:none}
+@media (max-width:1100px){.wsScene{display:none}}
+/* v2.4.1 export dialog root fix (Fredy real PC): card stayed 560px,
+   grid min-content overflowed and flex-centering clipped the left;
+   #docCard input{width:100%} stretched checkboxes, pushing labels
+   to the right edge. */
+#docCard{width:min(560px,94vw);max-width:94vw;overflow-x:hidden}
+#docCard:has(.exportGrid){width:min(880px,94vw);max-width:94vw}
+.exportGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0}
+.exportCol{min-width:0}
+.exportCol input,.exportCol select{max-width:100%;box-sizing:border-box}
+#docCard .exportCheck{display:flex;align-items:center;justify-content:flex-start;
+  gap:8px;margin:12px 0 4px;cursor:pointer;text-align:left}
+#docCard .exportCheck input[type="checkbox"]{width:16px;height:16px;
+  flex:0 0 16px;margin:0;padding:0;accent-color:var(--accent)}
+.exportFormats{min-width:0}
+.exportFormats button{max-width:100%}
+@media (max-width:760px){.exportGrid{grid-template-columns:minmax(0,1fr)}}

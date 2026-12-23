@@ -27,7 +27,7 @@ test('v2.3.1 overflow/settings menus cap height and scroll', () => {
 });
 
 test('v2.3.1 write strip captions not clipped', () => {
-  assert.match(tail, /#writeStrip\{--ws-height:144px/); // v2.4.0 bigger frames
+  assert.match(tail, /#writeStrip\{--ws-height:144px/); // v2.4.1 bigger frames
   assert.match(tail, /\.wsRow\{height:calc\(var\(--ws-height\) - 40px\)\}/);
   assert.ok(renderer.includes('let writeStripHeight = 144'));
   assert.ok(renderer.includes('h >= 120 && h <= 380'));
@@ -53,8 +53,8 @@ test('v2.3.1 toast clear of strip, thumb codes, placeholders', () => {
 });
 
 test('current version everywhere', () => {
-  assert.ok(read('app/index.html').includes('Scenarist v2.4.0'));
-  assert.ok(read('app/package.json').includes('"version": "2.4.0"'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.0'"));
+  assert.ok(read('app/index.html').includes('Scenarist v2.4.1'));
+  assert.ok(read('app/package.json').includes('"version": "2.4.1"'));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.1'"));
   assert.ok(read('installer.nsi').includes('VIProductVersion "${VERSION}.0"'));
 });
