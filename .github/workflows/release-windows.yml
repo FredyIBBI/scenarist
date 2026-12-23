@@ -21,7 +21,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install NSIS
-        run: choco install nsis unzip zip -y --no-progress
+        run: |
+          choco install nsis unzip zip -y --no-progress
+          python -m pip install --quiet pillow
 
       - name: Build portable + installer from source
         shell: bash
