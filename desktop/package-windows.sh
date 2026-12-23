@@ -1,15 +1,54 @@
 #!/usr/bin/env bash
-# Package Scenarist as a portable Windows program (Electron win32-x64),
-# and, if makensis is available, also build the NSIS installer.
-# Output: dist/Scenarist-Windows-x64.zip (+ dist/Scenarist-Setup-x64.exe)
+# Package Scenarist as a portable Windows program (Electron win32-x64)
+# plus the NSIS installer. makensis is REQUIRED: silently skipping it
+# used to leave a stale Scenarist-Setup-x64.exe in dist/ that looked
+# like a fresh build. Stale Windows artifacts are deleted up front, so
+# any failure below leaves no artifact masquerading as current.
+# Output: dist/Scenarist-Windows-x64.zip + dist/Scenarist-Setup-x64.exe
 set -euo pipefail
 ELECTRON_VERSION="35.7.5"
+# Pinned from the official Electron v35.7.5 SHASUMS256.txt; update
+# together with ELECTRON_VERSION (build fails closed without a pin).
+ELECTRON_WIN_SHA256="b87b2d6167845ece1d373eb37f5ce49868a07ec90203de44b6bd415d6c673c6d"
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 CACHE="$ROOT/desktop/.cache"; mkdir -p "$CACHE" "$ROOT/dist"
+# Single source of truth: app/package.json. Sync desktop/package.json
+# from it so the two can never drift apart again.
+APP_VERSION="$(python3 - <<'PYEOF'
+import json, re, sys
+app = json.load(open('app/package.json'))['version']
+assert re.fullmatch(r'\d+\.\d+\.\d+', app), f'bad app version: {app!r}'
+desk = json.load(open('package.json'))
+if desk.get('version') != app:
+    desk['version'] = app
+    with open('package.json', 'w') as f:
+        json.dump(desk, f, indent=2); f.write('\n')
+    print(f'synced desktop/package.json version -> {app}', file=sys.stderr)
+print(app)
+PYEOF
+)"
+echo "Packaging Scenarist $APP_VERSION (Windows x64, Electron $ELECTRON_VERSION)"
+rm -f "$ROOT/dist/Scenarist-Windows-x64.zip" "$ROOT/dist/Scenarist-Setup-x64.exe"
 ZIP="$CACHE/electron-v${ELECTRON_VERSION}-win32-x64.zip"
 URL="https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-win32-x64.zip"
-if [ ! -s "$ZIP" ]; then echo "Downloading Electron $ELECTRON_VERSION (win32-x64)..."; curl -fL --retry 2 -o "$ZIP" "$URL"; fi
+verify_electron_zip() { echo "$ELECTRON_WIN_SHA256  $1" | sha256sum -c - >/dev/null 2>&1; }
+if [ -s "$ZIP" ] && ! verify_electron_zip "$ZIP"; then
+  echo "Cached Electron zip failed SHA-256 check; discarding: $ZIP" >&2; rm -f "$ZIP"
+fi
+if [ ! -s "$ZIP" ]; then
+  echo "Downloading Electron $ELECTRON_VERSION (win32-x64)..."
+  # .part + verify + rename: an interrupted download must never be
+  # mistaken for a complete cached zip on the next run.
+  rm -f "$ZIP.part"
+  curl -fL --retry 2 -o "$ZIP.part" "$URL"
+  if ! verify_electron_zip "$ZIP.part"; then
+    echo "Downloaded Electron zip SHA-256 mismatch; refusing it." >&2
+    rm -f "$ZIP.part"; exit 1
+  fi
+  unzip -t -q "$ZIP.part" >/dev/null
+  mv "$ZIP.part" "$ZIP"
+fi
 OUT="$ROOT/dist/Scenarist-Windows-x64"
 rm -rf "$OUT"; mkdir -p "$OUT"
 unzip -q "$ZIP" -d "$OUT"
@@ -18,8 +57,34 @@ rm -f "$OUT/resources/default_app.asar"
 rm -rf "$OUT/resources/app"; mkdir -p "$OUT/resources/app"
 cp -r app/. "$OUT/resources/app/"
 cp scenarist.ico "$OUT/scenarist.ico"
-cat > "$OUT/README.txt" <<'EOF'
-Scenarist 2.4.0 - portable Windows program
+# Payload sanity: the bundled app must be the version we claim to ship
+# (the installer re-checks this at install time too).
+python3 - "$OUT/resources/app/package.json" "$APP_VERSION" <<'PYEOF'
+import json, sys
+got = json.load(open(sys.argv[1]))['version']
+assert got == sys.argv[2], f'payload version {got} != APP_VERSION {sys.argv[2]}'
+PYEOF
+test -s "$OUT/Scenarist.exe" && test -s "$OUT/resources/app/main.js"
+# Exe metadata: renamed electron.exe still says "Electron" in its
+# version resource. Patch it when rcedit is available (RCEDIT=/path or
+# on PATH; on Linux that means a wine wrapper); otherwise say so plainly
+# instead of pretending. The installer exe metadata is set by NSIS VI*.
+RCEDIT_BIN="${RCEDIT:-$(command -v rcedit || true)}"
+if [ -n "$RCEDIT_BIN" ]; then
+  "$RCEDIT_BIN" "$OUT/Scenarist.exe" \
+    --set-version-string ProductName "Scenarist" \
+    --set-version-string FileDescription "Scenarist" \
+    --set-version-string CompanyName "Scenarist" \
+    --set-version-string OriginalFilename "Scenarist.exe" \
+    --set-file-version "$APP_VERSION.0" \
+    --set-product-version "$APP_VERSION.0" \
+    --set-icon scenarist.ico
+  echo "Scenarist.exe version metadata set via rcedit."
+else
+  echo "WARNING: rcedit not found; Scenarist.exe version metadata still says Electron (installer metadata is correct)." >&2
+fi
+cat > "$OUT/README.txt" <<EOF
+Scenarist $APP_VERSION - portable Windows program
 ==========================================
 1. Extract the whole folder (do not run from inside the zip).
 2. Double-click Scenarist.exe.
@@ -31,8 +96,8 @@ LAN Collaboration. New in 2.3.1: UI bug-fix pass (200% zoom/narrow chrome, scrol
 Budget, Call Sheets, sync folder, LAN collab, auto-update check.
 File > Save Project Backup (.json) keeps shot list / breakdown / snapshots.
 EOF
-cat > "$OUT/CITESTE-MA.txt" <<'EOF'
-Scenarist 2.4.0 - program Windows portabil (interfata EN/RO)
+cat > "$OUT/CITESTE-MA.txt" <<EOF
+Scenarist $APP_VERSION - program Windows portabil (interfata EN/RO)
 ==================================================================
 1. Dezarhiveaza tot folderul (nu rula din interiorul zip-ului).
 2. Dublu-click pe Scenarist.exe.
@@ -47,12 +112,20 @@ EOF
 cd "$ROOT/dist" && rm -f Scenarist-Windows-x64.zip && zip -qr Scenarist-Windows-x64.zip Scenarist-Windows-x64
 echo "Portable: $ROOT/dist/Scenarist-Windows-x64.zip"
 ls -lh "$ROOT/dist/Scenarist-Windows-x64.zip"
-if command -v makensis >/dev/null 2>&1; then
-  APP_VERSION="$(python3 -c "import json;print(json.load(open('../desktop/app/package.json'))['version'])")"
-  echo "Building NSIS installer v$APP_VERSION..."
-  python3 "../desktop/tools/make-installer-assets.py" "$APP_VERSION"
-  (cd "../desktop" && makensis -V2 -DVERSION="$APP_VERSION" installer.nsi)
-  ls -lh "$ROOT/dist/Scenarist-Setup-x64.exe"
-else
-  echo "makensis not available - installer skipped (installer.nsi is ready)."
+MAKENSIS_BIN="${MAKENSIS:-$(command -v makensis || true)}"
+if [ -z "$MAKENSIS_BIN" ] && [ -x "$CACHE/bin/makensis" ]; then
+  MAKENSIS_BIN="$CACHE/bin/makensis"
 fi
+if [ -z "$MAKENSIS_BIN" ]; then
+  echo "ERROR: makensis not found (PATH, \$MAKENSIS, or .cache/bin/makensis)." >&2
+  echo "Install NSIS (e.g. apt install nsis) — the installer is not optional;" >&2
+  echo "skipping it would leave a stale Scenarist-Setup-x64.exe in dist/." >&2
+  exit 1
+fi
+echo "Building NSIS installer v$APP_VERSION with $MAKENSIS_BIN..."
+cd "$ROOT/desktop"
+python3 "tools/make-installer-assets.py" "$APP_VERSION"
+"$MAKENSIS_BIN" -V2 -DVERSION="$APP_VERSION" installer.nsi
+test -s "$ROOT/dist/Scenarist-Setup-x64.exe"
+ls -lh "$ROOT/dist/Scenarist-Setup-x64.exe"
+sha256sum "$ROOT/dist/Scenarist-Windows-x64.zip" "$ROOT/dist/Scenarist-Setup-x64.exe"

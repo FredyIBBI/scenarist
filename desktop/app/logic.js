@@ -381,6 +381,14 @@
             ? { seq: Math.max(0, Math.trunc(x.seq)) } : {}),
           ...(x.dual === 'left' || x.dual === 'right' ? { dual: x.dual } : {}),
           ...(x.oldDual === 'left' || x.oldDual === 'right' ? { oldDual: x.oldDual } : {}),
+          ...(validSub(KINDS.includes(x.kind) ? x.kind : 'action', x.sub)
+            ? { sub: x.sub } : {}),
+          // oldSub:null is meaningful (old block had no sub; reject
+          // must remove a newly-added one), absence means unknown.
+          ...(hasOwn(x, 'oldSub')
+            ? { oldSub: validSub(KINDS.includes(x.oldKind) ? x.oldKind
+                : (KINDS.includes(x.kind) ? x.kind : 'action'), x.oldSub) }
+            : {}),
           ...(rev ? { rev } : {}),
           ...(x.oldRev && revisionColorName(txt(x.oldRev)) ? { oldRev: revisionColorName(txt(x.oldRev)) } : {}) });
       }
@@ -409,7 +417,10 @@
     const numbers = lockMap(ls.numbers);
     const actualScenes = out.blocks.filter(b => b.kind === 'sceneHeading').length;
     let actualPages = 1;
-    try { actualPages = Math.max(1, totalPages(out.blocks)); } catch (e) { /* keep 1 */ }
+    // Only paginate when a page lock actually needs the real count
+    // (lockTotal ignores it otherwise) — normalize runs on every load.
+    if (Math.trunc(num(lp.total, 0)) > 0 || Object.keys(blockPage).length)
+      try { actualPages = Math.max(1, totalPages(out.blocks, out.settings)); } catch (e) { /* keep 1 */ }
     const lockTotal = (rawTotal, actual, map) => {
       const given = Math.trunc(num(rawTotal, 0));
       const mapMax = Object.values(map).reduce((a, n) => Math.max(a, n), 0);
@@ -539,6 +550,8 @@
         if (v && typeof v === 'object')
           shadow[refId(k) || safeId(k)] = { id: refId(k) || safeId(k),
             kind: KINDS.includes(v.kind) ? v.kind : 'action', text: blockText(v.text),
+            ...(validSub(KINDS.includes(v.kind) ? v.kind : 'action', v.sub)
+              ? { sub: v.sub } : {}),
             ...(v.dual === 'left' || v.dual === 'right' ? { dual: v.dual } : {}),
             ...(v.rev && revisionColorName(txt(v.rev))
               ? { rev: revisionColorName(txt(v.rev)) } : {}),
@@ -567,6 +580,9 @@
             ...(x.block.dual === 'left' || x.block.dual === 'right'
               ? { dual: x.block.dual }
               : (x.block.dual === null ? { dual: null } : {})),
+            ...(hasOwn(x.block, 'sub')
+              ? { sub: validSub(KINDS.includes(x.block.kind)
+                  ? x.block.kind : 'action', x.block.sub) } : {}),
             // Explicit deletions survive the whitelist: rev:null and
             // autoContd/contdOptOut:false mean "field removed" in an
             // update patch (absence means unchanged), so dropping them
@@ -579,6 +595,9 @@
               ? { contdOptOut: !!x.block.contdOptOut } : {}) } : null,
           text: x.text != null ? txt(x.text) : null,
           kind: KINDS.includes(x.kind) ? x.kind : null,
+          ...(hasOwn(x, 'sub')
+            ? { sub: (typeof x.sub === 'string' && ELEMENT_SUBS[x.sub])
+                ? x.sub : null } : {}),
           afterId: x.afterId != null ? txt(x.afterId) : null,
           index: (typeof x.index === 'number' && Number.isFinite(x.index))
             ? Math.trunc(x.index) : null }));
@@ -628,13 +647,13 @@
     return out;
   }
 
-  function scenesOf(blocks) {
+  function scenesOf(blocks, opts) {
     const scenes = []; let cur = null;
     blocks.forEach((b, i) => {
       if (b.kind === 'sceneHeading') { cur = { id: b.id, index: scenes.length + 1, heading: b.text, start: i, end: i, blocks: [b] }; scenes.push(cur); }
       else if (cur) { cur.blocks.push(b); cur.end = i; }
     });
-    scenes.forEach(s => { s.eighths = sceneEighths(s.blocks); s.characters = [...new Set(s.blocks.filter(b=>b.kind==='character').map(b=>b.text.replace(/(\s*\([^)]*\))+\s*$/,'').trim().toUpperCase()).filter(Boolean))]; });
+    scenes.forEach(s => { s.eighths = sceneEighths(s.blocks, opts); s.characters = [...new Set(s.blocks.filter(b=>b.kind==='character').map(b=>b.text.replace(/(\s*\([^)]*\))+\s*$/,'').trim().toUpperCase()).filter(Boolean))]; });
     return scenes;
   }
   const WIDTH = {}; const FIRST_WIDTH = {}; const SPACE_BEFORE = {};
@@ -642,18 +661,58 @@
     WIDTH[kind] = g.widthCh; FIRST_WIDTH[kind] = g.firstWidthCh || g.widthCh;
     SPACE_BEFORE[kind] = g.spaceBeforeLines;
   }
+  // opts may be {pageSize}, a bare 'A4'/'Letter', or a state/settings object.
+  const pageSizeOf = opts => {
+    const v = typeof opts === 'string' ? opts
+      : (opts && (opts.pageSize ||
+          (opts.settings && opts.settings.pageSize))) || 'Letter';
+    return v === 'A4' ? 'A4' : 'Letter';
+  };
+  const printableText = text => extractNotes(text).clean;
   function lineCount(b) {
-    // Wrapped lines (parenthetical first line is 26ch) + FD space-before.
-    const w = WIDTH[b.kind] || 60, fw = FIRST_WIDTH[b.kind] || w; let lines = 0;
-    String(b.text || '').split('\n').forEach((para, pi) => {
-      const first = pi === 0 ? fw : w;
-      lines += para.length <= first ? 1 : 1 + Math.ceil((para.length - first) / w);
-    });
+    // Word-wrapped lines (same wrapLines paginate uses; parenthetical
+    // first line is 26ch, dual columns use their narrower measure) +
+    // FD space-before. Private [[notes]] never print, so they never
+    // count; a note-only/empty block takes no printed lines at all.
+    const text = printableText(b && b.text);
+    if (!text.trim()) return 0;
+    const dualW = b.dual ? GEOMETRY.dual[b.kind + 'WidthCh'] : null;
+    const lines = wrapLines(text, dualW || WIDTH[b.kind] || 60,
+      dualW ? null : FIRST_WIDTH[b.kind]).length;
     return lines + (SPACE_BEFORE[b.kind] != null ? SPACE_BEFORE[b.kind] : 1);
   }
-  function sceneEighths(blocks) { const lines = blocks.reduce((a,b)=>a+lineCount(b),0); return Math.max(1, Math.round(lines / 54 * 8)); }
+  function sceneEighths(blocks, opts) {
+    const list = blocks || [];
+    let lines = 0;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (b.dual === 'left' || b.dual === 'right') {
+        // Dual columns print side by side: height is the taller column
+        // (+1 space-before for the group), not the sum of both.
+        const left = [], right = [];
+        while (i < list.length && list[i].dual === 'left') left.push(list[i++]);
+        while (i < list.length && list[i].dual === 'right') right.push(list[i++]);
+        i--;
+        const colLines = arr => arr.reduce((a, x) => a +
+          (printableText(x.text).trim()
+            ? wrapLines(printableText(x.text),
+                GEOMETRY.dual[x.kind + 'WidthCh'] || 60).length : 0), 0);
+        const h = Math.max(colLines(left), colLines(right));
+        if (h) lines += h + 1;
+        continue;
+      }
+      lines += lineCount(b);
+    }
+    const capacity = GEOMETRY.page[pageSizeOf(opts)].linesPerPage;
+    return Math.max(1, Math.round(lines / capacity * 8));
+  }
   function formatEighths(e) { const whole = Math.floor(e/8), rem = e%8; if (!rem) return whole + ' pg'; return (whole ? whole + ' ' : '') + rem + '/8'; }
-  function totalPages(blocks) { const lines = (blocks||[]).reduce((a,b)=>a+lineCount(b),0); return Math.max(1, Math.ceil(lines / 54)); }
+  function totalPages(blocks, opts) {
+    // The real pagination engine (orphan control, dialogue splits,
+    // A4 capacity), with private notes stripped before paginating.
+    return paginate(blocks || [],
+      { pageSize: pageSizeOf(opts), stripNotes: true }).pageCount;
+  }
   function wordCount(blocks) { return blocks.reduce((a,b)=>a+(b.text.trim()?b.text.trim().split(/\s+/).length:0),0); }
   // 1A..1Z, 1AA, 1AB ... (production shot numbering)
   function shotLabel(sceneIndex, i) { let s=''; i = Math.max(0, i|0);
@@ -777,7 +836,11 @@
     if (tp.extra && typeof tp.extra === 'object')
       for (const [k, v] of Object.entries(tp.extra)) {
         const key = extraKey(k);
-        if (key) titleLine(key, v);
+        // Reserved keys would duplicate (and on re-parse override)
+        // the real Title/Credit/Author/Draft date/Contact/Copyright
+        // lines above; extra may only carry non-reserved keys.
+        if (key && !/^(title|credit|author|draft ?date|contact|copyright)$/i
+            .test(key)) titleLine(key, v);
       }
     if (out.length) out.push('');
     const blocks = state.blocks || [];
@@ -786,6 +849,18 @@
     // known title key ('Title: …') would be eaten as the title page.
     const headerEmitted = out.length > 0;
     const TITLE_LIKE = /^(title|credit|author|draft date|draftdate|contact|copyright|source|notes|revision):/i;
+    // Speech-internal lines stay tight (no blank separator): a blank
+    // line ends the speech on re-parse, so a mid-speech parenthetical
+    // (dialogue -> parenthetical -> dialogue) or a lyric under its cue
+    // was lost/misparsed when separated.
+    const tightNext = (b, next) => !!next && (
+      (b.kind === 'character' &&
+        (next.kind === 'dialogue' || next.kind === 'parenthetical')) ||
+      (b.kind === 'parenthetical' &&
+        (next.kind === 'dialogue' || next.kind === 'parenthetical')) ||
+      (b.kind === 'dialogue' &&
+        (next.kind === 'parenthetical' ||
+          (next.kind === 'dialogue' && next.sub === 'lyric'))));
     blocks.forEach((b, i) => {
       // One block = one Fountain paragraph: embedded newlines are joined
       // so a later line can never re-parse as a slugline/cue/section.
@@ -815,25 +890,26 @@
             prev.kind === 'parenthetical');
           // Two-space line = explicit blank dialogue line (core
           // encoding); orphan empty dialogue uses our \> extension.
-          out.push(inSpeech ? '  ' : '\\>');
+          // An empty lyric keeps its '~' marker (and sub) instead.
+          out.push(b.sub === 'lyric' ? '~' : inSpeech ? '  ' : '\\>');
         } else if (b.kind === 'transition') out.push('>');
         else if (b.kind === 'centered')
           out.push('> <' + (b.sub ? ' [[scenarist:' + b.sub + ']]' : ''));
         else if (b.kind === 'shot') out.push('!!');
         else out.push('!' + (b.sub ? ' [[scenarist:' + b.sub + ']]' : '')); // empty action
-        const tightEmpty = (b.kind === 'character' && next &&
-            (next.kind === 'dialogue' || next.kind === 'parenthetical')) ||
-          (b.kind === 'parenthetical' && next && next.kind === 'dialogue');
-        if (!tightEmpty) out.push('');
+        if (!tightNext(b, next)) out.push('');
         return;
       }
       if (b.sub === 'summary' || b.sub === 'synopsis') {
         out.push('= ' + t);
       } else if (b.kind === 'section') {
         const depth = { sequence:'##', outline1:'###', outline2:'####' }[b.sub];
-        out.push(depth && !/^#{2,6}\s/.test(t)
-          ? depth + ' ' + t.replace(/^#+\s*/, '')
-          : (/^#{2,6}\s/.test(t) ? t : '# ' + t.replace(/^#+\s*/, '')));
+        // Sub sections: marker comes from the sub, text is marker-free
+        // (legacy text still carrying '## ' is stripped, not doubled).
+        // Plain sections keep their literal text after '# ' so a
+        // plain '## Act' text round-trips as plain, not as a sequence.
+        out.push(depth ? depth + ' ' + t.replace(/^#+\s*/, '')
+          : '# ' + t);
       } else if (b.kind === 'centered') {
         out.push('> ' + t + ' <'
           + (b.sub ? ' [[scenarist:' + b.sub + ']]' : ''));
@@ -887,8 +963,11 @@
         else if (!inSpeech) out.push('\\> ' + t); // orphan dialogue extension
         // Parenthetical-looking dialogue is escaped so it re-parses as
         // dialogue; a literal '\(beat)' is double-escaped so the
-        // parser's single unescape restores the backslash.
-        else out.push(/^\(.*\)$/.test(t) || t.startsWith('\\(')
+        // parser's single unescape restores the backslash. A literal
+        // '~ …' line is escaped too: tight under a cue, '~' is the
+        // lyric marker, not dialogue text.
+        else out.push(/^\(.*\)$/.test(t) || t.startsWith('\\(') ||
+            /^~(\s|$)/.test(t) || t.startsWith('\\~')
           ? '\\' + t : t);
       } else { // action: force with ! when it would re-parse as another kind
         const plain = extractNotes(t).clean.trim();
@@ -905,10 +984,7 @@
           ? '! ' + t : '!' + t) : t)
           + (b.sub ? ' [[scenarist:' + b.sub + ']]' : ''));
       }
-      const tight = (b.kind === 'character' && next &&
-          (next.kind === 'dialogue' || next.kind === 'parenthetical')) ||
-        (b.kind === 'parenthetical' && next && next.kind === 'dialogue');
-      if (!tight) out.push('');
+      if (!tightNext(b, next)) out.push('');
     });
     // Strip blank separator lines only: trim() would also eat a
     // trailing two-space empty-dialogue marker at EOF.
@@ -999,7 +1075,10 @@
             .find(x => x.kind === 'character');
           if (lc && lc.dual) db.dual = lc.dual;
           state.blocks.push(db);
-          expectDialogue = false;
+          // Speech may continue tight after the empty line (a
+          // mid-speech parenthetical / lyric); a following blank
+          // line still ends it below.
+          expectDialogue = true;
           continue;
         }
         expectDialogue = false; continue;
@@ -1018,10 +1097,21 @@
         if (lc && lc.dual) pb.dual = lc.dual;
         state.blocks.push(pb); continue;
       }
+      // A lyric line tight under its cue (or mid-speech) is a lyric,
+      // not plain dialogue text starting with '~'.
+      if (expectDialogue && (/^~\s/.test(tFullClean) || tFullClean === '~')) {
+        const lb = block('dialogue',
+          tFullClean.replace(/^~\s*/, ''), 'lyric');
+        const lc = [...state.blocks].reverse().find(x => x.kind === 'character');
+        if (lc && lc.dual) lb.dual = lc.dual;
+        state.blocks.push(lb); continue;
+      }
       if (expectDialogue) {
-        let txt = tFull.replace(/^\\(?=\\*\()/, '');
+        let txt = tFull.replace(/^\\(?=\\*\()/, '')
+          .replace(/^\\(?=\\*~)/, '');
         while (i < lines.length && lines[i].trim() &&
-               !/^\(.*\)$/.test(extractNotes(lines[i].trim()).clean.trim())) {
+               !/^\(.*\)$/.test(extractNotes(lines[i].trim()).clean.trim()) &&
+               !/^~(\s|$)/.test(lines[i].trim())) {
           txt += ' ' + lines[i].trim(); i++;
         }
         const db = block('dialogue', txt);
@@ -1036,7 +1126,7 @@
         const depth = (tFullClean.match(/^#+/) || ['#'])[0].length;
         const sub = { 2:'sequence', 3:'outline1', 4:'outline2' }[depth];
         state.blocks.push(block('section',
-          depth >= 2 ? tFullClean : tFullClean.replace(/^#+\s*/, ''), sub));
+          tFullClean.replace(/^#+\s*/, ''), sub));
         expectDialogue = false; continue;
       }
       if (/^~\s/.test(tFullClean) || tFullClean === '~') {
@@ -1161,7 +1251,15 @@
     '" Font="Courier Final Draft" RevisionID="' + (revId || '0') +
     '" Size="12" Style="' + (style || '') + '"';
   function fdxParagraph(b, revId, revColor) {
-    const marked = !!(revId && b.rev);
+    // A block's own revision mark is preserved even when the global
+    // revision mode is off / White, and at its own colour's set ID
+    // when it differs from the active set. White has no FD set, so
+    // it rides in a CustomRev attribute (ignored by foreign tools).
+    const ownRev = b.rev ? revisionColorName(txt(b.rev)) : null;
+    const ownRevId = ownRev && ownRev !== 'White'
+      ? String(REVISION_COLORS.slice(1).indexOf(ownRev) + 1) : null;
+    const marked = !!ownRevId;
+    revId = ownRevId; revColor = ownRev || revColor;
     const align = b.kind === 'centered' ? ' Alignment="Center"' : '';
     const custom = (b.kind === 'centered' || b.kind === 'section')
       ? ' CustomKind="' + b.kind + '"' : '';
@@ -1172,7 +1270,8 @@
       summary:'Summary', outline1:'Outline 1', outline2:'Outline 2',
       synopsis:'Summary', lyric:'Lyric' };
     const fdxType = (sub && FDX_SUB_TYPE[sub]) || FDX_TYPE[b.kind];
-    const rev = marked ? ' RevisionID="' + revId + '"' : '';
+    const rev = (marked ? ' RevisionID="' + revId + '"' : '') +
+      (ownRev === 'White' ? ' CustomRev="White"' : '');
     const raw = CAPS_KINDS.includes(b.kind) ? b.text.trim().toUpperCase() : b.text.trim();
     const { clean: noNotes, notes: noteTexts } = extractNotes(raw);
     const notes = noteTexts.map(n =>
@@ -1209,17 +1308,20 @@
         while (i < blocks.length && blocks[i].dual === 'left') left.push(blocks[i++]);
         while (i < blocks.length && blocks[i].dual === 'right') right.push(blocks[i++]);
         i--;
-        const side = arr => arr.filter(x => x.text.trim()).map(x => fdxParagraph(x, revId, revColor)).join('');
+        // Empty blocks are real blocks: keep them (typed empty
+        // Paragraph), in dual columns too.
+        const side = arr => arr.map(x => fdxParagraph(x, revId, revColor)).join('');
         // Orphan right column: an empty left cue keeps it on the right
         // when re-parsed instead of silently becoming a left speech.
+        // Marked as a pad so the parser can tell it from a genuine
+        // empty left cue (which must round-trip as a block).
         const orphanPad = !left.length && right.length
-          ? '<Paragraph Type="Character"><Text' + fdxTextAttrs(null) +
+          ? '<Paragraph Type="Character" ScenaristPad="1"><Text' + fdxTextAttrs(null) +
             '></Text></Paragraph>' : '';
         // FD form: untyped outer Paragraph wrapping <DualDialogue> (v1 sample).
         parts.push('<Paragraph><DualDialogue>' + orphanPad + side(left) + side(right) + '</DualDialogue></Paragraph>');
         continue;
       }
-      if (!b.text.trim()) continue;
       parts.push(fdxParagraph(b, revId, revColor));
     }
     const body = '<Content>' + parts.join('') + '</Content>';
@@ -1279,7 +1381,10 @@
       ? '<Paragraph Alignment="' + (align || 'Center') + '" TitleField="' + field + '"><Text' +
         fdxTextAttrs(null) + '>' + esc(value) + '</Text></Paragraph>' : '';
     const titleParas = titleField('title', state.title) +
-      (state.author ? titleField('credit', 'written by') + titleField('author', state.author) : '') +
+      // Preserve a custom credit ('a film by'); only default to
+      // 'written by' when an author exists and no credit was set.
+      titleField('credit', tp.credit || (state.author ? 'written by' : '')) +
+      titleField('author', state.author) +
       titleField('draftDate', tp.draftDate) +
       titleField('contact', tp.contact, 'Left') +
       titleField('copyright', tp.copyright, 'Left');
@@ -1502,7 +1607,9 @@
       if (tagged) {
         state.title = tp.title || ''; state.author = tp.author || '';
         state.titlePage = { contact: tp.contact || '', draftDate: tp.draftDate || '',
-          copyright: tp.copyright || '' };
+          copyright: tp.copyright || '',
+          ...(tp.credit ? { credit: tp.credit } : {}),
+          ...(tp.source ? { extra: { Source: tp.source } } : {}) };
       } else {
         // Foreign FD title page: untyped paragraphs, many blank spacers.
         const lines = paras.map(p => p.text.trim()).filter(Boolean);
@@ -1570,7 +1677,8 @@
         || validSub(kind, FDX_TYPE_SUB[p.type]);
       const b = block(kind, text, sub);
       if (dual) b.dual = dual;
-      const revColor = (p.revisionId && revById[p.revisionId]) ||
+      const revColor = revisionColorName(p.attrs.CustomRev) ||
+        (p.revisionId && revById[p.revisionId]) ||
         (p.revisionId && activeColor) || null;
       if (revColor) b.rev = revColor;
       state.blocks.push(b);
@@ -1598,8 +1706,9 @@
             speeches++;
             side = speeches === 1 ? 'left' : (speeches === 2 ? 'right' : null);
           }
-          if (!sub.text.trim() && !(sub.notes || []).length) continue;
-          emit(sub, side); // 3rd+ speech: normal block after the pair
+          if (sub.attrs.ScenaristPad) continue; // orphan-right pad, not a block
+          if (!sub.type && !sub.text.trim() && !(sub.notes || []).length) continue;
+          emit(sub, side); // 3rd+ speech: normal block after the pair; typed empties kept
         }
         continue;
       }
@@ -1689,8 +1798,11 @@
         + '<div style="page-break-after:always"></div>';
     if (opts.paginated) {
       const pageSize = opts.pageSize || (state.settings && state.settings.pageSize) || 'Letter';
+      // Strip private [[notes]] BEFORE paginating: wrapping first and
+      // stripping per segment leaked note continuations that landed
+      // in later segments/pages, and notes inflated the page count.
       const lp = lockedPagination(state.blocks,
-        state.lock && state.lock.pages, { pageSize });
+        state.lock && state.lock.pages, { pageSize, stripNotes: true });
       const blockById = Object.create(null); state.blocks.forEach(b => { blockById[b.id] = b; });
       const tintOn = opts.coloredRevisionPages != null ? opts.coloredRevisionPages
         : !!(state.settings && state.settings.coloredRevisionPages);
@@ -1714,7 +1826,7 @@
         }
         const b = blockById[seg.blockId] || seg;
         const text = stripNotes(seg.text);
-        if (!text && !seg.more) return '';
+        if (!text && !seg.more) return commentHTML(seg.blockId);
         let prefix = '', suffix = '';
         if (opts.sceneNumbers && seg.kind === 'sceneHeading' && seg.part !== 'last' && seg.part !== 'middle') {
           prefix = '<span class="sceneNumL">' + esc(numOf(seg.blockId)) + '</span>';
@@ -1873,6 +1985,13 @@
     function placeLines(b, lines, speaker) {
       // Place a (possibly long) block, splitting across pages. Dialogue splits
       // prefer sentence boundaries and get (MORE) / NAME (CONT'D) markers.
+      if (!lines.length) {
+        // stripNotes note-only/empty block: zero printed lines, but
+        // keep a seg so pageOfBlock/comments still anchor to a page.
+        pages[pages.length - 1].push({ blockId: b.id, kind: b.kind,
+          text: '', lines: 0, start: 0, end: 0, part: 'full' });
+        return;
+      }
       let rest = lines, first = true;
       while (rest.length) {
         const sp = (first && used > 0) ? spacingBefore(b.kind) : 0;
@@ -1911,15 +2030,22 @@
     const linesOf = b => {
       let lines = linesCache.get(b);
       if (!lines) {
-        lines = b.dual ? wrapLines(b.text, DUAL_WIDTH[b.kind] || 60)
-          : wrapLines(b.text, WIDTH[b.kind] || 60, FIRST_WIDTH[b.kind]);
+        // opts.stripNotes (print/PDF/page counts): private [[notes]]
+        // are removed before wrapping so they can neither leak into
+        // a later segment nor inflate pagination. The editor path
+        // (no stripNotes) keeps full text + original offsets.
+        const text = opts.stripNotes ? printableText(b.text) : b.text;
+        if (opts.stripNotes && !String(text || '').trim()) lines = [];
+        else lines = b.dual ? wrapLines(text, DUAL_WIDTH[b.kind] || 60)
+          : wrapLines(text, WIDTH[b.kind] || 60, FIRST_WIDTH[b.kind]);
         linesCache.set(b, lines);
       }
       return lines;
     };
     let lastSpeaker = null;
     blocks = blocks || [];
-    const speakerOf = b => String(b.text || '')
+    const speakerOf = b => String(opts.stripNotes
+        ? printableText(b.text) : (b.text || ''))
       .replace(/(\s*\([^)]*\))+\s*$/, '').trim().toUpperCase();
     // Place a dual group, chunking across pages when taller than a page.
     // Orphan right-only groups render as a right column (never dropped).
@@ -1933,6 +2059,20 @@
       };
       const sides = [mkSide(left), mkSide(right)];
       const sideLeft = side => side.reduce((a, x) => a + (x.lines.length - x.at), 0);
+      const emptySeg = b => ({ blockId: b.id, kind: b.kind, text: '',
+        lines: 0, start: 0, end: 0, part: 'full' });
+      if (!sides.some(side => sideLeft(side) > 0)) {
+        // All note-only/empty (stripNotes): zero height, segs kept
+        // for pageOfBlock/comment anchoring.
+        pages[pages.length - 1].push({
+          blockId: (left[0] || right[0]).id, kind: 'dualGroup', text: '',
+          lines: 0, start: 0, end: 0, part: 'full',
+          left: left.map(emptySeg), right: right.map(emptySeg) });
+        const lastChar0 = [...left, ...right]
+          .filter(b => b.kind === 'character').pop();
+        if (lastChar0) lastSpeaker = speakerOf(lastChar0);
+        return;
+      }
       let firstChunk = true;
       while (sides.some(side => sideLeft(side) > 0)) {
         const sp = used > 0 ? 1 : 0;
@@ -1951,6 +2091,9 @@
             budget -= 1;
           }
           for (const item of side) {
+            if (firstChunk && !item.lines.length) {
+              segs.push(emptySeg(item.b)); continue;
+            }
             if (budget <= 0) break;
             if (item.at >= item.lines.length) continue;
             const leftLines = item.lines.length - item.at;
@@ -3053,7 +3196,20 @@
     const dualOf = v => (v === 'left' || v === 'right') ? v : null;
     const newDual = dualOf(input.dual) || (liveBlock ? dualOf(liveBlock.dual) : null);
     const oldDual = dualOf(input.oldDual);
-    const rev = input.rev ? revisionColorName(txt(input.rev)) : null;
+    const rev = input.rev ? revisionColorName(txt(input.rev))
+      : (type === 'delete' && liveBlock && liveBlock.rev
+          ? revisionColorName(txt(liveBlock.rev)) : null);
+    // Element sub (lyric/sequence/…) rides along like dual/rev: for a
+    // delete it is the deleted block's sub, for insert/modify the new
+    // sub; oldSub (explicit null = had none) lets reject restore it.
+    const subInput = hasOwn(input, 'newSub') ? input.newSub
+      : hasOwn(input, 'sub') ? input.sub : undefined;
+    const newSub = subInput !== undefined
+      ? validSub(newKind || oldKind || 'action', subInput)
+      : (liveBlock ? validSub(newKind || liveBlock.kind, liveBlock.sub) : null);
+    const oldSubKnown = hasOwn(input, 'oldSub');
+    const oldSub = oldSubKnown
+      ? validSub(oldKind || newKind || 'action', input.oldSub) : null;
     if (existing) {
       if (type === 'delete' && existing.type === 'insert') {
         state.changes = state.changes.filter(c => c !== existing);
@@ -3075,6 +3231,10 @@
         // Rejecting the delete restores the pre-modify original.
         existing.kind = existing.oldKind || existing.kind;
         if (existing.oldDual) existing.dual = existing.oldDual;
+        if (hasOwn(existing, 'oldSub')) {
+          if (existing.oldSub) existing.sub = existing.oldSub;
+          else delete existing.sub;
+        } else if (!validSub(existing.kind, existing.sub)) delete existing.sub;
         existing.newText = '';
         existing.afterBlockId = String(input.afterBlockId || '');
         if (index >= 0) existing.index = index;
@@ -3089,9 +3249,16 @@
         existing.newText = String(input.newText == null ? '' : input.newText);
         if (newKind) existing.kind = newKind;
         if (newDual) existing.dual = newDual;
+        if (subInput !== undefined || liveBlock) {
+          if (newSub) existing.sub = newSub; else delete existing.sub;
+        }
+        if (oldSubKnown && !hasOwn(existing, 'oldSub'))
+          existing.oldSub = oldSub;
         existing.author = author; existing.at = at;
         if (existing.type === 'modify' && existing.newText === existing.oldText &&
-            (!existing.oldKind || existing.kind === existing.oldKind)) {
+            (!existing.oldKind || existing.kind === existing.oldKind) &&
+            (!hasOwn(existing, 'oldSub') ||
+              (existing.sub || null) === (existing.oldSub || null))) {
           state.changes = state.changes.filter(c => c !== existing); return null;
         }
         return existing;
@@ -3100,7 +3267,9 @@
     }
     const oldText = String(input.oldText || ''), newText = String(input.newText || '');
     const kindChanged = type === 'modify' && oldKind && newKind && oldKind !== newKind;
-    if (type === 'modify' && oldText === newText && !kindChanged) return null;
+    const subChanged = type === 'modify' && oldSubKnown && newSub !== oldSub;
+    if (type === 'modify' && oldText === newText && !kindChanged &&
+        !subChanged) return null;
     const change = { id: uid(), blockId, type, seq: ++seq,
       kind: newKind || oldKind || 'action',
       ...(oldKind ? { oldKind } : {}),
@@ -3108,6 +3277,8 @@
       afterBlockId: String(input.afterBlockId || ''), index,
       ...(newDual ? { dual: newDual } : {}),
       ...(oldDual ? { oldDual } : {}),
+      ...(newSub ? { sub: newSub } : {}),
+      ...(oldSubKnown ? { oldSub } : {}),
       ...(rev ? { rev } : {}) };
     state.changes.push(change);
     return change;
@@ -3126,9 +3297,11 @@
     next.changes.splice(changeAt, 1);
     if (!Array.isArray(next.blocks)) next.blocks = [];
     const at = next.blocks.findIndex(b => b.id === change.blockId);
-    const restoredExtras = b => {
+    const restoredExtras = (b, sub) => {
       if (change.dual) b.dual = change.dual;
       if (change.rev) b.rev = change.rev;
+      const s = validSub(b.kind, sub === undefined ? change.sub : sub);
+      if (s) b.sub = s;
       return b;
     };
     if (change.type === 'modify') {
@@ -3137,11 +3310,17 @@
         if (change.oldKind) next.blocks[at].kind = change.oldKind;
         if (change.oldDual) next.blocks[at].dual = change.oldDual;
         else if (change.dual && !change.oldDual && change.oldKind) delete next.blocks[at].dual;
+        if (hasOwn(change, 'oldSub')) {
+          const s = validSub(next.blocks[at].kind, change.oldSub);
+          if (s) next.blocks[at].sub = s; else delete next.blocks[at].sub;
+        } else if (!validSub(next.blocks[at].kind, next.blocks[at].sub))
+          delete next.blocks[at].sub;
         if (change.oldRev) next.blocks[at].rev = change.oldRev;
       } else next.blocks.splice(Math.max(0, Math.min(next.blocks.length,
         change.index >= 0 ? change.index : next.blocks.length)), 0,
         restoredExtras({ id: change.blockId,
-          kind: change.oldKind || change.kind || 'action', text: change.oldText }));
+          kind: change.oldKind || change.kind || 'action', text: change.oldText },
+          hasOwn(change, 'oldSub') ? change.oldSub : change.sub));
     } else if (change.type === 'insert') {
       if (at >= 0) next.blocks.splice(at, 1);
     } else if (change.type === 'delete' && at < 0) {
@@ -3205,6 +3384,7 @@
         text: c.oldText };
       if (c.dual) b.dual = c.dual;
       if (c.rev) b.rev = c.rev;
+      if (validSub(b.kind, c.sub)) b.sub = c.sub;
       const mod = changes.find(x => x.type === 'modify' &&
         x.blockId === c.blockId);
       if (mod) {
@@ -3212,6 +3392,10 @@
         if (mod.oldKind) b.kind = mod.oldKind;
         if (mod.oldDual) b.dual = mod.oldDual;
         if (mod.oldRev) b.rev = mod.oldRev;
+        if (hasOwn(mod, 'oldSub')) {
+          const s = validSub(b.kind, mod.oldSub);
+          if (s) b.sub = s; else delete b.sub;
+        } else if (!validSub(b.kind, b.sub)) delete b.sub;
       }
       return b;
     };
@@ -3419,9 +3603,11 @@
       const entries = [];
       let totalOut = 0;
       const checkCrc = (e, data) => {
-        if (e.crc != null && crc32(data) !== e.crc)
+        const ok = e.crc == null || crc32(data) === e.crc;
+        if (!ok)
           warnings.push('CRC mismatch for zip entry "' + e.name +
             '"; data may be corrupt.');
+        return ok;
       };
       const accept = (e, data, method) => {
         // Header may lie about uncompressed size: enforce caps on output too.
@@ -3432,8 +3618,7 @@
           return;
         }
         totalOut += data.length;
-        checkCrc(e, data);
-        entries.push({ name: e.name, data, method });
+        entries.push({ name: e.name, data, method, crcOk: checkCrc(e, data) });
       };
       for (const e of raw) {
         if (e.method === 0) accept(e, e.data, 0);
@@ -3461,9 +3646,11 @@
       const entries = [];
       let totalOut = 0;
       const checkCrc = (e, data) => {
-        if (e.crc != null && crc32(data) !== e.crc)
+        const ok = e.crc == null || crc32(data) === e.crc;
+        if (!ok)
           warnings.push('CRC mismatch for zip entry "' + e.name +
             '"; data may be corrupt.');
+        return ok;
       };
       for (const e of raw) {
         const cap = Math.min(ZIP_MAX_ENTRY_BYTES, ZIP_MAX_TOTAL_BYTES - totalOut);
@@ -3479,8 +3666,8 @@
             continue;
           }
           totalOut += e.data.length;
-          checkCrc(e, e.data);
-          entries.push({ name:e.name, data:e.data, method:0 }); continue;
+          entries.push({ name:e.name, data:e.data, method:0,
+            crcOk: checkCrc(e, e.data) }); continue;
         }
         if (e.method !== 8) { warnings.push('Skipped entry "' + e.name +
           '": unsupported compression method ' + e.method + '.'); continue; }
@@ -3509,8 +3696,8 @@
           const data = new Uint8Array(size); let off = 0;
           for (const ch of chunks) { data.set(ch, off); off += ch.length; }
           totalOut += data.length;
-          checkCrc(e, data);
-          entries.push({ name:e.name, data, method:8 });
+          entries.push({ name:e.name, data, method:8,
+            crcOk: checkCrc(e, data) });
         } catch (err) { warnings.push('Could not inflate "' + e.name + '": ' + err.message); }
       }
       return { entries, warnings };
@@ -3561,23 +3748,27 @@
     const clone = JSON.parse(JSON.stringify(state || {}));
     const assets = new Map(); // name -> {mime, bytes}
     const byContent = new Map(); // crc+len -> name (dedupe identical images)
-    const extract = value => {
+    // Only known image fields (shot/board-card `image`, incl. inside
+    // snapshots) are extracted/restored. Literal 'asset:…' or data-URL
+    // text in dialogue/action/title/etc. is user text, never a ref:
+    // treating it as one broke opening such projects.
+    const extract = (value, key) => {
       if (typeof value === 'string') {
-        const m = DATA_IMG_RE.exec(value);
+        const m = key === 'image' ? DATA_IMG_RE.exec(value) : null;
         if (!m) return value;
         const bytes = base64ToBytes(m[2]);
-        const key = crc32(bytes).toString(16) + '-' + bytes.length;
-        let name = byContent.get(key);
+        const contentKey = crc32(bytes).toString(16) + '-' + bytes.length;
+        let name = byContent.get(contentKey);
         if (!name) {
-          name = 'assets/' + key + '.' + BUNDLE_MIME_EXT[m[1]];
-          byContent.set(key, name);
+          name = 'assets/' + contentKey + '.' + BUNDLE_MIME_EXT[m[1]];
+          byContent.set(contentKey, name);
           assets.set(name, { mime: m[1], bytes });
         }
         return 'asset:' + name;
       }
-      if (Array.isArray(value)) return value.map(extract);
+      if (Array.isArray(value)) return value.map(v => extract(v, key));
       if (value && typeof value === 'object') {
-        for (const k of Object.keys(value)) value[k] = extract(value[k]);
+        for (const k of Object.keys(value)) value[k] = extract(value[k], k);
         return value;
       }
       return value;
@@ -3608,17 +3799,25 @@
   }
   function parseScenaristEntries(entries, warnings) {
     warnings = warnings || [];
-    const byName = new Map();
+    const byName = new Map(); const entryByName = new Map();
     for (const e of entries || []) {
       if (!bundleEntrySafe(e.name))
         throw new Error('Unsafe path in .scenarist file: "' + e.name + '".');
       if (byName.has(e.name))
         throw new Error('Duplicate entry in .scenarist file: "' + e.name + '".');
-      byName.set(e.name, e.data);
+      byName.set(e.name, e.data); entryByName.set(e.name, e);
     }
     const dec = new TextDecoder('utf-8');
     if (!byName.has('manifest.json'))
       throw new Error('Not a .scenarist project (manifest.json missing).');
+    // A CRC-corrupt manifest/project.json must be rejected, not
+    // silently opened with altered content (the zip reader only
+    // warns, for generic zip/DOCX use). Entries built by hand
+    // without crcOk are treated as unverified, not corrupt.
+    const crcBad = name => entryByName.has(name) &&
+      entryByName.get(name).crcOk === false;
+    if (crcBad('manifest.json'))
+      throw new Error('Corrupt .scenarist manifest (CRC mismatch).');
     let manifest;
     try { manifest = JSON.parse(dec.decode(byName.get('manifest.json'))); }
     catch { throw new Error('Corrupt .scenarist manifest.'); }
@@ -3632,6 +3831,8 @@
     const projectName = manifest.project || 'project.json';
     if (!bundleEntrySafe(projectName) || !byName.has(projectName))
       throw new Error('Corrupt .scenarist file (project data missing).');
+    if (crcBad(projectName))
+      throw new Error('Corrupt .scenarist project data (CRC mismatch).');
     let project;
     try { project = JSON.parse(dec.decode(byName.get(projectName))); }
     catch { throw new Error('Corrupt .scenarist project data.'); }
@@ -3657,16 +3858,20 @@
     for (const name of byName.keys())
       if (name !== 'manifest.json' && name !== projectName && !assetData.has(name))
         warnings.push('Ignored unexpected entry in .scenarist file: ' + name);
-    const restore = value => {
-      if (typeof value === 'string' && value.startsWith('asset:')) {
+    const restore = (value, key) => {
+      // Only an `image` field holding an asset: ref is restored (and
+      // must name a declared asset); literal 'asset:…' elsewhere is
+      // user text and passes through untouched.
+      if (key === 'image' && typeof value === 'string' &&
+          value.startsWith('asset:')) {
         const ref = value.slice(6);
         if (!assetData.has(ref))
           throw new Error('Project references a missing image: ' + ref);
         return assetData.get(ref);
       }
-      if (Array.isArray(value)) return value.map(restore);
+      if (Array.isArray(value)) return value.map(v => restore(v, key));
       if (value && typeof value === 'object') {
-        for (const k of Object.keys(value)) value[k] = restore(value[k]);
+        for (const k of Object.keys(value)) value[k] = restore(value[k], k);
         return value;
       }
       return value;
@@ -4822,6 +5027,9 @@
       block: blk ? Object.assign({}, blk, { id: String(blk.id || blockId) }) : null,
       text: p.text != null ? String(p.text) : null,
       kind: KINDS.includes(p.kind) ? p.kind : null,
+      ...(hasOwn(p, 'sub')
+        ? { sub: (typeof p.sub === 'string' && ELEMENT_SUBS[p.sub])
+            ? p.sub : null } : {}),
       afterId: p.afterId != null ? String(p.afterId) : null,
       index: (typeof p.index === 'number' && Number.isFinite(p.index))
         ? Math.trunc(p.index) : null };
@@ -4938,11 +5146,13 @@
     };
     const freshBlock = (op, blockId) => {
       const src = (op.block && typeof op.block === 'object') ? op.block : {};
-      return { id: blockId,
-        kind: KINDS.includes(src.kind) ? src.kind
-          : (KINDS.includes(op.kind) ? op.kind : 'action'),
+      const kind = KINDS.includes(src.kind) ? src.kind
+        : (KINDS.includes(op.kind) ? op.kind : 'action');
+      const sub = validSub(kind, hasOwn(src, 'sub') ? src.sub : op.sub);
+      return { id: blockId, kind,
         text: typeof src.text === 'string' ? src.text
           : (op.text != null ? String(op.text) : ''),
+        ...(sub ? { sub } : {}),
         ...(src.dual === 'left' || src.dual === 'right' ? { dual: src.dual } : {}),
         ...(src.rev && revisionColorName(txt(src.rev))
           ? { rev: revisionColorName(txt(src.rev)) } : {}),
@@ -4962,6 +5172,14 @@
       const dual = hasOwn(src, 'dual') ? src.dual : op.dual;
       if (dual === 'left' || dual === 'right') patch.dual = dual;
       else if (dual === null) deletes.push('dual');
+      // sub: explicit value sets it, explicit null/invalid removes it,
+      // absence leaves it (applyPatch drops it if a kind change made
+      // the surviving sub invalid for the new kind).
+      if (hasOwn(src, 'sub') || hasOwn(op, 'sub')) {
+        const sub = hasOwn(src, 'sub') ? src.sub : op.sub;
+        if (typeof sub === 'string' && ELEMENT_SUBS[sub]) patch.sub = sub;
+        else deletes.push('sub');
+      }
       if (hasOwn(src, 'rev')) {
         const rev = src.rev && revisionColorName(txt(src.rev));
         if (rev) patch.rev = rev; else deletes.push('rev');
@@ -4975,6 +5193,7 @@
     const applyPatch = (target, patch, deletes) => {
       const out = Object.assign({}, target, patch);
       for (const f of deletes) delete out[f];
+      if (out.sub && !validSub(out.kind, out.sub)) delete out.sub;
       return out;
     };
     function applyPending(blockId) {
@@ -5034,7 +5253,9 @@
         }
         if (at >= 0) {
           if (meta.stamps[blockId] && cmpStamp(stamp, meta.stamps[blockId]) <= 0) return;
-          list[at] = Object.assign({}, list[at], freshBlock(op, blockId));
+          const fresh = freshBlock(op, blockId);
+          list[at] = Object.assign({}, list[at], fresh);
+          if (!fresh.sub) delete list[at].sub;
         } else {
           list.splice(insertPos(op, stamp), 0, freshBlock(op, blockId));
         }
@@ -5904,7 +6125,7 @@
     const totalDialogueWords = perCharacter.reduce((a, c) => a + c.words, 0);
     // scene lengths in eighths (desktop sceneEighths = core line model)
     const sceneEighthsList = scenes.map(s => ({ sceneId: s.sceneId,
-      number: s.number, slugline: s.slugline, eighths: sceneEighths(s.nodes) }));
+      number: s.number, slugline: s.slugline, eighths: sceneEighths(s.nodes, state) }));
     const sortedEighths = sceneEighthsList.map(s => s.eighths).sort((a, b) => a - b);
     const medianEighths = !sortedEighths.length ? 0
       : sortedEighths.length % 2
@@ -7980,6 +8201,8 @@
       if (b && typeof b === 'object') return {
         kind: KINDS.includes(b.kind) ? b.kind : 'action',
         text: txt(b.text).slice(0, 4000),
+        ...(validSub(KINDS.includes(b.kind) ? b.kind : 'action', b.sub)
+          ? { sub: b.sub } : {}),
         ...(txt(b.placeholder) ? { placeholder: txt(b.placeholder).slice(0, 500) } : {}) };
       return null;
     }).filter(Boolean);
@@ -8000,8 +8223,12 @@
   }
   function normalizeShotTemplateShots(raw) {
     if (!Array.isArray(raw)) return [];
+    // Preserve existing shot ids (allocator dedupes collisions):
+    // minting a fresh uid per normalize churned ids on every load,
+    // so state hashes/sync saw a change where nothing changed.
+    const alloc = makeIdAllocator();
     return raw.slice(0, 100).filter(x => x && typeof x === 'object').map(x =>
-      normalizeShotFields({ id: uid(), sceneId: '', desc: txt(x.desc).slice(0, 1000),
+      normalizeShotFields({ id: alloc.claim(x.id), sceneId: '', desc: txt(x.desc).slice(0, 1000),
         size: txt(x.size, 'MS') || 'MS', movement: txt(x.movement, 'Static') || 'Static',
         lens: txt(x.lens).slice(0, 60), notes: txt(x.notes).slice(0, 1000),
         status: 'planned', takes: 0, circledTake: 0, takeNotes: '',
@@ -8096,7 +8323,15 @@
     const cur = list[i];
     const snipBlocks = normalizeSnippetBlocks(snippet && snippet.blocks);
     if (!snipBlocks.length) return null;
-    const mk = (b, keepId) => ({ id: keepId || uid(), kind: b.kind, text: b.text });
+    const mk = (b, keepId) => ({ id: keepId || uid(), kind: b.kind, text: b.text,
+      ...(validSub(b.kind, b.sub) ? { sub: b.sub } : {}) });
+    // The split tail is the same block continued: it keeps the
+    // original's dual side, element sub and revision mark (new id).
+    const tailBlock = text => ({ id: uid(), kind: cur.kind, text,
+      ...(cur.dual === 'left' || cur.dual === 'right' ? { dual: cur.dual } : {}),
+      ...(validSub(cur.kind, cur.sub) ? { sub: cur.sub } : {}),
+      ...(cur.rev && revisionColorName(txt(cur.rev))
+        ? { rev: revisionColorName(txt(cur.rev)) } : {}) });
     const placeholderSel = (arr, from) => {
       for (let k = from; k < arr.length; k++) {
         const src = snipBlocks[k - from];
@@ -8142,7 +8377,7 @@
         mk(b, k === 0 && !parts.length ? cur.id : null));
       const from = i + parts.length;
       parts.push(...inserted);
-      if (after.trim()) parts.push({ id: uid(), kind: cur.kind, text: after });
+      if (after.trim()) parts.push(tailBlock(after));
       const next = list.slice(0, i).concat(parts, list.slice(i + 1))
         .map(b => Object.assign({}, b));
       return Object.assign({ blocks: next, inserted: inserted.length },
@@ -8157,7 +8392,7 @@
     }
     if (before.trim() && after.trim()) { // split around the caret
       const inserted = snipBlocks.map(b => mk(b));
-      const tail = { id: uid(), kind: cur.kind, text: after };
+      const tail = tailBlock(after);
       const head = Object.assign({}, cur, { text: before });
       const next = list.slice(0, i).concat([head], inserted, [tail],
         list.slice(i + 1)).map(b => Object.assign({}, b));
@@ -8849,7 +9084,7 @@
     } catch (e) { coverage = null; }
     return {
       scenes: blocks.filter(b => b && b.kind === 'sceneHeading').length,
-      pages: blocks.length ? totalPages(blocks) : 0,
+      pages: blocks.length ? totalPages(blocks, s) : 0,
       shots: Array.isArray(s.shots) ? s.shots.length : 0,
       coverage,
     };

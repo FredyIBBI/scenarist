@@ -79,7 +79,7 @@ th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-a
 #inspBody label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
 #inspBody textarea,#inspBody select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px}
 .chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 10px;margin:2px;font-size:12px}
-#autocomplete{position:fixed;z-index:50;background:var(--panel2);border:1px solid var(--accent);border-radius:8px;min-width:220px;box-shadow:0 8px 28px rgba(0,0,0,.5);overflow:hidden}
+#autocomplete{position:fixed;z-index:50;background:var(--panel2);border:1px solid var(--accent);border-radius:8px;min-width:220px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);box-shadow:0 8px 28px rgba(0,0,0,.5);overflow-x:hidden;overflow-y:auto}
 #autocomplete div{padding:7px 11px;cursor:pointer;font-family:"Courier New",monospace;font-size:13px}
 #autocomplete div:hover,#autocomplete div.hl{background:var(--accent);color:#141414}
 body.zen #topbar,body.zen #statusbar,body.zen #navigator,body.zen #inspector{display:none}

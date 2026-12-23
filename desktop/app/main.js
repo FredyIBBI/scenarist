@@ -161,6 +161,15 @@ function atomicWriteFileSync(dest, data, opts = {}) {
     else { try { fs.chmodSync(tmp, 0o666 & ~process.umask()); } catch { /* keep 0600 */ } }
     fs.renameSync(tmp, target);
     tmp = null;
+    // POSIX: fsync the containing directory too, or a power loss can
+    // still drop the rename itself (file data fsynced, dir entry not).
+    // Windows has no directory fsync; rename durability is the FS's job.
+    if (process.platform !== 'win32') {
+      let dirFd = null;
+      try { dirFd = fs.openSync(dir, 'r'); fs.fsyncSync(dirFd); }
+      catch { /* dir fsync unsupported on this FS: rename already done */ }
+      finally { if (dirFd !== null) { try { fs.closeSync(dirFd); } catch { /* closed */ } } }
+    }
   } finally {
     if (fd !== null) { try { fs.closeSync(fd); } catch { /* already closed */ } }
     if (tmp) { try { fs.unlinkSync(tmp); } catch { /* already gone */ } }
@@ -179,15 +188,29 @@ function writeJSON(name, value) {
     return false;
   }
 }
+// Recent is for projects the user can reopen, not every export: a burst
+// of PDF/PNG/DOCX/CSV exports used to fill the 10-slot cap and evict the
+// actual projects. Export destinations still get a write approval (the
+// user picked them in a dialog); they just never enter Recent.
+const PROJECT_RECENT_EXTS = new Set(['scenarist', 'fountain', 'fdx', 'txt',
+  'json', 'highland', 'celtx', 'fadein']);
+function isProjectRecentPath(p) {
+  return typeof p === 'string'
+    && PROJECT_RECENT_EXTS.has(path.extname(p).slice(1).toLowerCase());
+}
 let recent = readJSON('recent.json', []); if (!Array.isArray(recent)) recent = [];
 // A tampered/corrupt store must not seed approvals (or the native menu)
 // with NUL-bearing or unbounded paths.
 recent = recent.filter(p => typeof p === 'string' && p && p.length <= MAX_PATH_CHARS
-  && !p.includes('\0')).slice(0, 10);
+  && !p.includes('\0') && isProjectRecentPath(p)).slice(0, 10);
 recent.forEach(p => approvedPaths.add(p));
 // P4 sync folder: approved via pickFolder, persisted in userData/sync.json
 // so the approval (and only that folder) survives a restart.
 const approvedFolders = new Set();
+// Files approved only because sync:write put them in the sync folder.
+// Tracked separately so switching folders can revoke exactly those
+// approvals (an individually dialog-picked file keeps its own).
+const syncApprovedPaths = new Set();
 let savedSyncFolder = null;
 { const s = readJSON('sync.json', null);
   if (s && typeof s.folder === 'string' && s.folder
@@ -202,6 +225,17 @@ function approveSyncFolder(folder, persist) {
     // individually picked keep their own approval via recent/dialogs.)
     for (const old of approvedFolders)
       if (old !== resolved && !recent.includes(old)) approvedPaths.delete(old);
+    // Revoke file approvals granted through the old folder too: without
+    // this, every file sync:write ever touched stayed renderer-writable
+    // via file:write after the user switched sync folders. Files inside
+    // the new folder, and projects in Recent (individually picked),
+    // keep their approval.
+    for (const f of [...syncApprovedPaths]) {
+      if (isInsideFolder(f, resolved) || recent.includes(f)) continue;
+      approvedPaths.delete(f);
+      try { approvedPaths.delete(path.resolve(f)); } catch { /* raw delete done */ }
+      syncApprovedPaths.delete(f);
+    }
     approvedFolders.clear();
   }
   approvedFolders.add(resolved); approvedPaths.add(resolved);
@@ -257,33 +291,48 @@ function isWritableApprovedPath(p) {
 }
 function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 function addRecent(p) { if (!p) return; approvedPaths.add(p);
+  // Individually picked/saved: no longer merely a sync-folder grant.
+  syncApprovedPaths.delete(p);
+  if (!isProjectRecentPath(p)) return; // export: approved, not Recent
   recent = [p, ...recent.filter(x => x !== p)].slice(0, 10); writeJSON('recent.json', recent); buildMenu(); }
 /* Clearing Recent also revokes the write/read approval those paths held:
    a cleared path must not stay writable by the renderer for the rest of
    the session. (Approved sync folders keep their separate folder grant.) */
 function clearRecent() {
   for (const p of recent) {
+    syncApprovedPaths.delete(p);
     approvedPaths.delete(p);
     try { approvedPaths.delete(path.resolve(p)); } catch { /* keep raw delete */ }
   }
   recent = []; writeJSON('recent.json', recent); buildMenu();
 }
 function send(action) { if (win && !win.isDestroyed()) win.webContents.send('menu', action); }
-let pendingOpenPath = null;
+// Queue, not a single slot: opening several files at once (multi-select
+// in Explorer/Finder, several argv paths) used to keep only the last.
+const pendingOpenQueue = [];
 const OPENABLE_EXTS = new Set(['scenarist','fountain','fdx','txt','json','highland','celtx','fadein','html']);
-function queueOpenFile(p) {
+function flushPendingOpenFiles() {
+  if (!win || win.isDestroyed() || win.webContents.isLoading()) return;
+  while (pendingOpenQueue.length) send('openPath:' + pendingOpenQueue.shift());
+}
+function queueOpenFile(p, cwd) {
   try {
-    if (!p || typeof p !== 'string') return;
-    const ext = path.extname(p).slice(1).toLowerCase();
-    if (!OPENABLE_EXTS.has(ext) || !fs.existsSync(p)) return;
-    addRecent(p); pendingOpenPath = p;
-    if (win && !win.isDestroyed() && !win.webContents.isLoading())
-      { send('openPath:' + p); pendingOpenPath = null; }
+    if (!p || typeof p !== 'string' || p.length > MAX_PATH_CHARS || p.includes('\0')) return;
+    // Relative argv paths resolve against the LAUNCHING process's cwd
+    // (second-instance workingDirectory), not this process's cwd.
+    const base = (typeof cwd === 'string' && cwd) ? cwd : process.cwd();
+    const resolved = path.resolve(base, p);
+    const ext = path.extname(resolved).slice(1).toLowerCase();
+    if (!OPENABLE_EXTS.has(ext) || !fs.existsSync(resolved)) return;
+    addRecent(resolved);
+    if (!pendingOpenQueue.includes(resolved) && pendingOpenQueue.length < 32)
+      pendingOpenQueue.push(resolved);
+    flushPendingOpenFiles();
   } catch { /* ignore bad argv paths */ }
 }
-function openFileFromArgv(argv) {
+function openFileFromArgv(argv, cwd) {
   for (const a of (argv || []).slice(1))
-    if (typeof a === 'string' && !a.startsWith('-')) queueOpenFile(a);
+    if (typeof a === 'string' && !a.startsWith('-')) queueOpenFile(a, cwd);
 }
 // Native-menu i18n. Language comes from (in order): the renderer's
 // 'app:setLanguage' IPC (preload: window.api.setLanguage('ro'|'en')), the
@@ -444,6 +493,10 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
 function createWindow() {
+  // Per-window close state: on macOS the app outlives its window, so a
+  // previous window's allowClose/docDirty must not leak into the next
+  // one (dirty doc closing without a prompt, or a spurious prompt).
+  allowClose = false; docDirty = false;
   const savedRaw = readJSON('window.json', {});
   const saved = (savedRaw && typeof savedRaw === 'object' && !Array.isArray(savedRaw)) ? savedRaw : {};
   const dim = (v, fallback, min, max) =>
@@ -469,8 +522,7 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   // A failed load must not leave an invisible, unclosable-feeling window.
   win.webContents.once('did-fail-load', () => { if (win && !win.isDestroyed()) win.show(); });
-  win.webContents.on('did-finish-load', () => {
-    if (pendingOpenPath) { send('openPath:' + pendingOpenPath); pendingOpenPath = null; } });
+  win.webContents.on('did-finish-load', () => flushPendingOpenFiles());
   win.loadFile('index.html');
   buildMenu();
   // The app is a single local page: no navigation away from it (hash-only
@@ -504,7 +556,7 @@ function createWindow() {
     if (choice === 1) { allowClose = true; win.close(); }
     else if (choice === 0) send('saveAndClose');
   });
-  win.on('closed', () => { win = null;
+  win.on('closed', () => { win = null; allowClose = false; docDirty = false;
     // No host renderer = no collaboration session: do not leave the LAN
     // server (and its approval prompts) running behind a closed window
     // (macOS keeps the app alive after the last window closes).
@@ -539,7 +591,11 @@ ipcMain.handle('dialog:open', async e => { assertSender(e);
   return payload;
 });
 ipcMain.handle('file:openPath', async (e, p) => { assertSender(e); checkPathArg(p);
-  if (!recent.includes(p)) throw new Error('File is not in Recent.');
+  // Recent, or individually approved (e.g. an .html import queued from
+  // argv: approved by queueOpenFile but, as a non-project, not Recent).
+  if (!recent.includes(p) && !approvedPaths.has(p)
+      && !approvedPaths.has(path.resolve(p)))
+    throw new Error('File is not in Recent.');
   return readFilePayload(p);
 });
 ipcMain.handle('dialog:save', async (e, opts = {}) => { assertSender(e);
@@ -690,6 +746,7 @@ ipcMain.handle('sync:write', async (e, opts = {}) => { assertSender(e);
   } catch (err) { if (err && /too large/.test(err.message)) throw err; }
   const buf = Buffer.from(content, 'utf8');
   atomicWriteFileSync(dest, buf, { followSymlink: false }); approvedPaths.add(dest);
+  syncApprovedPaths.add(dest);
   return { path: dest, hash: sha256(buf), mtimeMs: fs.statSync(dest).mtimeMs };
 });
 
@@ -706,7 +763,39 @@ ipcMain.handle('sync:write', async (e, opts = {}) => { assertSender(e);
 const UPDATE_MAX_BYTES = 300 * 1024 * 1024;
 let lastUpdateFeed = null; // { url, sha256 } from the last update:check
 let lastDownloadedUpdate = null; // sha256-verified installer path
+let lastDownloadedUpdateSha256 = null; // its verified digest, for re-hash
 let activeUpdateDownload = null; // { res, out, cancelled } for cancel/progress
+let updateDownloadInFlight = false; // parallel-download guard (set pre-await)
+// The verified installer sits in Downloads, mutable by anything with
+// filesystem access (and formerly renderer-writable via approvedPaths).
+// Re-hash immediately before launch/spawn; a mismatch revokes it.
+function hashFileCappedSync(file, maxBytes) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const hash = crypto.createHash('sha256'); let total = 0;
+    for (;;) {
+      const buf = Buffer.alloc(1024 * 1024);
+      const n = fs.readSync(fd, buf, 0, buf.length, null);
+      if (!n) break;
+      total += n; if (total > maxBytes) return null;
+      hash.update(buf.subarray(0, n));
+    }
+    return hash.digest('hex');
+  } finally { fs.closeSync(fd); }
+}
+function verifyDownloadedUpdate(p) {
+  if (!lastDownloadedUpdate || !lastDownloadedUpdateSha256
+      || p !== lastDownloadedUpdate) return 'not-verified';
+  let digest = null;
+  try { digest = hashFileCappedSync(lastDownloadedUpdate, UPDATE_MAX_BYTES); }
+  catch { digest = null; }
+  if (digest !== lastDownloadedUpdateSha256) {
+    appendUpdateLog('installer re-hash FAILED (changed since download); refusing to launch');
+    lastDownloadedUpdate = null; lastDownloadedUpdateSha256 = null;
+    return 'sha256-mismatch';
+  }
+  return 'ok';
+}
 function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5 } = {}) {
   return new Promise((resolve, reject) => {
     const attempt = (u, left) => {
@@ -772,6 +861,15 @@ ipcMain.handle('update:check', async (e, feedUrl) => { assertSender(e);
            notes: typeof feed.notes === 'string' ? feed.notes.slice(0, 10000) : '' };
 });
 ipcMain.handle('update:download', async (e, url, expectedSha256) => { assertSender(e);
+  // One download at a time: parallel calls used to race dest selection,
+  // activeUpdateDownload/cancel, and lastDownloadedUpdate. The flag is
+  // set synchronously, before any await inside downloadUpdate.
+  if (updateDownloadInFlight) return { error: 'download-in-progress' };
+  updateDownloadInFlight = true;
+  try { return await downloadUpdate(e, url, expectedSha256); }
+  finally { updateDownloadInFlight = false; activeUpdateDownload = null; }
+});
+async function downloadUpdate(e, url, expectedSha256) {
   // Accept downloadUpdate(url), downloadUpdate(url, sha256) and
   // downloadUpdate({ url, sha256 }).
   if (url && typeof url === 'object') {
@@ -868,15 +966,18 @@ ipcMain.handle('update:download', async (e, url, expectedSha256) => { assertSend
     try { fs.unlinkSync(dest); } catch { /* already gone */ }
     return { error: 'sha256-mismatch' };
   }
-  approvedPaths.add(dest);
+  // Do NOT approvedPaths.add(dest): that made the verified installer
+  // renderer-writable via file:write between download and launch.
   lastDownloadedUpdate = dest;
+  lastDownloadedUpdateSha256 = digest;
   return { path: dest, sha256: digest, size: received };
-});
+}
 
 ipcMain.handle('update:launch', async (e, p) => { assertSender(e);
-  // Only the sha256-verified installer from update:download may launch.
-  if (!lastDownloadedUpdate || p !== lastDownloadedUpdate)
-    return { error: 'not-verified' };
+  // Only the sha256-verified installer from update:download may launch,
+  // re-hashed now in case the file changed since verification.
+  const verdict = verifyDownloadedUpdate(p);
+  if (verdict !== 'ok') return { error: verdict };
   const err = await shell.openPath(lastDownloadedUpdate);
   return err ? { error: err } : { ok: true };
 });
@@ -926,8 +1027,8 @@ ipcMain.handle('update:diagnostics', async (e) => { assertSender(e);
     version: app.getVersion(), platform: process.platform };
 });
 ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
-  if (!lastDownloadedUpdate || p !== lastDownloadedUpdate)
-    return { error: 'not-verified', logPath: updateLogPath() };
+  const verdict = verifyDownloadedUpdate(p);
+  if (verdict !== 'ok') return { error: verdict, logPath: updateLogPath() };
   if (process.platform !== 'win32') {
     const err = await shell.openPath(lastDownloadedUpdate);
     return err ? { error: err, logPath: updateLogPath() }
@@ -1418,12 +1519,12 @@ app.on('before-quit', () => { stopCollab(); });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', (_e, argv) => {
+  app.on('second-instance', (_e, argv, workingDirectory) => {
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
     else if (app.isReady()) createWindow();
-    openFileFromArgv(argv); });
+    openFileFromArgv(argv, workingDirectory); });
   app.on('open-file', (e, p) => { e.preventDefault(); queueOpenFile(p); });
-  openFileFromArgv(process.argv);
+  openFileFromArgv(process.argv, process.cwd());
   app.whenReady().then(() => { createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
@@ -1548,4 +1649,4 @@ ipcMain.handle('pdf:render', async (e, opts = {}) => { assertSender(e);
 // Pure helpers exported for the standalone Node test; harmless under Electron.
 if (typeof module !== 'undefined' && module.exports)
   module.exports = { encodeFrame, decodeFrames, acceptKey, atomicWriteFileSync,
-    checkDefaultName, readFileCappedSync };
+    checkDefaultName, readFileCappedSync, isProjectRecentPath };

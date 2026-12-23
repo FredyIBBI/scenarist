@@ -493,6 +493,19 @@ function qaMakeRevMemo() {
     return value;
   };
 }
+/* SmartType popup placement: below the block normally, flipped above
+   when it would overflow the viewport bottom, clamped on both axes so
+   it never renders off-screen at window edges. */
+function qaAcPosition(rect, w, h, vw, vh) {
+  const margin = 4;
+  const left = Math.max(margin,
+    Math.min(rect.left, Math.max(margin, vw - w - margin)));
+  let top = rect.bottom + 2;
+  if (top + h > vh - margin && rect.top - h - 2 >= margin)
+    top = rect.top - h - 2; // flip above the block
+  top = Math.max(margin, Math.min(top, Math.max(margin, vh - h - margin)));
+  return { left, top };
+}
 /* QA-PURE-END */
 let recoveredFromBackup = false;
 function loadSession() {
@@ -1378,10 +1391,23 @@ function PT(key, vars) {
 }
 /* v1.9.1 declutter: secondary forms/filters fold behind a quiet summary.
    Native <details> keeps keyboard access; ids/handlers inside unchanged. */
-function foldHTML(label, body, cls, open) {
+/* Keyed folds remember open/closed across innerHTML rerenders (budget /
+   call-sheet forms used to slam shut on every change-rerender). */
+const foldOpenKeys = new Set();
+function foldHTML(label, body, cls, open, key) {
+  const isOpen = key ? foldOpenKeys.has(key) : open;
   return '<details class="fold' + (cls ? ' ' + cls : '') + '"' +
-    (open ? ' open' : '') + '><summary>' +
+    (key ? ' data-fold-key="' + esc(key) + '"' : '') +
+    (isOpen ? ' open' : '') + '><summary>' +
     esc(label) + '</summary><div class="foldBody">' + body + '</div></details>';
+}
+function wireFoldState(root) {
+  if (!root) return;
+  root.querySelectorAll('details[data-fold-key]').forEach(d =>
+    d.addEventListener('toggle', () => {
+      if (d.open) foldOpenKeys.add(d.dataset.foldKey);
+      else foldOpenKeys.delete(d.dataset.foldKey);
+    }));
 }
 const EMPTY_ICONS = { emptyScenes:'slugline', emptyScenesThread:'threads', emptyOutline:'outline',
   emptyShots:'shot', emptyTags:'tag', emptyDialogue:'dialogue', emptyPresence:'collab',
@@ -1542,6 +1568,11 @@ const undoStack = [], redoStack = []; let typingSnapshotAt = 0;
    over the one just opened. */
 function clearUndoHistory() {
   undoStack.length = 0; redoStack.length = 0; typingSnapshotAt = 0;
+  // Project switch: a table read of the old project must not keep
+  // speaking over the new one. tablePlayer is declared later (TDZ on
+  // very early calls), hence the guard.
+  try { if (tablePlayer.playing) stopTableRead(true); } catch (e) {}
+  try { budgetDraft = null; budgetSettingsDraft = null; } catch (e) {}
 }
 /* sceneMeta is a plain object keyed by block id: an id like 'constructor'
    or '__proto__' must not resolve through the prototype chain (the
@@ -2014,8 +2045,12 @@ function showAutocomplete(b, ta) {
   ta.setAttribute('aria-expanded', items.length ? 'true' : 'false');
   if (!items.length) { ac.hidden = true; ta.removeAttribute('aria-activedescendant'); return; }
   acTa = ta;
-  const r = ta.getBoundingClientRect(); ac.style.left = r.left + 'px'; ac.style.top = (r.bottom + 2) + 'px';
   ac.innerHTML = items.map((x, i) => '<div role="option" id="acOpt' + i + '" aria-selected="false" data-i="' + esc(i) + '">' + esc(x) + '</div>').join(''); ac.hidden = false;
+  // Measure first, then flip above / clamp inside the viewport.
+  const r = ta.getBoundingClientRect();
+  const pos = qaAcPosition(r, ac.offsetWidth, ac.offsetHeight,
+    window.innerWidth, window.innerHeight);
+  ac.style.left = pos.left + 'px'; ac.style.top = pos.top + 'px';
   ac.querySelectorAll('div').forEach(d => d.addEventListener('mousedown', ev => {
     ev.preventDefault(); acIndex = +d.dataset.i; acceptAc(b, ta); }));
 }
@@ -2146,7 +2181,8 @@ function wireInspectorDoc() {
     if (window.api && window.api.addDictionaryWord) window.api.addDictionaryWord(L.normalizeWord(w));
     markDirty(); renderInspector(); toast(PT('dictAdded', { word: L.normalizeWord(w) })); });
   document.querySelectorAll('[data-deldict]').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault(); state.dictionary = (state.dictionary || []).filter(w => w !== a.dataset.deldict);
+    e.preventDefault(); pushUndo(true);
+    state.dictionary = (state.dictionary || []).filter(w => w !== a.dataset.deldict);
     markDirty(); renderInspector(); }));
   if (sn) sn.addEventListener('change', e => { showSceneNumbers = e.target.checked;
     localStorage.setItem('scenarist-scenenums', showSceneNumbers ? '1' : '0'); renderEditor(focusId); });
@@ -2207,6 +2243,14 @@ function renderCorkboard() {
       '</p><small>' + esc(s.characters.join(', ')) + '</small></div>'; }).join('')
     || emptyHTML(corkThreadFilter ? 'emptyScenesThread' : 'emptyScenes');
   let dragId = null;
+  // Dropping on the grid's empty area (after the last card) moves the
+  // scene to the end; cards themselves drop before/after by pointer half.
+  const cardsEl = $('#cards');
+  cardsEl.ondragover = e => { if (dragId) e.preventDefault(); };
+  cardsEl.ondrop = e => {
+    if (!dragId || e.target.closest('.card')) return;
+    e.preventDefault(); reorderScenes(dragId, null); dragId = null;
+  };
   document.querySelectorAll('.card').forEach(card => {
     card.addEventListener('dragstart', () => { dragId = card.dataset.id; });
     card.addEventListener('dragend', () => { dragId = null;
@@ -2214,7 +2258,9 @@ function renderCorkboard() {
     card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('dragOver'); });
     card.addEventListener('dragleave', () => card.classList.remove('dragOver'));
     card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('dragOver');
-      reorderScenes(dragId, card.dataset.id); dragId = null; });
+      const r = card.getBoundingClientRect();
+      reorderScenes(dragId, card.dataset.id, e.clientY > r.top + r.height / 2);
+      dragId = null; });
     card.addEventListener('dblclick', () => { selSceneId = card.dataset.id; switchView('editor');
       renderNavigator(); renderInspector(); });
     card.addEventListener('keydown', e => {
@@ -2226,7 +2272,10 @@ function renderCorkboard() {
       else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         e.preventDefault();
         const other = cards[i + (e.key === 'ArrowUp' ? -1 : 1)];
-        if (other) { reorderScenes(card.dataset.id, other.dataset.id);
+        // Alt+Down must land AFTER the next card; inserting before it
+        // was the card's current slot (silent no-op).
+        if (other) { reorderScenes(card.dataset.id, other.dataset.id,
+            e.key === 'ArrowDown');
           const again = document.querySelector('.card[data-id="' +
             selAttr(card.dataset.id) + '"]');
           if (again) again.focus(); }
@@ -2234,14 +2283,19 @@ function renderCorkboard() {
     });
   });
 }
-function reorderScenes(fromId, toId) {
-  if (!fromId || !toId || fromId === toId) return;
+function reorderScenes(fromId, toId, after) {
+  // toId null = move to the very end (drop after the last card).
+  if (!fromId || fromId === toId) return;
   const sc = scenes(); if (!sc.length) return;
+  if (!sc.some(x => x.id === fromId)) return;
+  if (toId && !sc.some(x => x.id === toId)) return;
   pushUndo(true);
   const groups = new Map(sc.map(s => [s.id, s.blocks]));
   const pre = state.blocks.slice(0, sc[0].start);
   const order = sc.map(s => s.id);
-  order.splice(order.indexOf(fromId), 1); order.splice(order.indexOf(toId), 0, fromId);
+  order.splice(order.indexOf(fromId), 1);
+  if (!toId) order.push(fromId);
+  else order.splice(order.indexOf(toId) + (after ? 1 : 0), 0, fromId);
   state.blocks = pre.concat(...order.map(id => groups.get(id)));
   markDirty(); renderEditor(); renderCorkboard(); toast(PT('sceneOrderUpdated'));
 }
@@ -2408,8 +2462,10 @@ function renderBible() {
               + locField(name, 'notes', PT('notesWord'), 2), 'foldCard') + '</div>';
       }).join('') || emptyHTML('emptyLocs')) + '</div>';
   document.querySelectorAll('[data-bible-char]').forEach(el => el.addEventListener('input', () => {
+    pushUndo(false); // coalesced snapshot BEFORE the first keystroke lands
     ensureBible().characters[el.dataset.bibleChar][el.dataset.field] = el.value; markDirty(); }));
   document.querySelectorAll('[data-bible-loc]').forEach(el => el.addEventListener('input', () => {
+    pushUndo(false);
     ensureBible().locations[el.dataset.bibleLoc][el.dataset.field] = el.value; markDirty(); }));
   document.querySelectorAll('[data-char-scenes]').forEach(btn => btn.addEventListener('click', () => {
     const name = btn.dataset.charScenes;
@@ -2499,6 +2555,12 @@ function syncTypewriterBtn() { if (typeof renderSettingsPop === 'function' && !$
 /* ---------- views / chrome ---------- */
 let currentView = 'editor', currentAnchor = null;
 function switchView(v, anchor) {
+  if (v !== 'tableread') {
+    try { if (tablePlayer.playing) stopTableRead(true); } catch (e) {}
+  }
+  if (v !== 'callsheets' && currentView === 'callsheets') {
+    try { if (harvestCallSheetForm()) markDirty(); } catch (e) {}
+  }
   currentView = v; currentAnchor = anchor || null;
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
   if (v === 'editor' && typeof renderWriteStrip === 'function') renderWriteStrip();
@@ -2769,6 +2831,7 @@ function renderSnapshots() {
   document.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', () => {
     const snap = state.snapshots.find(x => x.id === b.dataset.restore); if (!snap) return;
     if (!confirm(PT('snapshotRestoreConfirm', { label: snap.label }))) return;
+    try { if (tablePlayer.playing) stopTableRead(true); } catch (e) {}
     pushUndo(true); const keep = state.snapshots;
     const keepProjectId = state.projectId;
     const keepWriter = state.writer;
@@ -2782,6 +2845,7 @@ function renderSnapshots() {
     const oldState = L.normalizeState(JSON.parse(JSON.stringify(snap.data)));
     showDiff(oldState.blocks, state.blocks, snap.label, PT('currentVersionLabel')); }));
   document.querySelectorAll('[data-delsnap]').forEach(b => b.addEventListener('click', () => {
+    pushUndo(true);
     state.snapshots = state.snapshots.filter(x => x.id !== b.dataset.delsnap);
     markDirty(); renderSnapshots(); }));
 }
@@ -3109,6 +3173,13 @@ document.addEventListener('keydown', e => {
     if (!$('#helpModal').hidden) { closeHelpModal(); return; }
     if (!$('#docModal').hidden) { closeDocModal(); return; }
     if (!$('#findbar').hidden) { closeFind(true); return; }
+    const boardMenu = $('#boardMenu');
+    if (boardMenu && !boardMenu.hidden) {
+      e.preventDefault(); boardMenu.hidden = true;
+      const more = $('#boardMore');
+      if (more) { more.setAttribute('aria-expanded', 'false'); more.focus(); }
+      return;
+    }
     if (beatLinkMode) { beatLinkMode = false; beatLinkSource = null; renderBeats(); return; }
     if (document.body.classList.contains('zen')) { document.body.classList.remove('zen'); return; }
     const active = document.activeElement;
@@ -3657,6 +3728,7 @@ function inspectorSceneP3HTML(s) {
 function wireInspectorSceneP3(s) {
   if (s) document.querySelectorAll('[data-thread-assign]').forEach(cb =>
     cb.addEventListener('change', () => {
+      pushUndo(true);
       const m = sceneMetaEntry(s.id);
       if (!Array.isArray(m.threads)) m.threads = [];
       if (cb.checked && !m.threads.includes(cb.dataset.threadAssign)) m.threads.push(cb.dataset.threadAssign);
@@ -3795,6 +3867,7 @@ function renderBeats() {
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
       if (dx || dy) { e.preventDefault();
+        if (!e.repeat) pushUndo(true); // one undo step per key press/hold
         beat.x = Math.round((Number(beat.x) || 0) + dx);
         beat.y = Math.round((Number(beat.y) || 0) + dy);
         card.style.left = beat.x + 'px'; card.style.top = beat.y + 'px';
@@ -3804,11 +3877,12 @@ function renderBeats() {
       e.stopPropagation();
       const beat = beatById(card.dataset.beat); if (!beat) return;
       const sx = e.clientX, sy = e.clientY, ox = beat.x || 0, oy = beat.y || 0;
-      let moved = false;
+      let moved = false, undoPushed = false;
       const move = ev => {
         const dx = (ev.clientX - sx) / beatZoom, dy = (ev.clientY - sy) / beatZoom;
         if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true;
         if (!moved) return;
+        if (!undoPushed) { pushUndo(true); undoPushed = true; } // before first mutation
         beat.x = Math.round(ox + dx); beat.y = Math.round(oy + dy);
         card.style.left = beat.x + 'px'; card.style.top = beat.y + 'px';
         drawBeatLinks();
@@ -5062,14 +5136,21 @@ function wireScriptBlocks() {
     });
     t.addEventListener('input', () => { // live preview while typing
       const b = state.blocks.find(x => x.id === t.dataset.blockText); if (!b) return;
+      // Snapshot BEFORE the first keystroke of this edit session mutates
+      // the block (the old change-handler snapshot captured the NEW
+      // text, so undo was a no-op) and mark dirty like the editor does.
+      if (!t._sbSnapshotted) { pushUndo(true); t._sbSnapshotted = true; }
       b.text = t.value;
+      markDirty();
       const idx = state.blocks.indexOf(b);
       const prev = document.querySelectorAll('.sbPrev')[idx];
       if (prev) { prev.textContent = t.value || ' '; prev.className = 'sbPrev kind-' + b.kind; }
     });
     t.addEventListener('change', () => {
       const b = state.blocks.find(x => x.id === t.dataset.blockText); if (!b) return;
-      pushUndo(true); b.text = t.value; scriptBlockCommit();
+      if (!t._sbSnapshotted) pushUndo(true); // e.g. autofill without input
+      t._sbSnapshotted = false;
+      b.text = t.value; scriptBlockCommit();
     });
   });
   document.querySelectorAll('[data-block-kind]').forEach(sel =>
@@ -5734,7 +5815,9 @@ function renderAutoTags() {
   el.querySelectorAll('[data-sug-reject]').forEach(b => b.addEventListener('click', () => {
     const sug = autoTagCache[+b.dataset.sugReject]; if (!sug) return;
     ensureP3(state);
-    if (sug.key && !state.dismissedTags.includes(sug.key)) state.dismissedTags.push(sug.key);
+    if (sug.key && !state.dismissedTags.includes(sug.key)) {
+      pushUndo(true); state.dismissedTags.push(sug.key);
+    }
     autoTagCache = autoTagCache.filter(x => x !== sug);
     markDirty(); renderAutoTags();
   }));
@@ -5980,6 +6063,7 @@ function renderAnalyticsP3() {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cell.click(); } });
     cell.addEventListener('click', () => {
     const sceneId = cell.dataset.arcScene, threadId = cell.dataset.arcThread;
+    pushUndo(true);
     const m = sceneMetaEntry(sceneId);
     if (!Array.isArray(m.threads)) m.threads = [];
     m.threads = m.threads.includes(threadId)
@@ -5992,6 +6076,7 @@ function renderAnalyticsP3() {
   const bb = $('#bechdelBible');
   if (bb) bb.addEventListener('click', () => switchView('bible'));
   el.querySelectorAll('[data-bechdel]').forEach(cb => cb.addEventListener('change', () => {
+    pushUndo(true);
     const sceneId = cb.dataset.bechdel;
     const row = bechdelRows().find(r => r.scene.id === sceneId);
     const cur = { twoWomen: row.twoWomen, talk: row.talk, notAboutMan: row.notAboutMan };
@@ -6359,6 +6444,20 @@ function applyLanguage() {
   if (!$('#snippetPicker').hidden) renderSnippetPicker();
 }
 function setLanguage(l) {
+  // Preserve uncommitted drafts across the rerender applyLanguage does:
+  // call-sheet form into state (budget drafts are live-synced on input),
+  // plus a shot field being edited when the language flips.
+  try { if (harvestCallSheetForm()) markDirty(); } catch (e) {}
+  try {
+    const ae = document.activeElement;
+    if (ae && ae.dataset && ae.dataset.shotField && ae.dataset.shotId) {
+      const sh = state.shots.find(x => x.id === ae.dataset.shotId);
+      if (sh && String(sh[ae.dataset.shotField] == null ? '' : sh[ae.dataset.shotField]) !== ae.value) {
+        pushUndo(true); L.updateShotField(sh, ae.dataset.shotField, ae.value);
+        boardSyncLinked(); markDirty();
+      }
+    }
+  } catch (e) {}
   settings().language = l === 'ro' ? 'ro' : 'en';
   if (window.api && window.api.setLanguage) window.api.setLanguage(settings().language);
   try { localStorage.setItem('scenarist-lang', settings().language); } catch (e) {}
@@ -6400,9 +6499,16 @@ function openTemplatesModal() {
 }
 
 /* ---- budget ---- */
+/* Typed-but-unsubmitted budget forms survive rerenders (delete item,
+   language switch, currency apply) instead of being wiped. */
+let budgetDraft = null, budgetSettingsDraft = null;
 function renderBudget() {
   ensureP4(state);
   const b = state.budget, totals = L.budgetTotals(b);
+  const draft = budgetDraft || { account: '', category: 'crew', name: '',
+    qty: '1', rate: '0', unit: 'flat', notes: '' };
+  const sDraft = budgetSettingsDraft || { currency: b.currency,
+    EUR: b.rates.EUR, USD: b.rates.USD };
   const catOpts = sel => L.BUDGET_CATEGORIES.map(c =>
     '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('');
   const rows = b.items.map(it =>
@@ -6420,18 +6526,18 @@ function renderBudget() {
     Object.entries(totals.converted).map(([c, v]) => esc(moneyFmt(v, c))).join(' · ') + '</span></div>' +
     foldHTML(PT('foldCurrency'), '<form id="budgetSettings" class="p4Form">' +
     '<label for="bgCurrency">' + esc(T('currency')) + '<select id="bgCurrency">' +
-    ['RON','EUR','USD'].map(c => '<option' + (c === b.currency ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
-    ['EUR','USD'].map(c => '<label>1 ' + esc(c) + ' = ? RON<input id="bgRate' + esc(c) + '" type="number" step="0.01" min="0" value="' + esc(b.rates[c]) + '"></label>').join('') +
-    '<button>' + esc(T('apply')) + '</button></form>') +
+    ['RON','EUR','USD'].map(c => '<option' + (c === sDraft.currency ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
+    ['EUR','USD'].map(c => '<label>1 ' + esc(c) + ' = ? RON<input id="bgRate' + esc(c) + '" type="number" step="0.01" min="0" value="' + esc(sDraft[c]) + '"></label>').join('') +
+    '<button>' + esc(T('apply')) + '</button></form>', '', false, 'budget-currency') +
     foldHTML(T('addBudgetItem'), '<form id="budgetForm" class="p4Form">' +
-    '<label for="bgAccount">' + esc(T('account')) + '<input id="bgAccount" placeholder="1000"></label>' +
-    '<label for="bgCategory">' + esc(T('category')) + '<select id="bgCategory">' + catOpts('crew') + '</select></label>' +
-    '<label for="bgName">' + esc(T('name')) + '<input id="bgName" required placeholder="' + esc(PT('cameraRentalPlaceholder')) + '"></label>' +
-    '<label for="bgQty">' + esc(T('quantity')) + '<input id="bgQty" type="number" step="any" min="0" value="1"></label>' +
-    '<label for="bgRate">' + esc(T('rate')) + '<input id="bgRate" type="number" step="any" min="0" value="0"></label>' +
-    '<label for="bgUnit">' + esc(T('unit')) + '<input id="bgUnit" value="flat"></label>' +
-    '<label for="bgNotes">' + esc(T('notes')) + '<input id="bgNotes"></label>' +
-    '<button class="primary">' + esc(T('addBudgetItem')) + '</button></form>') +
+    '<label for="bgAccount">' + esc(T('account')) + '<input id="bgAccount" placeholder="1000" value="' + esc(draft.account) + '"></label>' +
+    '<label for="bgCategory">' + esc(T('category')) + '<select id="bgCategory">' + catOpts(draft.category) + '</select></label>' +
+    '<label for="bgName">' + esc(T('name')) + '<input id="bgName" required placeholder="' + esc(PT('cameraRentalPlaceholder')) + '" value="' + esc(draft.name) + '"></label>' +
+    '<label for="bgQty">' + esc(T('quantity')) + '<input id="bgQty" type="number" step="any" min="0" value="' + esc(draft.qty) + '"></label>' +
+    '<label for="bgRate">' + esc(T('rate')) + '<input id="bgRate" type="number" step="any" min="0" value="' + esc(draft.rate) + '"></label>' +
+    '<label for="bgUnit">' + esc(T('unit')) + '<input id="bgUnit" value="' + esc(draft.unit) + '"></label>' +
+    '<label for="bgNotes">' + esc(T('notes')) + '<input id="bgNotes" value="' + esc(draft.notes) + '"></label>' +
+    '<button class="primary">' + esc(T('addBudgetItem')) + '</button></form>', '', false, 'budget-add') +
     '<div class="p4Row"><button id="bgSuggest" class="quiet">' + esc(T('suggestBudget')) + '</button>' +
     '<button id="bgCsv" class="quiet">' + esc(T('exportCsv')) + '</button>' +
     '<button id="bgPdf" class="quiet">' + esc(T('printBudget')) + ' (PDF)</button></div>' +
@@ -6439,24 +6545,44 @@ function renderBudget() {
     esc(T('name')) + '</th><th>' + esc(T('quantity')) + '</th><th>' + esc(T('rate')) + '</th><th>' +
     esc(T('unit')) + '</th><th>' + esc(T('amount')) + '</th><th></th><th></th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="9">' + emptyHTML('emptyBudget') + '</td></tr>') + '</tbody></table>';
+  wireFoldState($('#budget'));
+  const syncBudgetDraft = () => {
+    budgetDraft = { account: $('#bgAccount').value, category: $('#bgCategory').value,
+      name: $('#bgName').value, qty: $('#bgQty').value, rate: $('#bgRate').value,
+      unit: $('#bgUnit').value, notes: $('#bgNotes').value };
+  };
+  const syncBudgetSettingsDraft = () => {
+    budgetSettingsDraft = { currency: $('#bgCurrency').value,
+      EUR: $('#bgRateEUR').value, USD: $('#bgRateUSD').value };
+  };
+  $('#budgetForm').addEventListener('input', syncBudgetDraft);
+  $('#budgetForm').addEventListener('change', syncBudgetDraft);
+  $('#budgetSettings').addEventListener('input', syncBudgetSettingsDraft);
+  $('#budgetSettings').addEventListener('change', syncBudgetSettingsDraft);
   $('#budgetSettings').addEventListener('submit', e => { e.preventDefault();
+    pushUndo(true);
     b.currency = $('#bgCurrency').value;
     b.rates.EUR = parseFloat($('#bgRateEUR').value) || b.rates.EUR;
     b.rates.USD = parseFloat($('#bgRateUSD').value) || b.rates.USD;
+    budgetSettingsDraft = null;
     markDirty(); renderBudget(); });
   $('#budgetForm').addEventListener('submit', e => { e.preventDefault();
+    pushUndo(true);
     const cat = L.BUDGET_CATEGORIES.find(c => c.id === $('#bgCategory').value);
     b.items.push({ id: L.uid(), account: $('#bgAccount').value, category: $('#bgCategory').value,
       name: $('#bgName').value, qty: parseFloat($('#bgQty').value) || 0,
       rate: parseFloat($('#bgRate').value) || 0, unit: $('#bgUnit').value || 'flat',
       notes: $('#bgNotes').value, aboveLine: !!(cat && cat.aboveLine) });
+    budgetDraft = null; // submitted: do not resurrect the item as a draft
     markDirty(); renderBudget(); });
   document.querySelectorAll('[data-budget-del]').forEach(btn => btn.addEventListener('click', () => {
+    pushUndo(true);
     b.items = b.items.filter(x => x.id !== btn.dataset.budgetDel); markDirty(); renderBudget(); }));
   $('#bgSuggest').addEventListener('click', () => {
     const sug = L.budgetSuggestions(state);
     const existing = new Set(b.items.map(x => x.name.toLowerCase()));
     const fresh = sug.filter(x => !existing.has(x.name.toLowerCase()));
+    if (fresh.length) pushUndo(true);
     for (let off = 0; off < fresh.length; off += 8192)
       b.items.push(...fresh.slice(off, off + 8192));
     markDirty(); renderBudget();
@@ -6468,6 +6594,36 @@ function renderBudget() {
 
 /* ---- call sheets ---- */
 let callSheetDayId = null;
+/* Fold the typed call-sheet form (details, cast calls, crew rows) back
+   into state. Every rerender/export path must harvest first or the
+   typed values vanish: day switch, crew add/delete, PDF/print,
+   language switch, leaving the view. The form carries its day id so a
+   stale form from a previous project/day is never harvested. */
+function harvestCallSheetForm() {
+  const form = $('#csForm');
+  if (!form || !callSheetDayId || form.dataset.csDay !== callSheetDayId)
+    return false;
+  ensureP4(state);
+  const over = state.callSheets[callSheetDayId];
+  if (!over) return false;
+  const set = (key, id) => { const el = $('#' + id); if (el) over[key] = el.value; };
+  set('callTime', 'csCall'); set('location', 'csLocation');
+  set('weather', 'csWeather'); set('hospital', 'csHospital');
+  set('emergency', 'csEmergency'); set('notes', 'csNotes');
+  if (!over.castCalls) over.castCalls = {};
+  document.querySelectorAll('[data-cast-call]').forEach(inp => {
+    over.castCalls[inp.dataset.castCall] = inp.value;
+  });
+  if (Array.isArray(over.crew)) over.crew = over.crew.map((c, i) => {
+    const role = document.querySelector('[data-crew-role="' + i + '"]');
+    const name = document.querySelector('[data-crew-name="' + i + '"]');
+    const call = document.querySelector('[data-crew-call="' + i + '"]');
+    // Present-but-emptied fields stay empty (old `|| c.role` resurrected them).
+    return { role: role ? role.value : c.role,
+      name: name ? name.value : c.name, call: call ? call.value : c.call };
+  });
+  return true;
+}
 function renderCallSheets() {
   ensureP4(state);
   const days = (state.schedule && state.schedule.days) || [];
@@ -6491,14 +6647,14 @@ function renderCallSheets() {
     '</select></label><span>' + esc(T('totalPagesEighths')) + ': <b>' + esc(d.formatEighths) + '</b></span>' +
     '<button id="csPdf" class="primary">' + esc(T('printCallSheet')) + ' (PDF)</button>' +
     '<button id="csPrint" class="quiet">' + esc(T('print')) + '</button></div>' +
-    foldHTML(PT('foldCallDetails'), '<form id="csForm" class="p4Form">' +
+    foldHTML(PT('foldCallDetails'), '<form id="csForm" class="p4Form" data-cs-day="' + esc(callSheetDayId) + '">' +
     field('csCall', T('generalCall'), over.callTime, '07:00') +
     field('csLocation', T('location'), over.location || d.location) +
     field('csWeather', T('weather'), over.weather, 'Sunny, 24°C') +
     field('csHospital', T('hospital'), over.hospital, 'Name + address') +
     field('csEmergency', T('emergency'), over.emergency, '112 / production phone') +
     '<label for="csNotes">' + esc(T('notes')) + '<textarea id="csNotes">' + esc(over.notes || '') + '</textarea></label>' +
-    '<button class="primary">' + esc(T('save')) + '</button></form>') +
+    '<button class="primary">' + esc(T('save')) + '</button></form>', '', false, 'call-details') +
     '<h3>' + esc(T('scenesToday')) + '</h3><table><thead><tr><th>' + esc(T('scene')) + '</th><th></th><th>' +
     esc(T('pages')) + '</th><th>' + esc(T('cast')) + '</th></tr></thead><tbody>' +
     d.scenes.map(s => '<tr><td>' + esc(s.label) + '</td><td>' + esc(s.heading) + '</td><td>' +
@@ -6515,23 +6671,27 @@ function renderCallSheets() {
       '" placeholder="06:30" style="width:110px" aria-label="' + esc(T('callTime')) + '"><button data-crew-del="' + esc(i) + '" aria-label="' + esc(PT('deleteLabel')) + '">×</button></div>').join('') +
     '</div>' + (over.crew.length ? '' : emptyHTML('emptyCrew'))
     + '<button id="csCrewAdd" class="quiet">+ ' + esc(T('crew')) + '</button>';
-  $('#csDay').addEventListener('change', e => { callSheetDayId = e.target.value; renderCallSheets(); });
+  wireFoldState($('#callsheets'));
+  $('#csDay').addEventListener('change', e => {
+    if (harvestCallSheetForm()) markDirty(); // typed form of the old day
+    callSheetDayId = e.target.value; renderCallSheets(); });
   $('#csForm').addEventListener('submit', e => { e.preventDefault();
-    over.callTime = $('#csCall').value; over.location = $('#csLocation').value;
-    over.weather = $('#csWeather').value; over.hospital = $('#csHospital').value;
-    over.emergency = $('#csEmergency').value; over.notes = $('#csNotes').value;
-    document.querySelectorAll('[data-cast-call]').forEach(inp => { over.castCalls[inp.dataset.castCall] = inp.value; });
-    over.crew = over.crew.map((c, i) => ({ role: (document.querySelector('[data-crew-role="' + selAttr(i) + '"]') || {}).value || c.role,
-      name: (document.querySelector('[data-crew-name="' + selAttr(i) + '"]') || {}).value || c.name,
-      call: (document.querySelector('[data-crew-call="' + selAttr(i) + '"]') || {}).value || c.call }));
+    harvestCallSheetForm();
     markDirty(); renderCallSheets(); toast(T('saved')); });
-  $('#csCrewAdd').addEventListener('click', () => { over.crew.push({ role:'', name:'', call: over.callTime || '' });
+  $('#csCrewAdd').addEventListener('click', () => {
+    harvestCallSheetForm();
+    over.crew.push({ role:'', name:'', call: over.callTime || '' });
     markDirty(); renderCallSheets(); });
   document.querySelectorAll('[data-crew-del]').forEach(btn => btn.addEventListener('click', () => {
+    harvestCallSheetForm();
     over.crew.splice(+btn.dataset.crewDel, 1); markDirty(); renderCallSheets(); }));
-  $('#csPdf').addEventListener('click', () => exportHtmlPdf(L.callSheetHTML(state, callSheetDayId),
-    L.sanitizeFilename(state.title, 'screenplay') + '-callsheet.pdf'));
-  $('#csPrint').addEventListener('click', () => printHTMLDoc(L.callSheetHTML(state, callSheetDayId)));
+  $('#csPdf').addEventListener('click', () => {
+    if (harvestCallSheetForm()) markDirty(); // export what is typed, not last save
+    exportHtmlPdf(L.callSheetHTML(state, callSheetDayId),
+      L.sanitizeFilename(state.title, 'screenplay') + '-callsheet.pdf'); });
+  $('#csPrint').addEventListener('click', () => {
+    if (harvestCallSheetForm()) markDirty();
+    printHTMLDoc(L.callSheetHTML(state, callSheetDayId)); });
 }
 
 /* ---- sync folder ---- */
@@ -7120,7 +7280,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.8';
+const APP_VERSION = '2.4.9';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -9537,9 +9697,18 @@ async function openExampleProject() {
   toast(PT('exampleOpened'));
 }
 async function resetExampleProject() {
-  if (state.exampleProject && dirty && !confirm(PT('exampleResetConfirm'))) return;
+  if (!state.exampleProject) {
+    // A real project is open: Reset used to replace it with no prompt
+    // at all. Same protection as New/Open/Example: confirm unsaved
+    // work and preserve it to the library before replacing.
+    if (!(await confirmDiscard())) return;
+    if (typeof preserveCurrentToLibrary === 'function' &&
+        preserveCurrentToLibrary() === false) return; // library save failed
+    clearUndoHistory(); // no undo back into the replaced project
+  } else if (dirty && !confirm(PT('exampleResetConfirm'))) return;
+  try { if (tablePlayer.playing) stopTableRead(true); } catch (e) {}
   ensureWriter(state);
-  pushUndo(true);
+  if (state.exampleProject) pushUndo(true); // undo restores example edits
   const keepLang = lang(), keepWriter = state.writer;
   state = L.exampleProjectState({ language: keepLang, author: '',
     writer: keepWriter });
@@ -9548,6 +9717,7 @@ async function resetExampleProject() {
   currentPath = null;
   selSceneId = (scenes()[0] || {}).id || null;
   dirty = false;
+  setCurrentLibraryId(null); // never write the example over the preserved entry
   const ti = $('#titleInput'); if (ti) ti.value = state.title;
   closeStartScreen(false);
   switchView('editor'); renderEditor(state.blocks[0] && state.blocks[0].id, 0);
@@ -9723,6 +9893,15 @@ function shotRowHTML(sh, codes) {
     shotFieldInput(sh, 'setup', PT('shotSetupLabel')) +
     shotFieldInput(sh, 'estSetupMin', PT('shotEstSetupLabel'), 'number', ' min="0" max="1440"') +
     shotFieldInput(sh, 'estShootMin', PT('shotEstShootLabel'), 'number', ' min="0" max="1440"') +
+    '<label class="shotField"><span>' + esc(PT('sceneWord')) + '</span>' +
+    '<select data-shot-scene="' + esc(sh.id) + '" aria-label="' +
+    esc(PT('sceneWord')) + '">' +
+    (scenes().some(x => x.id === sh.sceneId) ? ''
+      : '<option value="" selected>—</option>') +
+    scenes().map(x => '<option value="' + esc(x.id) + '"' +
+      (x.id === sh.sceneId ? ' selected' : '') + '>' +
+      esc(sceneLabelOf(x.id)) + '. ' + esc(x.heading) + '</option>').join('') +
+    '</select></label>' +
     '<label class="shotField"><span>' + esc(PT('shotPrevLabel')) + '</span>' +
     '<select data-shot-field="prevShotId" data-shot-id="' + esc(sh.id) + '">' +
     shotLinkOptions(sh, 'prevShotId') + '</select></label>' +
@@ -9765,6 +9944,26 @@ function shotTableHTML() {
     esc(PT('shotTakesLabel')) + '</th><th></th></tr>' +
     visible.map(sh => shotRowHTML(sh, codes)).join('') + '</table>';
 }
+/* Rebuild the shot table without dropping keyboard focus: remember the
+   focused shot field (and caret), restore it on the rebuilt row. */
+function renderProductionPreservingFocus() {
+  const ae = document.activeElement;
+  const key = (ae && ae.dataset && (ae.dataset.shotId || ae.dataset.shotScene))
+    ? { id: ae.dataset.shotId || ae.dataset.shotScene,
+        field: ae.dataset.shotField || '', scene: !!ae.dataset.shotScene,
+        start: ae.selectionStart, end: ae.selectionEnd } : null;
+  renderProduction();
+  if (!key) return;
+  const el = document.querySelector(key.scene
+    ? '[data-shot-scene="' + selAttr(key.id) + '"]'
+    : '[data-shot-field="' + selAttr(key.field) + '"][data-shot-id="' +
+      selAttr(key.id) + '"]');
+  if (!el) return;
+  el.focus();
+  if (key.start != null && el.setSelectionRange) {
+    try { el.setSelectionRange(key.start, key.end); } catch (e) {}
+  }
+}
 function wireShotRows() {
   document.querySelectorAll('[data-shot-select]').forEach(cb =>
     cb.addEventListener('change', () => {
@@ -9783,8 +9982,25 @@ function wireShotRows() {
       pushUndo(true);
       L.updateShotField(sh, el.dataset.shotField, el.value);
       boardSyncLinked(); // board cards follow shot edits
-      markDirty(); renderProduction();
-      if (currentView === 'schedule') renderSchedule();
+      markDirty();
+      // change fires on blur: rebuilding synchronously destroys the
+      // element being clicked (eaten click) and the next focus target.
+      // Defer one tick so the click lands, then restore focus.
+      setTimeout(() => {
+        renderProductionPreservingFocus();
+        if (currentView === 'schedule') renderSchedule();
+      }, 0);
+    }));
+  document.querySelectorAll('[data-shot-scene]').forEach(sel =>
+    sel.addEventListener('change', () => {
+      const sh = state.shots.find(x => x.id === sel.dataset.shotScene);
+      if (!sh || !sel.value || sh.sceneId === sel.value) return;
+      pushUndo(true);
+      sh.sceneId = sel.value; // reassign (orphan shots included)
+      for (const bd of ensureBoards(state).boards)
+        for (const c of bd.cards) if (c.shotId === sh.id) c.sceneId = sel.value;
+      markDirty();
+      setTimeout(renderProductionPreservingFocus, 0);
     }));
   document.querySelectorAll('[data-strip-shot]').forEach(b =>
     b.addEventListener('click', () => switchView('storyboard')));
@@ -9792,8 +10008,17 @@ function wireShotRows() {
     b.addEventListener('click', () => sendShotToBoard(b.dataset.shotBoard)));
   document.querySelectorAll('[data-shot]').forEach(b => b.addEventListener('click', () => {
     pushUndo(true);
-    state.shots = state.shots.filter(x => x.id !== b.dataset.shot);
-    shotSelected.delete(b.dataset.shot);
+    const deadId = b.dataset.shot;
+    state.shots = state.shots.filter(x => x.id !== deadId);
+    shotSelected.delete(deadId); shotDetailsOpen.delete(deadId);
+    // No phantom links: board cards keep their frame but lose the
+    // deleted shot, and prev/next shot chains drop the reference.
+    for (const bd of ensureBoards(state).boards)
+      for (const c of bd.cards) if (c.shotId === deadId) c.shotId = '';
+    state.shots.forEach(x => {
+      if (x.prevShotId === deadId) x.prevShotId = '';
+      if (x.nextShotId === deadId) x.nextShotId = '';
+    });
     markDirty(); renderProduction(); }));
   document.querySelectorAll('[data-shot-img]').forEach(b =>
     b.addEventListener('click', () => attachShotImage(b.dataset.shotImg)));

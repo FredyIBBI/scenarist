@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.4.9
+
+- **Intensive bug-fix + QA pass (36 bugs found and fixed)**: Reset example
+  can no longer replace an unsaved project without asking; Script blocks
+  edits are undoable and mark the project dirty; Corkboard Alt+Down and
+  drop-after-last work; Call Sheets typed values survive crew add/delete,
+  day switch and PDF export; undo now covers budget/snapshot/bible/thread/
+  dictionary/arc/Bechdel/auto-tag/beat actions; Escape closes the board
+  menu; SmartType popup flips/clamps to the viewport; deleting a shot
+  clears its board link and orphan shots can be reassigned; Table Read
+  stops when you leave the view or switch projects.
+- **Export integrity**: private `[[notes]]` can no longer leak into
+  paginated print/PDF; Fountain mid-speech parentheticals and lyrics
+  round-trip; literal `asset:` dialogue no longer breaks `.scenarist`
+  bundles; section `##` markers, FDX empty blocks, title credit and
+  revision marks, block subtypes in collab/track-changes, template shot
+  ids, page/eighths counts (word-wrap + A4), reserved title-page keys,
+  snippet split tails and bundle CRC corruption all fixed.
+- **Installer/update hardening**: GUI upgrade waits for the running app
+  and verifies the payload before registering the new version; the
+  verified update installer is re-hashed immediately before launch;
+  uninstall/upgrade only remove files the installer owns and restore the
+  previous `.scenarist` association; silent `/D=` target wins over the
+  registry; exports no longer evict projects from Recent; sync-folder
+  switching revokes old approvals; parallel update downloads are refused;
+  second-instance relative paths resolve correctly; release packaging
+  derives the version from one source, refuses stale artifacts and
+  verifies the Electron download checksum.
+
 ## 2.4.8
 
 - **Auto-update rebuilt (still broken after 2.4.6)**: no hidden PowerShell

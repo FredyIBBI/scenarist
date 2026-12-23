@@ -1,19 +1,45 @@
 #!/usr/bin/env bash
-# Package Scenarist 2.4.8 for Windows, Linux and macOS (Electron 35.7.5, x64).
+# Package Scenarist for Windows, Linux and macOS (Electron 35.7.5, x64).
 # Usage: bash package-all.sh [win] [linux] [mac]   (no args = all three)
-# Output in ../dist/: Scenarist-Windows-x64.zip (+ Scenarist-Setup-x64.exe if
-# makensis is present), Scenarist-Linux-x64.tar.gz, Scenarist-macOS-x64.zip.
-# Electron downloads are cached in desktop/.cache/ (~100 MB per platform).
+# Output in ../dist/: Scenarist-Windows-x64.zip + Scenarist-Setup-x64.exe
+# (makensis required for win), Scenarist-Linux-x64.tar.gz,
+# Scenarist-macOS-x64.zip. Stale artifacts for requested platforms are
+# deleted up front so a failed build never leaves an old file looking
+# fresh, and the final list fails if an expected artifact is missing.
+# Electron downloads are cached in desktop/.cache/ (~100 MB per platform),
+# SHA-256-verified against pins from the official SHASUMS256.txt.
 # All builds are unsigned: SmartScreen (Windows) / Gatekeeper (macOS) will warn.
 set -euo pipefail
 ELECTRON_VERSION="35.7.5"
-APP_VERSION="2.4.8"
+ELECTRON_LINUX_SHA256="368d155a2189e1056d111d334b712779e77066fce1f5ab935b22c4ef544eaa29"
+ELECTRON_MAC_SHA256="48a426bb5df999dd46c0700261a1a7f572b17581c4c0d1c28afade5ae600cdc9"
 cd "$(dirname "$0")"
 DESKTOP="$(pwd)"
 ROOT="$(cd .. && pwd)"
 CACHE="$DESKTOP/.cache"
 DIST="$ROOT/dist"
 mkdir -p "$CACHE" "$DIST"
+# Single source of truth: app/package.json (sync desktop/package.json).
+APP_VERSION="$(python3 - <<'PYEOF'
+import json, re, sys
+app = json.load(open('app/package.json'))['version']
+assert re.fullmatch(r'\d+\.\d+\.\d+', app), f'bad app version: {app!r}'
+desk = json.load(open('package.json'))
+if desk.get('version') != app:
+    desk['version'] = app
+    with open('package.json', 'w') as f:
+        json.dump(desk, f, indent=2); f.write('\n')
+    print(f'synced desktop/package.json version -> {app}', file=sys.stderr)
+print(app)
+PYEOF
+)"
+verify_payload_version() { # $1 = resources/app/package.json
+  python3 - "$1" "$APP_VERSION" <<'PYEOF'
+import json, sys
+got = json.load(open(sys.argv[1]))['version']
+assert got == sys.argv[2], f'payload version {got} != APP_VERSION {sys.argv[2]}'
+PYEOF
+}
 
 want_win=0; want_linux=0; want_mac=0
 if [ "$#" -eq 0 ]; then
@@ -29,13 +55,29 @@ else
   done
 fi
 
-# download <platform-zip-name> -> echoes cached zip path
+# download <platform-zip-name> -> echoes cached zip path.
+# .part + SHA-256 + unzip -t + rename: an interrupted/corrupt download
+# is never mistaken for a complete cached zip.
 download() {
-  local name="$1" zip="$CACHE/$1"
+  local name="$1" zip="$CACHE/$1" sha=""
+  case "$name" in
+    *linux-x64.zip) sha="$ELECTRON_LINUX_SHA256" ;;
+    *darwin-x64.zip) sha="$ELECTRON_MAC_SHA256" ;;
+    *) echo "No pinned SHA-256 for $name; refusing." >&2; return 1 ;;
+  esac
+  if [ -s "$zip" ] && ! echo "$sha  $zip" | sha256sum -c - >/dev/null 2>&1; then
+    echo "Cached $name failed SHA-256 check; discarding." >&2; rm -f "$zip"
+  fi
   if [ ! -s "$zip" ]; then
     echo "Downloading $name ..." >&2
+    rm -f "$zip.part"
     curl -fL --retry 2 -o "$zip.part" \
       "https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/$name"
+    if ! echo "$sha  $zip.part" | sha256sum -c - >/dev/null 2>&1; then
+      echo "Downloaded $name SHA-256 mismatch; refusing it." >&2
+      rm -f "$zip.part"; return 1
+    fi
+    unzip -t -q "$zip.part" >/dev/null
     mv "$zip.part" "$zip"
   fi
   echo "$zip"
@@ -49,6 +91,7 @@ build_windows() {
 build_linux() {
   echo "=== Linux x64 ==="
   local zip out
+  rm -f "$DIST/Scenarist-Linux-x64.tar.gz"
   zip="$(download "electron-v${ELECTRON_VERSION}-linux-x64.zip")"
   out="$DIST/Scenarist-Linux-x64"
   rm -rf "$out"; mkdir -p "$out"
@@ -58,6 +101,7 @@ build_linux() {
   rm -f "$out/resources/default_app.asar"
   rm -rf "$out/resources/app"; mkdir -p "$out/resources/app"
   cp -r app/. "$out/resources/app/"
+  verify_payload_version "$out/resources/app/package.json"
   cp app/assets/icon-256.png "$out/scenarist.png"
   cat > "$out/README-LINUX.txt" <<EOF
 Scenarist $APP_VERSION - Linux x64 (portable folder, no installer)
@@ -83,6 +127,7 @@ EOF
 build_mac() {
   echo "=== macOS x64 ==="
   local zip out app
+  rm -f "$DIST/Scenarist-macOS-x64.zip"
   zip="$(download "electron-v${ELECTRON_VERSION}-darwin-x64.zip")"
   out="$DIST/Scenarist-macOS-x64"
   rm -rf "$out"; mkdir -p "$out"
@@ -94,6 +139,7 @@ build_mac() {
   rm -f "$app/Contents/Resources/default_app.asar"
   rm -rf "$app/Contents/Resources/app"; mkdir -p "$app/Contents/Resources/app"
   cp -r app/. "$app/Contents/Resources/app/"
+  verify_payload_version "$app/Contents/Resources/app/package.json"
   cp app/assets/icon.icns "$app/Contents/Resources/icon.icns"
   python3 - "$app/Contents/Info.plist" "$APP_VERSION" <<'PY'
 import plistlib, sys
@@ -136,13 +182,6 @@ EOF
   echo "macOS: $DIST/Scenarist-macOS-x64.zip"
 }
 
-build_mobile() {
-  echo "=== Mobile PWA ==="
-  rm -f
-  (cd "$DESKTOP" && zip -qr mobile)
-  echo "Mobile: $DIST/Scenarist-Mobile-PWA.zip"
-}
-
 [ "$want_win" -eq 1 ] && build_windows
 # PC only (Fredy): no mobile build
 [ "$want_linux" -eq 1 ] && build_linux
@@ -150,10 +189,16 @@ build_mobile() {
 
 echo
 echo "=== Artifacts (Scenarist $APP_VERSION) ==="
-for f in "$DIST/Scenarist-Windows-x64.zip" "$DIST/Scenarist-Setup-x64.exe" \
-         "$DIST/Scenarist-Linux-x64.tar.gz" "$DIST/Scenarist-macOS-x64.zip"; do
-  if [ -f "$f" ]; then
-    ls -lh "$f"
-    sha256sum "$f"
+# Only the requested platforms, and every one must exist: listing
+# whatever stale files happen to be in dist/ hid failed builds.
+expected=()
+[ "$want_win" -eq 1 ] && expected+=("$DIST/Scenarist-Windows-x64.zip" "$DIST/Scenarist-Setup-x64.exe")
+[ "$want_linux" -eq 1 ] && expected+=("$DIST/Scenarist-Linux-x64.tar.gz")
+[ "$want_mac" -eq 1 ] && expected+=("$DIST/Scenarist-macOS-x64.zip")
+for f in "${expected[@]}"; do
+  if [ ! -s "$f" ]; then
+    echo "ERROR: expected artifact missing: $f" >&2; exit 1
   fi
+  ls -lh "$f"
+  sha256sum "$f"
 done
