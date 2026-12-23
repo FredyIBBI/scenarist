@@ -21,8 +21,8 @@ function sampleState(title) {
 }
 
 test('v1.9: version + splash + launcher shell', () => {
-  assert.equal(pkg.version, '2.4.3');
-  assert.ok(indexHtml.includes('v2.4.3'));
+  assert.equal(pkg.version, '2.4.4');
+  assert.ok(indexHtml.includes('v2.4.4'));
   assert.ok(indexHtml.includes('id="splash"'));
   assert.ok(indexHtml.includes('id="startScreen"'));
   assert.ok(renderer.includes('openStartScreen();'));
@@ -173,7 +173,7 @@ test('launcher strings: EN+RO parity for new keys', () => {
 });
 
 test('installer: branded NSIS welcome/finish, icons, shortcuts, launch', () => {
-  assert.ok(installer.includes('!define VERSION \"2.4.3\"'), 'installer version dynamic 2.4.3');
+  assert.ok(installer.includes('!define VERSION \"2.4.4\"'), 'installer version dynamic 2.4.4');
   assert.ok(/MUI2|MUI_PAGE_WELCOME|Page custom/.test(installer),
     'welcome page present');
   assert.ok(/MUI_PAGE_FINISH|Launch Scenarist|Run.*Scenarist\.exe/.test(installer),

@@ -73,8 +73,8 @@ test('v2.0.1 dirty state clear vs autosave (EN+RO)', () => {
 });
 
 test('v2.0.1 version + hybrid direction untouched', () => {
-  assert.ok(read('app/package.json').includes('"version": "2.4.3"'));
-  assert.ok(read('app/index.html').includes('Scenarist v2.4.3'));
+  assert.ok(read('app/package.json').includes('"version": "2.4.4"'));
+  assert.ok(read('app/index.html').includes('Scenarist v2.4.4'));
   assert.ok(css.includes('v2.0.0 UI redesign: hybrid 2+4'),
     'hybrid 2+4 direction kept');
   assert.ok(read('app/index.html').includes('src="assets/logo.svg"'),

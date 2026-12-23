@@ -1325,5 +1325,5 @@ test('v1.3.2 DOM structure: decluttered chrome counts', () => {
   // status bar is after main (bottom), subnav hidden by default (Write home)
   assert.ok(html.indexOf('<footer id="statusbar">') > html.indexOf('</main>'));
   assert.ok(html.includes('<nav id="subnav" aria-label="Section" hidden>'));
-  assert.ok(html.includes('v2.4.3') && !html.includes('v1.3.3'));
+  assert.ok(html.includes('v2.4.4') && !html.includes('v1.3.3'));
 });

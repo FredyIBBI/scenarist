@@ -6773,12 +6773,17 @@
         arrows.push({ id: arrowAlloc.claim(a.id), from, to,
           label: txt(a.label).slice(0, 80),
           ...(a.auto ? { auto: true } : {}),
+          ...(txt(a.transitionId) ? { transitionId: txt(a.transitionId) } : {}),
           style: a.style === 'dashed' ? 'dashed' : 'solid',
           color: safeArrowColor(a.color) });
         if (arrows.length >= 5000) break;
       }
+      const dismissedTransitions = [...new Set(
+        (Array.isArray(b.dismissedTransitions) ? b.dismissedTransitions : [])
+          .map(v => txt(v)).filter(Boolean))].slice(0, 5000);
       boards.push({ id: boardId, name: txt(b.name, 'Storyboard') || 'Storyboard',
         cardSize: ['S','M','L'].includes(b.cardSize) ? b.cardSize : 'S',
+        ...(dismissedTransitions.length ? { dismissedTransitions } : {}),
         cards, arrows });
     }
     if (!boards.length)
@@ -6833,6 +6838,7 @@
         a.label === txt(p.label))) return null;
     const arrow = { id: uid(), from, to, label: txt(p.label).slice(0, 80),
       ...(p.auto ? { auto: true } : {}),
+      ...(txt(p.transitionId) ? { transitionId: txt(p.transitionId) } : {}),
       style: p.style === 'dashed' ? 'dashed' : 'solid',
       color: safeArrowColor(p.color) };
     board.arrows.push(arrow);
@@ -6911,9 +6917,11 @@
      arrows are never re-forced. Toggle: settings.autoSceneCards. */
   const AUTO_SCENE_CARD_MAX = 500;
   function syncSceneCards(state) {
-    const out = { added: 0, updated: 0, orphaned: 0, capped: 0, changed: false };
+    const out = { added: 0, updated: 0, orphaned: 0, capped: 0, changed: false,
+      transitionsAdded: 0, transitionsUpdated: 0 };
     if (!state || typeof state !== 'object') return out;
-    if (state.settings && state.settings.autoSceneCards === false) return out;
+    const autoCardsOff = !!(state.settings &&
+      state.settings.autoSceneCards === false);
     if (!state.boards || !Array.isArray(state.boards.boards) ||
         !state.boards.boards.length)
       state.boards = normalizeBoards(state.boards);
@@ -6979,7 +6987,7 @@
       const code = 'C' + nextCode; usedCodes.add(code); return code;
     };
     let prevAuto = null;
-    for (const scene of sceneList) {
+    for (const scene of autoCardsOff ? [] : sceneList) {
       const heading = txt(scene.heading).trim();
       let card = autoByScene.get(scene.id) || null;
       if (!card && !coveredScenes.has(scene.id)) {
@@ -7009,10 +7017,80 @@
         prevAuto = card;
       } else prevAuto = null;
     }
-    for (const c of board.cards) {
+    for (const c of autoCardsOff ? [] : board.cards) {
       if (!c.autoScene || !c.sceneId) continue;
       if (!sceneIds.has(c.sceneId) && !c.orphan) {
         c.orphan = true; out.orphaned++; out.changed = true;
+      }
+    }
+    /* Script transitions on the board (Fredy): CUT TO: / SMASH CUT TO: /
+       DISSOLVE TO: etc. between scenes become a labelled accent arrow
+       between the scenes' representative cards, synced from the script
+       block (transitionId). Editing the arrow label writes back to the
+       block (renderer); deleting the arrow records it in
+       board.dismissedTransitions so sync never re-forces it; deleting
+       the transition from the script removes the arrow. An existing
+       unlabelled auto-chain arrow between the same cards is adopted
+       instead of drawing a parallel duplicate. */
+    {
+      const blocks = Array.isArray(state.blocks) ? state.blocks : [];
+      const repByScene = new Map();
+      for (const c of board.cards) {
+        if (!c.sceneId) continue;
+        const cur = repByScene.get(c.sceneId);
+        if (!cur || (c.autoScene && !cur.autoScene))
+          repByScene.set(c.sceneId, c);
+      }
+      const dismissed = new Set(board.dismissedTransitions || []);
+      const wanted = new Map();
+      let curScene = '';
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (!b || typeof b !== 'object') continue;
+        if (b.kind === 'sceneHeading') { curScene = txt(b.id); continue; }
+        if (b.kind !== 'transition') continue;
+        let nextScene = '';
+        for (let j = i + 1; j < blocks.length; j++) {
+          if (blocks[j] && blocks[j].kind === 'sceneHeading') {
+            nextScene = txt(blocks[j].id); break;
+          }
+        }
+        let label = txt(b.text).replace(/\s+/g, ' ').trim().toUpperCase();
+        if (!label) continue;
+        if (!/[:.]$/.test(label)) label += ':';
+        const fromCard = repByScene.get(curScene);
+        const toCard = repByScene.get(nextScene);
+        if (!fromCard || !toCard || fromCard.id === toCard.id) continue;
+        if (dismissed.has(txt(b.id))) continue;
+        wanted.set(txt(b.id), { from: fromCard.id, to: toCard.id, label });
+      }
+      const beforeArrows = board.arrows.length;
+      board.arrows = board.arrows.filter(a =>
+        !a.transitionId || wanted.has(a.transitionId));
+      if (board.arrows.length !== beforeArrows) out.changed = true;
+      for (const [tid, w] of wanted) {
+        const style = /DISSOLVE|FADE|IRIS|WIPE/.test(w.label)
+          ? 'dashed' : 'solid';
+        let arrow = board.arrows.find(a => a.transitionId === tid);
+        if (!arrow) {
+          arrow = board.arrows.find(a => !a.transitionId &&
+            a.from === w.from && a.to === w.to &&
+            (a.auto || a.label === w.label));
+          if (arrow) arrow.transitionId = tid;
+        }
+        if (!arrow) {
+          arrow = { id: uid(), from: w.from, to: w.to, label: w.label,
+            auto: true, transitionId: tid, style, color: ARROW_COLORS[1] };
+          board.arrows.push(arrow);
+          out.transitionsAdded++; out.changed = true;
+        } else if (arrow.from !== w.from || arrow.to !== w.to ||
+            arrow.label !== w.label || arrow.style !== style) {
+          arrow.from = w.from; arrow.to = w.to;
+          arrow.label = w.label; arrow.style = style;
+          if (!arrow.color || arrow.color === ARROW_COLORS[0])
+            arrow.color = ARROW_COLORS[1];
+          out.transitionsUpdated++; out.changed = true;
+        }
       }
     }
     return out;
@@ -7308,7 +7386,8 @@
         const sceneLabel = scene
           ? (txt(o.sceneLabels[scene.id]) || String(scene.index)) : '';
         const outs = (arrowsFrom.get(card.id) || []).map(a => ({
-          toCode: txt(byId.get(a.to).code), label: txt(a.label) }));
+          toCode: txt(byId.get(a.to).code), label: txt(a.label),
+          ...(a.transitionId ? { transitionId: txt(a.transitionId) } : {}) }));
         const image = isBoardImage(card.image) ? card.image
           : (shot && isBoardImage(shot.image) ? shot.image
             : (shot && safeShotImage(shot.image) ? shot.image : ''));
@@ -7324,6 +7403,8 @@
           shotId: txt(card.shotId),
           arrowTo: outs.map(x => x.toCode).join(', '),
           arrowLabel: outs.map(x => x.label).filter(Boolean).join(', '),
+          transition: outs.filter(x => x.transitionId)
+            .map(x => x.label).filter(Boolean).join(', '),
           arrows: outs, image,
           x: clampNum(card.x, -1e6, 1e6, 0),
           y: clampNum(card.y, -1e6, 1e6, 0),
@@ -7405,6 +7486,8 @@
       (head ? '<figcaption class="sbCode">' + esc(head) + '</figcaption>' : '') +
       (o.includeDescription && f.description
         ? '<div class="sbDesc">' + esc(f.description) + '</div>' : '') +
+      (f.transition ? '<div class="sbTrans">' + esc(f.transition) +
+        '</div>' : '') +
       (sbMeta(f, o) ? '<div class="sbMeta">' + esc(sbMeta(f, o)) + '</div>' : '') +
       (o.includeScene && f.scene
         ? '<div class="sbScene">' + esc(L.scene + ' ' + f.scene) + '</div>' : '') +
@@ -7424,6 +7507,7 @@
     '.sbNoImg{color:#9c9ca6;font-size:11px;letter-spacing:.06em;text-transform:uppercase}',
     '.sbCode{font-weight:800;color:#c85a08;font-size:12px;line-height:1.2;margin-top:5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.sbDesc{font-size:11px;line-height:1.3;margin-top:2pt;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
+    '.sbTrans{font-size:11px;font-weight:800;letter-spacing:.06em;color:#c85a08;margin-top:2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.sbMeta{font-size:10.5px;color:#3d3d44;margin-top:2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.sbScene{font-size:10px;color:#5f5f59;margin-top:1pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.sbFoot{display:flex;justify-content:space-between;font-size:10px;color:#5f5f59;margin-top:12px}',
@@ -7483,10 +7567,11 @@
      exports); csv() neutralises formula injection. */
   function storyboardExportCSV(data) {
     return csv([['Order', 'Board', 'Code', 'Description', 'Size',
-      'Movement', 'Lens', 'Scene', 'Scene heading', 'Arrow to',
-      'Arrow label', 'Has image', 'Image'],
+      'Movement', 'Lens', 'Scene', 'Scene heading', 'Transition',
+      'Arrow to', 'Arrow label', 'Has image', 'Image'],
       ...data.frames.map(f => [f.order, f.board, f.code, f.description,
-        f.size, f.movement, f.lens, f.scene, f.sceneHeading, f.arrowTo,
+        f.size, f.movement, f.lens, f.scene, f.sceneHeading,
+        f.transition || '', f.arrowTo,
         f.arrowLabel, f.image ? 'yes' : 'no', f.image])]);
   }
   function storyboardExportJSON(data, meta) {
@@ -7506,6 +7591,7 @@
           description: f.description, size: f.size, movement: f.movement,
           lens: f.lens, sceneId: f.sceneId, scene: f.scene,
           sceneHeading: f.sceneHeading, shotId: f.shotId,
+          transition: f.transition || '',
           arrowTo: f.arrowTo, arrowLabel: f.arrowLabel,
           arrows: f.arrows, image: f.image || null,
           x: f.x, y: f.y, autoScene: f.autoScene, orphan: f.orphan })) })),
@@ -7632,6 +7718,12 @@
           'font-size="' + fs(20) + '" font-weight="800" font-family="' +
           font + '">' + esc(trunc(head, 44)) + '</text>';
         ty += fs(26);
+      }
+      if (f.transition) {
+        body += '<text x="' + imgX + '" y="' + ty + '" fill="#c85a08" ' +
+          'font-size="' + fs(16) + '" font-weight="800" font-family="' +
+          font + '">' + esc(trunc(f.transition, 44)) + '</text>';
+        ty += fs(22);
       }
       if (o.includeDescription && f.description) {
         const descLines = sbWrap(f.description, 46, 3);

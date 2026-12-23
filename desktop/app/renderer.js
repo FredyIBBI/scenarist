@@ -749,7 +749,7 @@ writeStripScene:'Scene',writeStripAll:'All frames',writeStripFrames:'{count} fra
 writeStripAdd:'Add frame',writeStripEmpty:'No frames yet for this scene.',
 writeStripEmptyAll:'No storyboard frames yet.',
 writeStripCollapse:'Collapse storyboard strip',writeStripExpand:'Expand storyboard strip',
-writeStripOpenBoard:'Open in storyboard (double-click)',
+writeStripOpenBoard:'Open in storyboard (double-click)',writeStripOpenShort:'Storyboard ↗',boardTransitionHint:'Synced from the script transition — editing writes back.',
 writeStripMin:'{minutes} min',helpWriteStrip:'Storyboard frame strip at the bottom of Write',
 autoSceneCards:'Auto-add scenes to board',boardOrphan:'Scene deleted — frame kept',
 noFrameYet:'No frame yet',replaceImage:'Replace image',removeWordBtn:'Remove',
@@ -1163,7 +1163,7 @@ writeStripScene:'Scena',writeStripAll:'Toate cadrele',writeStripFrames:'{count} 
 writeStripAdd:'Adaugă cadru',writeStripEmpty:'Niciun cadru încă pentru scena aceasta.',
 writeStripEmptyAll:'Niciun cadru de storyboard încă.',
 writeStripCollapse:'Restrânge banda de cadre',writeStripExpand:'Extinde banda de cadre',
-writeStripOpenBoard:'Deschide în storyboard (dublu clic)',
+writeStripOpenBoard:'Deschide în storyboard (dublu clic)',writeStripOpenShort:'Storyboard ↗',boardTransitionHint:'Sincronizat din tranziția scenariului — editarea scrie înapoi.',
 writeStripMin:'{minutes} min',helpWriteStrip:'Banda de cadre storyboard jos în Scrie',
 autoSceneCards:'Adaugă automat scenele pe board',boardOrphan:'Scenă ștearsă — cadru păstrat',
 noFrameYet:'Niciun cadru încă',replaceImage:'Înlocuiește imaginea',removeWordBtn:'Șterge',
@@ -4230,6 +4230,7 @@ function writeStripAddFrame() {
 function writeStripOpenBoard(frame) {
   if (!frame) return;
   if (!frame.cardId && frame.shotId) { sendShotToBoard(frame.shotId); return; }
+  if (!frame.cardId) return;
   boardSel = new Set([frame.cardId]); boardSelArrow = null;
   switchView('storyboard');
   requestAnimationFrame(() => {
@@ -4239,8 +4240,13 @@ function writeStripOpenBoard(frame) {
     boardPan.x = r.width / 2 - (card.x + d.w / 2) * boardZoom;
     boardPan.y = r.height / 2 - (card.y + d.h / 2) * boardZoom;
     applyBoardTransform();
+    const el = document.querySelector('[data-board-card="' +
+      selAttr(frame.cardId) + '"]');
+    if (el) { el.classList.add('flash'); el.focus({ preventScroll: true });
+      setTimeout(() => el.classList.remove('flash'), 1400); }
   });
 }
+let wsLastClick = { id: '', at: 0 };
 function syncSceneCardsNow() {
   const r = L.syncSceneCards(state);
   if (r.changed) persist();
@@ -4308,6 +4314,8 @@ function renderWriteStrip(force) {
                 + '" alt="" draggable="false">'
               : '<span class="wsGen" aria-hidden="true"><span>' + esc(f.code)
                 + '</span><b>' + esc(f.size || 'CU') + '</b></span>')
+            + '<span class="wsOpen" aria-hidden="true">' +
+              esc(PT('writeStripOpenShort')) + '</span>'
             + '<span class="wsMeta"><b>' + esc(f.code) + '</b><small>'
             + esc(meta) + '</small></span>'
             + '<small class="wsDesc">' + esc(f.description) + '</small></button>';
@@ -4343,16 +4351,33 @@ function wireWriteStrip(frames) {
     const frame = frames.find(f => f.id === btn.dataset.wsFrame);
     if (!frame) return;
     btn.addEventListener('click', () => {
+      /* Reliable double-click: the old handler re-rendered the strip
+         and focused the editor on first click, replacing this button
+         so the browser dblclick often never fired. Detect the second
+         click ourselves; single click only selects in place. */
+      const now = Date.now();
+      if (wsLastClick.id === frame.id && now - wsLastClick.at < 500) {
+        wsLastClick = { id: '', at: 0 };
+        writeStripOpenBoard(frame); return;
+      }
+      wsLastClick = { id: frame.id, at: now };
       writeStripSelected = frame.id;
       if (frame.cardId) { boardSel = new Set([frame.cardId]); boardSelArrow = null; }
-      renderWriteStrip(true);
-      if (frame.sceneId && scenes().some(s => s.id === frame.sceneId)) {
+      document.querySelectorAll('[data-ws-frame]').forEach(b => {
+        const on = b.dataset.wsFrame === frame.id;
+        b.classList.toggle('sel', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      if (frame.sceneId && scenes().some(s2 => s2.id === frame.sceneId)) {
         selSceneId = frame.sceneId;
-        renderNavigator(); renderInspector(); renderWriteStrip(true);
-        const ta = document.querySelector('textarea.blk[data-id="'
-          + selAttr(frame.sceneId) + '"]');
-        if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); }
+        renderNavigator(); renderInspector();
+        const ta = document.querySelector('textarea.blk[data-id="' +
+          selAttr(frame.sceneId) + '"]');
+        if (ta) ta.scrollIntoView({ block: 'center' });
       }
+    });
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); writeStripOpenBoard(frame); }
     });
     btn.addEventListener('dblclick', () => writeStripOpenBoard(frame));
   });
@@ -4805,9 +4830,13 @@ function boardInspectorHTML() {
       + '<input id="boardArrowLabel" value="' + esc(a.label) + '" placeholder="' +
         esc(PT('boardArrowLabelPlaceholder')) + '" aria-label="' +
         esc(PT('boardArrowLabel')) + '" list="boardArrowPresets">'
-      + '<datalist id="boardArrowPresets"><option value="Cut"></option>' +
-        '<option value="Match cut"></option><option value="Camera move"></option>' +
-        '<option value="Dissolve"></option><option value="Smash cut"></option></datalist>'
+      + (a.transitionId ? '<span class="boardHint">' +
+          esc(PT('boardTransitionHint')) + '</span>' : '')
+      + '<datalist id="boardArrowPresets"><option value="CUT TO:"></option>' +
+        '<option value="SMASH CUT TO:"></option><option value="MATCH CUT TO:"></option>' +
+        '<option value="DISSOLVE TO:"></option><option value="FADE OUT."></option>' +
+        '<option value="Cut"></option><option value="Match cut"></option>' +
+        '<option value="Camera move"></option></datalist>'
       + '<select id="boardArrowStyle" aria-label="' + esc(PT('boardArrowStyle')) + '">'
       + '<option value="solid"' + (a.style === 'solid' ? ' selected' : '') + '>' +
         esc(PT('boardSolid')) + '</option>'
@@ -4942,7 +4971,12 @@ function wireBoardInspector(board) {
   // inspector: arrow
   on('#boardArrowLabel', 'change', e => {
     const a = board.arrows.find(x => x.id === boardSelArrow); if (!a) return;
-    pushUndo(true); a.label = e.target.value.slice(0, 80); boardCommit();
+    pushUndo(true); a.label = e.target.value.slice(0, 80);
+    if (a.transitionId) {
+      const blk = state.blocks.find(b => b.id === a.transitionId);
+      if (blk && blk.kind === 'transition') blk.text = a.label;
+    }
+    boardCommit();
   });
   on('#boardArrowStyle', 'change', e => {
     const a = board.arrows.find(x => x.id === boardSelArrow); if (!a) return;
@@ -4955,6 +4989,10 @@ function wireBoardInspector(board) {
     }));
   on('#boardArrowDel', 'click', () => {
     pushUndo(true);
+    const gone = board.arrows.find(a => a.id === boardSelArrow);
+    if (gone && gone.transitionId)
+      board.dismissedTransitions = [...new Set(
+        [...(board.dismissedTransitions || []), gone.transitionId])];
     board.arrows = board.arrows.filter(a => a.id !== boardSelArrow);
     boardSelArrow = null; boardCommit();
   });
@@ -5057,7 +5095,12 @@ function wireBoard() {
   });
   on('#boardClearArrows', 'click', () => {
     if (!board.arrows.length) return;
-    pushUndo(true); board.arrows = []; boardSelArrow = null; boardCommit();
+    pushUndo(true);
+    board.dismissedTransitions = [...new Set(
+      [...(board.dismissedTransitions || []),
+       ...board.arrows.filter(a => a.transitionId)
+         .map(a => a.transitionId)])];
+    board.arrows = []; boardSelArrow = null; boardCommit();
   });
   on('#boardSnap', 'change', e => {
     boardSnap = e.target.checked;
@@ -6801,7 +6844,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.3';
+const APP_VERSION = '2.4.4';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file

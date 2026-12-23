@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.4
+- **Double-click a reference frame in the Write strip** now reliably opens the Storyboard focused on that card (flash highlight, centered). The old first-click handler re-rendered the strip and focused the editor, so the browser double-click often never fired; second click is now detected directly, with a hover "Storyboard ↗" affordance and Enter-key support.
+- **Script transitions on the storyboard**: CUT TO: / SMASH CUT TO: / DISSOLVE TO: (etc.) between scenes appear as labelled arrows between the scene cards, synced from the script. Editing the arrow label writes back to the transition block; deleting the arrow is remembered (never re-forced); deleting the transition removes the arrow. Storyboard export (PDF/HTML/PNG/CSV/JSON) includes the transition.
+
 ## 2.4.3
 - **`.scenarist` project file**: share the whole project 1:1 in one file — script, storyboard boards + reference images, shot list, breakdown, schedule, budget, bible, comments, snapshots, settings. Export from the Export dialog (Scenarist project), open via double-click (Windows file association), drag-and-drop, or launcher Import; Ctrl+S saves back into the bundle. Zip-based with manifest + schema version, deduplicated image assets, corrupt/hostile bundle guards (path traversal, duplicates, zip-bomb caps, future-version message). EN/RO.
 
