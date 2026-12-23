@@ -318,6 +318,8 @@ and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 [GNU General Public License v3.0](LICENSE) · Copyright © 2026 Fredy
 
+**Code signing policy:** see [CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md) · [Privacy policy](PRIVACY.md)
+
 ---
 
 <div align="center">

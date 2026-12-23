@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration: NSIS installer.
+     Paste into SignPath dashboard > Project > Artifact Configurations
+     (slug: windows-installer). Product name/version metadata is enforced
+     in the dashboard via file metadata restrictions:
+     ProductName = Scenarist, ProductVersion = release version. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Scenarist-Setup-x64.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

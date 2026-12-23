@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration: portable build.
+     Paste into SignPath dashboard > Project > Artifact Configurations
+     (slug: windows-portable). Only Scenarist.exe (our build) is signed;
+     upstream Electron/Chromium DLLs stay unsigned inside the package,
+     as allowed by SignPath Foundation terms. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Scenarist-Windows-x64/Scenarist.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

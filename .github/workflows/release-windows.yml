@@ -1,0 +1,93 @@
+# Build Scenarist for Windows from source in CI (verifiable build for
+# SignPath Foundation) and, once approved, submit the installer and
+# portable exe for signing. Signing steps stay disabled until the
+# repository variable SIGNPATH_ENABLED is set to "true" and the
+# SIGNPATH_API_TOKEN secret exists.
+name: Release Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+
+      - name: Build portable + installer from source
+        shell: bash
+        run: |
+          export PATH="/c/Program Files (x86)/NSIS:$PATH"
+          bash desktop/package-windows.sh
+
+      - name: Set product metadata on Scenarist.exe
+        shell: pwsh
+        run: |
+          $version = (Get-Content desktop/app/package.json | ConvertFrom-Json).version
+          npm install --no-save rcedit
+          npx rcedit "dist/Scenarist-Windows-x64/Scenarist.exe" `
+            --set-version-string ProductName "Scenarist" `
+            --set-version-string FileDescription "Scenarist — screenwriting and pre-production" `
+            --set-version-string CompanyName "FredyIBBI" `
+            --set-file-version "$version.0" `
+            --set-product-version "$version.0" `
+            --set-icon desktop/scenarist.ico
+          Compress-Archive -Force -Path dist/Scenarist-Windows-x64 `
+            -DestinationPath dist/Scenarist-Windows-x64.zip
+
+      - name: Upload unsigned installer
+        id: upload-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenarist-installer-unsigned
+          path: dist/Scenarist-Setup-x64.exe
+
+      - name: Upload unsigned portable
+        id: upload-portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenarist-portable-unsigned
+          path: dist/Scenarist-Windows-x64.zip
+
+      # --- SignPath signing (enabled after Foundation approval) ---
+      - name: Sign installer with SignPath
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: scenarist
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-installer
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed
+
+      - name: Sign portable with SignPath
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: scenarist
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: windows-portable
+          github-artifact-id: ${{ steps.upload-portable.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed
+
+      - name: Upload signed artifacts
+        if: vars.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scenarist-windows-signed
+          path: dist/signed
