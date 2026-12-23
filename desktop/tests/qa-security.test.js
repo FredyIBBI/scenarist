@@ -60,7 +60,7 @@ test('IPC inventory: preload channels == main channels, all sender-checked', () 
   const mainChannels = [...main.matchAll(/ipcMain\.(?:handle|on)\('([^']+)'/g)].map(x => x[1]);
   const preloadChannels = [...preload.matchAll(/ipcRenderer\.(?:invoke|send)\('([^']+)'/g)].map(x => x[1]);
   assert.deepEqual([...new Set(preloadChannels)].sort(), [...new Set(mainChannels)].sort());
-  assert.equal(mainChannels.length, 28, 'channel count changed — update the audit table');
+  assert.equal(mainChannels.length, 29, 'channel count changed — update the audit table');
   // each handler segment (up to the next ipcMain registration) asserts sender
   const starts = [...main.matchAll(/ipcMain\.(?:handle|on)\('([^']+)'/g)];
   starts.forEach((hit, i) => {

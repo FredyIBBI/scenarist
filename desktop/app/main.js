@@ -893,45 +893,82 @@ ipcMain.handle('update:cancel', async (e) => { assertSender(e);
   return { ok: true };
 });
 
-/* Silent in-app update (Fredy: NO installer wizard again). The app
-   cannot overwrite its own running files, so a detached helper waits
-   for this process to exit, runs the verified installer with /S
-   (NSIS silent: no pages), then relaunches the installed exe.
-   Renderer saves state (persistNow) before calling this. */
+/* Silent in-app update v2.4.8 (Fredy: STILL broken after v2.4.6).
+   Root causes of the old design: (1) a hidden PowerShell helper spawned
+   by an unsigned app is exactly what Windows ASR/antivirus blocks, and
+   stdio:'ignore' meant its failure was invisible; (2) it relaunched
+   process.execPath — if Fredy ran the portable exe, the installer
+   updated %LOCALAPPDATA%\Programs\Scenarist and the helper restarted
+   the OLD portable copy, prompting again (the loop); (3) update.log
+   was only written after the installer ran, so a blocked helper left
+   no diagnostics at all.
+   New design: NO PowerShell, NO helper script. We spawn the verified
+   NSIS installer directly with /S and an explicit /D=<target dir>
+   (the folder of the running exe when it is an installed copy, else
+   the standard per-user install dir), then quit. The installer itself
+   (.onInit, silent only) waits for Scenarist.exe to exit, installs,
+   logs every step to %APPDATA%\Scenarist\update.log and relaunches
+   $INSTDIR\Scenarist.exe — always the NEW binary. Preflight is logged
+   synchronously here before spawning; a spawn failure does NOT quit
+   the app and returns the log path so the dialog can show it and
+   offer the visible wizard instead. Never loops. */
+function updateLogPath() { return path.join(app.getPath('userData'), 'update.log'); }
+function appendUpdateLog(line) {
+  try { fs.mkdirSync(app.getPath('userData'), { recursive: true });
+    fs.appendFileSync(updateLogPath(),
+      new Date().toISOString() + ' ' + line + '\n'); } catch { /* best effort */ }
+}
+ipcMain.handle('update:diagnostics', async (e) => { assertSender(e);
+  let tail = '';
+  try { const raw = fs.readFileSync(updateLogPath(), 'utf8');
+    tail = raw.slice(-4000); } catch { /* no log yet */ }
+  return { logPath: updateLogPath(), tail, exe: process.execPath,
+    version: app.getVersion(), platform: process.platform };
+});
 ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
   if (!lastDownloadedUpdate || p !== lastDownloadedUpdate)
-    return { error: 'not-verified' };
+    return { error: 'not-verified', logPath: updateLogPath() };
   if (process.platform !== 'win32') {
     const err = await shell.openPath(lastDownloadedUpdate);
-    return err ? { error: err } : { ok: true, silent: false };
+    return err ? { error: err, logPath: updateLogPath() }
+               : { ok: true, silent: false, logPath: updateLogPath() };
   }
-  const exe = process.execPath;
-  /* Robust helper (Fredy loop bug: app closed, nothing installed,
-     prompt again): wait for THIS pid to exit (files unlocked), run
-     installer /S and WAIT for it, log everything, relaunch; on
-     installer failure open the wizard visibly instead of looping. */
-  const logPath = path.join(app.getPath('userData'), 'update.log');
-  const ps = [
-    "$ErrorActionPreference='Continue'",
-    "try { Wait-Process -Id " + process.pid + " -Timeout 30 } catch {}",
-    "Start-Sleep -Milliseconds 800",
-    "$p = Start-Process -FilePath '" + lastDownloadedUpdate.replace(/'/g, "''") +
-      "' -ArgumentList '/S' -Wait -PassThru",
-    "Add-Content -Path '" + logPath.replace(/'/g, "''") +
-      "' -Value ((Get-Date -Format o) + ' installer exit ' + $p.ExitCode)",
-    "if ($p.ExitCode -ne 0) { Start-Process -FilePath '" +
-      lastDownloadedUpdate.replace(/'/g, "''") + "' }",
-    "else { Start-Process -FilePath '" + exe.replace(/'/g, "''") + "' }"
-  ].join('; ');
+  const exeDir = path.dirname(process.execPath);
+  const installedHere = fs.existsSync(path.join(exeDir, 'Uninstall.exe'));
+  const targetDir = installedHere ? exeDir
+    : path.join(process.env.LOCALAPPDATA || exeDir, 'Programs', 'Scenarist');
+  appendUpdateLog('preflight version=' + app.getVersion() +
+    ' exe=' + process.execPath + ' installer=' + lastDownloadedUpdate +
+    ' targetDir=' + targetDir + ' installedHere=' + installedHere);
+  let child;
   try {
-    const child = spawn('powershell.exe',
-      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', ps],
-      { detached: true, stdio: 'ignore', windowsHide: true });
-    child.unref();
-  } catch (err) { return { error: String((err && err.message) || err) }; }
+    /* /D must be the LAST argument and unquoted even with spaces
+       (NSIS rule), hence windowsVerbatimArguments. */
+    child = spawn(lastDownloadedUpdate, ['/S', '/D=' + targetDir],
+      { detached: true, stdio: 'ignore', windowsHide: true,
+        windowsVerbatimArguments: true });
+  } catch (err) {
+    appendUpdateLog('spawn failed: ' + String((err && err.message) || err));
+    return { error: 'spawn-failed: ' + String((err && err.message) || err),
+      logPath: updateLogPath(), installer: lastDownloadedUpdate };
+  }
+  const spawnError = await new Promise(resolve => {
+    let done = false;
+    child.once('error', err => { if (!done) { done = true; resolve(err); } });
+    child.once('spawn', () => { if (!done) { done = true; resolve(null); } });
+    setTimeout(() => { if (!done) { done = true; resolve(null); } }, 1500);
+  });
+  if (spawnError) {
+    appendUpdateLog('spawn error: ' + String(spawnError.message || spawnError));
+    return { error: 'spawn-failed: ' + String(spawnError.message || spawnError),
+      logPath: updateLogPath(), installer: lastDownloadedUpdate };
+  }
+  appendUpdateLog('installer spawned pid=' + child.pid + ', quitting app');
+  child.unref();
   allowClose = true;
-  setTimeout(() => app.quit(), 400);
-  return { ok: true, silent: true };
+  setTimeout(() => app.quit(), 300);
+  return { ok: true, silent: true, logPath: updateLogPath(),
+    targetDir, installer: lastDownloadedUpdate };
 });
 
 // ---- P4: LAN collaboration (RFC 6455 server, no deps) ----------------------

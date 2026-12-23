@@ -300,7 +300,7 @@ test('UI wiring: views, stages, commands, icons, overflow, thresholds, pdf bundl
   assert.ok(renderer.includes('window.api.renderPdf'), 'zip bundles real PDF');
   assert.ok(renderer.includes('L.zipStore(entries)'), 'zip bundle');
   assert.ok(styles.includes('.dirFinding') && styles.includes('.cueRow.playing'));
-  assert.ok(indexHtml.includes('v2.4.7'), 'shell version');
+  assert.ok(indexHtml.includes('v2.4.8'), 'shell version');
   // XSS: director renderers escape user text
   for (const needle of ['esc(g.message)', 'esc(f.evidence)', 'esc(f.title)',
       'esc(cue.kind === ', 'esc(w.message)', 'esc(item.detail)', 'esc(t.subject)'])

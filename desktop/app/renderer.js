@@ -7120,7 +7120,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.7';
+const APP_VERSION = '2.4.8';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -7163,8 +7163,16 @@ async function checkForUpdates(manual) {
       let dismissed = null;
       try { dismissed = JSON.parse(
         localStorage.getItem('scenarist-update-dismissed') || 'null'); } catch (e) {}
-      const quiet = !manual && dismissed && dismissed.version === res.latest &&
-        Date.now() - (dismissed.at || 0) < 24 * 3600 * 1000;
+      let attempted = null;
+      try { attempted = JSON.parse(
+        localStorage.getItem('scenarist-update-attempted') || 'null'); } catch (e) {}
+      const quiet = !manual && ((dismissed && dismissed.version === res.latest &&
+        Date.now() - (dismissed.at || 0) < 24 * 3600 * 1000) ||
+        // Never loop: a silent attempt for this version that did not
+        // take stays quiet on automatic checks for 7 days; manual
+        // check still shows diagnostics + wizard/manual options.
+        (attempted && attempted.version === res.latest &&
+        Date.now() - (attempted.at || 0) < 7 * 24 * 3600 * 1000));
       // Defer while tutorial or another dialog is open; focus/periodic
       // re-check will surface it after.
       const tut = document.querySelector('#tutorial');
@@ -7207,6 +7215,7 @@ function openUpdateModal(res) {
     '" placeholder="https://example.com/scenarist-update.json">' +
     '<label><input type="checkbox" id="updOnStart"' + (appCheckUpdatesOnStart() ? ' checked' : '') + '> ' +
     esc(T('checkOnStart')) + '</label>' +
+    '<div id="updDiag" style="color:var(--muted);font-size:12px;white-space:pre-wrap;word-break:break-all"></div>' +
     '<div id="updProgress" hidden><p id="updPhase" style="color:var(--muted)"></p>' +
     '<div style="height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden">' +
     '<div id="updBar" style="height:100%;width:0%;background:var(--accent);transition:width .15s"></div></div>' +
@@ -7215,6 +7224,7 @@ function openUpdateModal(res) {
     (res && res.url && /^[0-9a-fA-F]{64}$/.test(res.sha256 || '')
       ? '<button id="updDownload" class="primary">' + esc(T('updInstallRestart')) + '</button>' : '') +
     (res ? '<button id="updManual">' + esc(PT('updManualDownload')) + '</button>' : '') +
+    (res ? '<button id="updWizard">' + esc(lang() === 'ro' ? 'Deschide installerul' : 'Open installer wizard') + '</button>' : '') +
     '<button id="updCancel" hidden>' + esc(T('updCancel')) + '</button>' +
     '<button id="updCheck">' + esc(T('checkForUpdates')) + '</button>' +
     '<button id="updClose">' + esc(res ? T('updPostpone') : T('close')) + '</button></div>');
@@ -7240,6 +7250,24 @@ function openUpdateModal(res) {
     const url = 'https://github.com/FredyIBBI/scenarist/releases/tag/v' + (res.latest || '');
     if (window.api && window.api.openExternal) window.api.openExternal(url);
     else window.open(url, '_blank');
+  });
+  if (window.api && window.api.updateDiagnostics) {
+    window.api.updateDiagnostics().then(d => {
+      const el = $('#updDiag'); if (!el || !d) return;
+      el.textContent = (lang() === 'ro' ? 'Jurnal update: ' : 'Update log: ') +
+        d.logPath + '\n' + (lang() === 'ro' ? 'Program curent: ' : 'Current program: ') +
+        d.exe + ' (v' + d.version + ')' +
+        (d.tail ? '\n' + d.tail.trim().split('\n').slice(-4).join('\n') : '');
+    }).catch(() => {});
+  }
+  const wizBtn = $('#updWizard');
+  if (wizBtn) wizBtn.addEventListener('click', async () => {
+    wizBtn.disabled = true;
+    const r = await window.api.downloadUpdate(res.url, res.sha256);
+    if (r && r.path) { const lr = await window.api.launchUpdate(r.path);
+      if (lr && lr.error) toast(PT('downloadFailed', { msg: lr.error }), true); }
+    else toast(PT('downloadFailed', { msg: (r && r.error) || 'unknown' }), true);
+    wizBtn.disabled = false;
   });
   const dl = $('#updDownload');
   if (dl) dl.addEventListener('click', async () => {
@@ -7277,7 +7305,14 @@ function openUpdateModal(res) {
         : await window.api.launchUpdate(r.path);
       if (ir && ir.error) {
         toast(PT('downloadFailed', { msg: ir.error }), true);
+        const el = $('#updDiag');
+        if (el) el.textContent = 'Update failed: ' + ir.error +
+          (ir.logPath ? '\nLog: ' + ir.logPath : '') +
+          '\n' + (lang() === 'ro'
+            ? 'Folosește „Deschide installerul" sau descărcarea manuală.'
+            : 'Use "Open installer wizard" or the manual download.');
         dl.disabled = false; $('#updClose').disabled = false;
+        $('#updCheck').disabled = false;
       }
       // On success main quits and relaunches the new version silently.
     } else if (r && r.error === 'cancelled') {

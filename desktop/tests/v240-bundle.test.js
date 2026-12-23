@@ -86,5 +86,5 @@ test('auto-update: GitHub Releases feed, launch verified installer', () => {
   assert.ok(main.includes('lastDownloadedUpdate'));
   assert.ok(main.includes('not-verified'));
   assert.ok(read('app/preload.js').includes('launchUpdate'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.7'"));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.8'"));
 });

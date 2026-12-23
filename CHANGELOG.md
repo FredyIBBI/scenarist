@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.8
+
+- **Auto-update rebuilt (still broken after 2.4.6)**: no hidden PowerShell
+  helper (Windows/antivirus blocks those invisibly). The verified installer
+  is spawned directly with `/S /D=<target folder>`; the installer itself
+  waits for the app to exit, installs into the running copy's folder (or the
+  standard per-user folder for portable copies — no more restarting the old
+  portable exe in a loop), logs every step to
+  `%APPDATA%\Scenarist\update.log` and relaunches the new version. The update
+  dialog shows the log path, current program path and last log lines, plus an
+  "Open installer wizard" fallback; a failed silent attempt never loops.
+  Note: updating TO 2.4.8 from an older version may still need one manual
+  install, because the old updater is the broken part.
+
 ## 2.4.7
 
 - **Delete script blocks obviously**: hovering (or focusing) a Script blocks

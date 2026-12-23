@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('update:progress', (_e, d) => cb(d)); },
   cancelUpdate: () => ipcRenderer.invoke('update:cancel'),
   installUpdateSilent: (p) => ipcRenderer.invoke('update:install-silent', p),
+  updateDiagnostics: () => ipcRenderer.invoke('update:diagnostics'),
   // P4 LAN collaboration (host side; joining uses a renderer WebSocket).
   // collabHost({ name }) -> { ip, port, code:'ip:port', token,
   //   joinCode:'ip:port#token', name }

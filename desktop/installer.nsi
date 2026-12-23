@@ -12,7 +12,7 @@
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "2.4.7"
+  !define VERSION "2.4.8"
 !endif
 
 Unicode True
@@ -51,12 +51,58 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0 — free and open source"
 Var ExistingVersion
 Var ExistingDir
 
+Var LogFile
+Function UpdateLog
+  ; $0 = message. Append to %APPDATA%\Scenarist\update.log (same file
+  ; the app writes preflight to) so a failed silent update is visible.
+  CreateDirectory "$APPDATA\Scenarist"
+  ClearErrors
+  FileOpen $LogFile "$APPDATA\Scenarist\update.log" a
+  ${IfNot} ${Errors}
+    FileSeek $LogFile 0 END
+    FileWrite $LogFile "installer ${VERSION}: $0$\r$\n"
+    FileClose $LogFile
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
   SetShellVarContext current
   ReadRegStr $ExistingVersion HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "DisplayVersion"
   ReadRegStr $ExistingDir HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "InstallLocation"
-  ${If} $ExistingDir != ""
-    StrCpy $INSTDIR $ExistingDir
+  ; An explicit /D=<dir> from the in-app updater wins over the registry
+  ; (portable exe updated in its own folder); registry only fills the
+  ; default when /D was not given. NSIS sets $INSTDIR from /D before
+  ; .onInit; InstallDirRegKey may already have overwritten it, so the
+  ; updater passes /D and we trust it when it differs from default.
+  ${If} $INSTDIR == "$LOCALAPPDATA\Programs\Scenarist"
+    ${If} $ExistingDir != ""
+      StrCpy $INSTDIR $ExistingDir
+    ${EndIf}
+  ${EndIf}
+  ${If} ${Silent}
+    StrCpy $0 "silent start instdir=$INSTDIR existing=$ExistingVersion"
+    Call UpdateLog
+    ; Wait (max ~60s) for the running app to exit so its files unlock.
+    ; No PowerShell helper: the installer itself waits (v2.4.8 fix).
+    StrCpy $2 0
+    waitloop:
+      nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq Scenarist.exe" /NH | find /I "Scenarist.exe" >nul'
+      Pop $1
+      ${If} $1 != 0
+        Goto waitdone
+      ${EndIf}
+      IntOp $2 $2 + 1
+      ${If} $2 >= 120
+        StrCpy $0 "timeout waiting for Scenarist.exe to exit; opening wizard"
+        Call UpdateLog
+        Exec '"$EXEPATH"'
+        Abort
+      ${EndIf}
+      Sleep 500
+      Goto waitloop
+    waitdone:
+    StrCpy $0 "app exited after $2 checks; installing"
+    Call UpdateLog
   ${EndIf}
 FunctionEnd
 
@@ -124,7 +170,18 @@ Section "Scenarist" SecMain
   WriteRegStr HKCU "Software\Classes\Scenarist.Project" "" "Scenarist Project"
   WriteRegStr HKCU "Software\Classes\Scenarist.Project\DefaultIcon" "" "$INSTDIR\scenarist.ico,0"
   WriteRegStr HKCU "Software\Classes\Scenarist.Project\shell\open\command" "" '"$INSTDIR\Scenarist.exe" "%1"'
-  System::Call 'Shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)' 
+  System::Call 'Shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
+  ${If} ${Silent}
+    ${If} ${FileExists} "$INSTDIR\Scenarist.exe"
+      StrCpy $0 "install ok; relaunching $INSTDIR\Scenarist.exe"
+      Call UpdateLog
+      Exec '"$INSTDIR\Scenarist.exe"'
+    ${Else}
+      StrCpy $0 "install FAILED: $INSTDIR\Scenarist.exe missing; opening wizard"
+      Call UpdateLog
+      Exec '"$EXEPATH"'
+    ${EndIf}
+  ${EndIf}
 SectionEnd
 
 Section "Uninstall"

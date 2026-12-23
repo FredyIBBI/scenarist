@@ -27,7 +27,7 @@ function fullState() {
 
 test('.scenarist round-trip is lossless incl. images, deduped assets', () => {
   const st = fullState();
-  const { bytes, manifest } = L.createScenaristBundle(st, { appVersion: '2.4.7' });
+  const { bytes, manifest } = L.createScenaristBundle(st, { appVersion: '2.4.8' });
   assert.equal(manifest.format, 'scenarist-project');
   assert.equal(manifest.schema, 1);
   assert.equal(manifest.assets.length, 2); // PNG used twice, stored once
