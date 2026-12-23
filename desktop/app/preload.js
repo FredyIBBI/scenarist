@@ -57,6 +57,11 @@ contextBridge.exposeInMainWorld('api', {
   // one, even if the renderer does not pass it back)
   downloadUpdate: (url, sha256) => ipcRenderer.invoke('update:download', url, sha256),
   launchUpdate: (p) => ipcRenderer.invoke('update:launch', p),
+  // Silent in-app update: progress events + cancel + /S install + restart.
+  onUpdateProgress: (cb) => { if (typeof cb === 'function')
+    ipcRenderer.on('update:progress', (_e, d) => cb(d)); },
+  cancelUpdate: () => ipcRenderer.invoke('update:cancel'),
+  installUpdateSilent: (p) => ipcRenderer.invoke('update:install-silent', p),
   // P4 LAN collaboration (host side; joining uses a renderer WebSocket).
   // collabHost({ name }) -> { ip, port, code:'ip:port', token,
   //   joinCode:'ip:port#token', name }

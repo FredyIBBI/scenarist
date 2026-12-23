@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.2
+- Auto-update fix (reported from real use): the update prompt opened behind the launcher (invisible) and updates were only checked at launch, so a release shipped while the app was open was never seen. Modal now renders above the launcher; re-checks every 30 minutes and on window focus; "Check for updates on start" is checked by default; dismissed version stays quiet for 24h on automatic checks.
+- UI chrome text is no longer selectable (editor and inputs remain selectable).
+- Ctrl+A on the storyboard selects all board cards only, never all UI text.
+- Silent in-app update: download progress bar with %, sha256 verify, silent install (/S, no wizard), automatic restart; cancel/postpone; state saved first.
+- Auto (CONT'D) default restored on existing projects; slugline detection also on Enter/autocomplete and strong sluglines typed in dialogue/character.
+
 ## 2.4.1
 - Navigator fix (reported from real use): empty-state text no longer clips letter by letter in the collapsed rail; drag the navigator edge to resize (196-360px, snaps to a clean 46px rail, width remembered); empty state is a compact card; storyboard strip header never cut.
 - Export dialog fix: dialog fits every window/zoom (no left clipping), checkbox rows aligned with labels, responsive single column when narrow.

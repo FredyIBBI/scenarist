@@ -1,8 +1,11 @@
 *{box-sizing:border-box}html,body{height:100%;margin:0;font-family:"Segoe UI",system-ui,sans-serif}
+/* UI chrome text is not selectable (Fredy); editor/inputs stay selectable. */
+textarea,input,select,[contenteditable="true"],pre,code,.blk,.selectable{
+  -webkit-user-select:text;user-select:text}
 body{--bg:#141416;--panel:#1b1b1e;--panel2:#232327;--text:#ededf0;--muted:#a9a9b2;--line:#2a2a2f;--page:#f6f1e7;--pageText:#211c14;--accent:#e86a10;--accentText:#f58a3c;--danger:#f87171;--ok:#4ade80;--info:#7db4fb;
 --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--r-sm:7px;--r-md:10px;--r-lg:14px;
 --geo-cue:3.5in;--geo-parenthetical:3in;--geo-transition-right:7.1in;--geo-asterisk:7.75in;
---geo-scene-left:.75in;--geo-scene-right:7.38in;--geo-page-num-right:7.25in;--geo-content-left:1.5in;--geo-content-right:7.5in;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+--geo-scene-left:.75in;--geo-scene-right:7.38in;--geo-page-num-right:7.25in;--geo-content-left:1.5in;--geo-content-right:7.5in;background:var(--bg);color:var(--text);display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
 body[data-theme=light]{--bg:#f6f6f4;--panel:#ffffff;--panel2:#efefec;--text:#1b1b1e;--muted:#5b5b60;--line:#e3e3de;--page:#ffffff;--pageText:#1b1b1e;--accentText:#9a4300;--danger:#b91c1c;--ok:#166534;--info:#1d4ed8}
 body[data-theme=sepia]{--bg:#ece1cb;--panel:#f5ecd8;--panel2:#eee2c6;--text:#3a2f1d;--muted:#63522e;--line:#d9c9a4;--page:#fbf4df;--pageText:#33291a;--accentText:#8f4208;--danger:#a81c1c;--ok:#166534;--info:#1e40af}
 #topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -127,7 +130,10 @@ body.focusMode .blk:focus{opacity:1}
   background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:9px}
 .outRow b{font-family:"Courier New",monospace;font-size:13px;cursor:pointer}
 .outRow textarea{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px;width:100%}
-#docModal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+/* z 110: above launcher (97) so launch update prompt is visible;
+   below splash (120) and tutorial (130). Fredy v2.4.0 bug: update
+   modal opened behind launcher, invisible. */
+#docModal{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
 #docModal[hidden]{display:none}
 #docCard label{display:block;font-size:12px;color:var(--muted);margin:11px 0 4px}
 #docCard input,#docCard select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px}

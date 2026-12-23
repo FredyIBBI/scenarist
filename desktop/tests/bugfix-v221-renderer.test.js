@@ -338,7 +338,7 @@ test('i18n: EN/RO parity, every literal PT/T/html key resolves', () => {
 
 test('leaks: intervals bounded, drag listeners removed, no render-time globals', () => {
   const intervals = renderer.match(/setInterval\(/g) || [];
-  assert.equal(intervals.length, 2, 'sync + collab presence only');
+  assert.equal(intervals.length, 3, 'sync + collab presence + 30min update re-check');
   assert.ok(renderer.includes('clearInterval(syncTimer)'));
   assert.ok(renderer.includes('if (collab.mode) collabSendMsg'),
     'presence interval inert when offline');
@@ -386,7 +386,11 @@ test('shell: CSP, navigation and permission guards intact', () => {
       'contextIsolation: true', 'nodeIntegration: false', 'sandbox: true'])
     assert.ok(main.includes(guard), guard);
   assert.ok(!main.includes('shell.openExternal('), 'no external-open surface');
-  assert.ok(!main.includes('child_process'), 'no process spawn surface');
+  // v2.4.2 silent update: spawn surface is exactly one detached cmd
+  // helper running the sha256-verified installer with /S.
+  assert.equal((main.match(/spawn\(/g) || []).length, 1, 'one spawn site');
+  assert.ok(main.includes("spawn('cmd.exe'") && main.includes('/S & ping'),
+    'silent installer spawn only');
 });
 
 test('main: IPC validators fuzzed with malformed payloads (unit)', () => {

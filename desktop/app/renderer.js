@@ -1590,7 +1590,13 @@ function doRedo() { if (!redoStack.length) { toast(PT('nothingToRedo')); return;
 
 /* ---------- editor: visual page-by-page pagination (P2) ---------- */
 let pagination = null, repaginateTimer = null, chromeTimer = null;
-function settings() { return state.settings || (state.settings = L.normalizeState(state).settings); }
+function settings() {
+  if (!state.settings) state.settings = L.normalizeState(state).settings;
+  // Default ON: existing/imported projects may lack the key; undefined
+  // must not silently disable auto (CONT'D) (Fredy bug).
+  if (state.settings.autoContd === undefined) state.settings.autoContd = true;
+  return state.settings;
+}
 function sceneIndexOf(blockId) { const s = scenes().find(x => x.id === blockId); return s ? s.index : null; }
 function currentPageOf(blockId) { return pagination && blockId ? (pagination.pageOfBlock[blockId] || 1) : 1; }
 function updatePageNote() {
@@ -1767,6 +1773,21 @@ function syncSegment(b, ta) { // fold a page-segment edit back into the full blo
   ta.dataset.end = start + ta.value.length;
 }
 function fullCaret(ta) { return (+ta.dataset.start || 0) + (ta.selectionStart || 0); }
+function maybeConvertSlugline(b, ta) {
+  const text = (ta ? ta.value : b.text || '').trim();
+  if (!L.isSlugline(text) || !/^\S+\s/.test(text)) return false;
+  // Action/general converts on INT./EXT. + space (FD behaviour).
+  // Dialogue/character only on a strong slugline (location - time),
+  // so a spoken "INT. ..." line is not stolen mid-dialogue.
+  const strong = /^(INT\.?|EXT\.?|INT\.?\/EXT\.?|EXT\.?\/INT\.?|EST\.?)\s+.+\s[-–—]\s+\S+/i.test(text);
+  if (b.kind !== 'action' && !(strong &&
+      ['dialogue','character','parenthetical','centered','section'].includes(b.kind)))
+    return false;
+  b.kind = 'sceneHeading'; delete b.sub; selSceneId = b.id;
+  if (ta) { ta.className = 'blk sceneHeading';
+    ta.placeholder = 'INT. LOCATION - DAY'; }
+  return true;
+}
 function onInput(b, ta) {
   try { performance.mark('scenarist-input'); } catch (e) {}
   redoStack.length = 0; // typing after undo invalidates redo at once
@@ -1777,10 +1798,7 @@ function onInput(b, ta) {
     if (/\(CONT'D\)/i.test(before) && !/\(CONT'D\)/i.test(b.text)) b.contdOptOut = true; // user removed it: respect that
     if (b.autoContd && !/\(CONT'D\)\s*$/i.test(b.text.trim())) delete b.autoContd;
   }
-  if (b.kind === 'action' && L.isSlugline(ta.value) && /^\S+\s/.test(ta.value.trim())) {
-    b.kind = 'sceneHeading'; ta.className = 'blk sceneHeading'; selSceneId = b.id;
-    ta.placeholder = 'INT. LOCATION - DAY';
-  }
+  maybeConvertSlugline(b, ta);
   if (L.CAPS_KINDS.includes(b.kind) && ta.value !== ta.value.toUpperCase()) {
     const p = ta.selectionStart, q = ta.selectionEnd;
     ta.value = ta.value.toUpperCase(); syncSegment(b, ta); ta.setSelectionRange(p, q);
@@ -1925,7 +1943,7 @@ function onKey(e, b, ta) {
     e.preventDefault(); hideAc(); syncSegment(b, ta);
     const pos = fullCaret(ta), before = b.text.slice(0, pos), after = b.text.slice(pos + (ta.selectionEnd - ta.selectionStart));
     pushUndo(true); // snapshot BEFORE truncating, or undo loses the split tail
-    b.text = before; tcFlushModify(b);
+    b.text = before; maybeConvertSlugline(b, null); tcFlushModify(b);
     const nbIns = insertAfter(b, L.ON_ENTER[b.kind] || 'action', after, b.dual, true);
     tcRecordInsert(nbIns, b);
     if (b.kind === 'character') applyAutoContdAndRefresh();
@@ -2002,7 +2020,7 @@ function moveAc(d) { acIndex = Math.max(0, Math.min(acItems.length - 1, acIndex 
     el.classList.toggle('hl', i === acIndex);
     el.setAttribute('aria-selected', i === acIndex ? 'true' : 'false'); });
   if (acTa && acItems.length) acTa.setAttribute('aria-activedescendant', 'acOpt' + acIndex); }
-function acceptAc(b, ta) { if (acIndex < 0) acIndex = 0; pushUndo(true); b.text = acItems[acIndex]; hideAc(); markDirty(); renderEditor(b.id); applyAutoContdAndRefresh(); }
+function acceptAc(b, ta) { if (acIndex < 0) acIndex = 0; pushUndo(true); b.text = acItems[acIndex]; maybeConvertSlugline(b, null); hideAc(); markDirty(); renderEditor(b.id); applyAutoContdAndRefresh(); }
 function hideAc() { $('#autocomplete').hidden = true; acItems = []; acIndex = -1;
   if (acTa) { acTa.setAttribute('aria-expanded', 'false');
     acTa.removeAttribute('aria-activedescendant'); acTa = null; } }
@@ -3053,6 +3071,22 @@ document.addEventListener('keydown', e => {
   if (modK && e.key === '-') { e.preventDefault(); setZoom(zoom - .1); return; }
   if (modK && e.key === '0') { e.preventDefault(); setZoom(1); return; }
   if (e.key === 'F1') { e.preventDefault(); openHelpModal(); return; }
+  /* Ctrl+A on storyboard selects board CARDS only, never all UI text
+     (Fredy). Editable fields keep native select-all. */
+  if (mod && !e.shiftKey && e.key.toLowerCase() === 'a' &&
+      currentView === 'storyboard') {
+    const t = e.target;
+    const editable = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' ||
+      t.tagName === 'SELECT' || t.isContentEditable);
+    if (!editable) {
+      e.preventDefault();
+      try { window.getSelection().removeAllRanges(); } catch (err) {}
+      boardSel = new Set(curBoard().cards.map(c => c.id));
+      boardSelArrow = null;
+      renderStoryboard();
+      return;
+    }
+  }
   if (mod && e.shiftKey && e.key.toLowerCase() === 't') { e.preventDefault(); openThesaurus(); return; }
   if (mod && e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); toggleWriteStrip(); return; }
   if (!window.api) { // browser fallback only; Electron menu accelerators handle these (no double-fire)
@@ -6711,7 +6745,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.4.2';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -6730,7 +6764,9 @@ const appCheckUpdatesOnStart = () => {
   try { return localStorage.getItem('scenarist-update-check-on-start') !== '0'; }
   catch (e) { return true; }
 };
+let updateCheckBusy = false, lastUpdateCheckAt = 0;
 async function checkForUpdates(manual) {
+  if (updateCheckBusy) return;
   const feed = manual
     ? (appUpdateFeed() || settings().updateFeedUrl || '')
     : appUpdateFeed();
@@ -6739,16 +6775,43 @@ async function checkForUpdates(manual) {
     if (manual) openUpdateModal(null);
     return;
   }
+  updateCheckBusy = true; lastUpdateCheckAt = Date.now();
   try {
     const res = await window.api.checkUpdate(feed);
     if (!res || !res.ok) {
       if (manual) toast(T('checkForUpdates') + ': ' + ((res && res.error) || 'failed'), true);
       return;
     }
-    if (L.isNewerVersion(res.latest, res.current || APP_VERSION)) openUpdateModal(res);
+    if (L.isNewerVersion(res.latest, res.current || APP_VERSION)) {
+      // Don't nag: same version dismissed within 24h stays quiet on
+      // automatic checks (manual check always shows).
+      let dismissed = null;
+      try { dismissed = JSON.parse(
+        localStorage.getItem('scenarist-update-dismissed') || 'null'); } catch (e) {}
+      const quiet = !manual && dismissed && dismissed.version === res.latest &&
+        Date.now() - (dismissed.at || 0) < 24 * 3600 * 1000;
+      // Defer while tutorial or another dialog is open; focus/periodic
+      // re-check will surface it after.
+      const tut = document.querySelector('#tutorial');
+      const busyUi = (tut && !tut.hidden) ||
+        (!$('#docModal').hidden && !manual);
+      if (!quiet && !busyUi) openUpdateModal(res);
+    }
     else if (manual) toast(T('upToDate') + ' (' + (res.current || APP_VERSION) + ')');
   } catch (e) { if (manual) toast(PT('updateCheckFailed', { msg: e.message }), true); }
+  finally { updateCheckBusy = false; }
 }
+/* v2.4.2: update check is not launch-only. Fredy's app was already
+   open when 2.4.1 shipped, so nothing ever re-checked. Re-check every
+   30 min and on window focus (throttled to 5 min), respecting the
+   same on-start toggle. */
+function maybeAutoCheckUpdates() {
+  if (!appCheckUpdatesOnStart()) return;
+  if (Date.now() - lastUpdateCheckAt < 5 * 60 * 1000) return;
+  checkForUpdates(false);
+}
+window.__scenaristUpdateHooks = { check: checkForUpdates,
+  maybe: maybeAutoCheckUpdates };
 function openUpdateModal(res) {
   const st = settings();
   openDocModal('<h2>' + esc(T('updates')) + '</h2>' +
@@ -6766,11 +6829,16 @@ function openUpdateModal(res) {
     '" placeholder="https://example.com/scenarist-update.json">' +
     '<label><input type="checkbox" id="updOnStart"' + (appCheckUpdatesOnStart() ? ' checked' : '') + '> ' +
     esc(T('checkOnStart')) + '</label>' +
+    '<div id="updProgress" hidden><p id="updPhase" style="color:var(--muted)"></p>' +
+    '<div style="height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden">' +
+    '<div id="updBar" style="height:100%;width:0%;background:var(--accent);transition:width .15s"></div></div>' +
+    '<p id="updPct" style="color:var(--muted);margin:6px 0 0">0%</p></div>' +
     '<div class="docBtns">' +
     (res && res.url && /^[0-9a-fA-F]{64}$/.test(res.sha256 || '')
-      ? '<button id="updDownload" class="primary">' + esc(T('downloadUpdate')) + '</button>' : '') +
+      ? '<button id="updDownload" class="primary">' + esc(T('updInstallRestart')) + '</button>' : '') +
+    '<button id="updCancel" hidden>' + esc(T('updCancel')) + '</button>' +
     '<button id="updCheck">' + esc(T('checkForUpdates')) + '</button>' +
-    '<button id="updClose">' + esc(T('close')) + '</button></div>');
+    '<button id="updClose">' + esc(res ? T('updPostpone') : T('close')) + '</button></div>');
   const saveUpd = () => { st.updateFeedUrl = $('#updFeed').value.trim();
     st.checkUpdatesOnStart = $('#updOnStart').checked;
     // Explicitly typed here = app-level consent on this machine.
@@ -6782,20 +6850,60 @@ function openUpdateModal(res) {
         st.checkUpdatesOnStart ? '1' : '0');
     } catch (e) {}
     markDirty(); };
-  $('#updClose').addEventListener('click', () => { saveUpd(); closeDocModal(); });
+  $('#updClose').addEventListener('click', () => { saveUpd();
+    if (res && res.latest) { try { localStorage.setItem(
+      'scenarist-update-dismissed',
+      JSON.stringify({ version: res.latest, at: Date.now() })); } catch (e) {} }
+    closeDocModal(); });
   $('#updCheck').addEventListener('click', () => { saveUpd(); closeDocModal(); checkForUpdates(true); });
   const dl = $('#updDownload');
   if (dl) dl.addEventListener('click', async () => {
-    saveUpd(); dl.disabled = true; dl.textContent = '…';
+    saveUpd();
+    const phase = (key, pct) => {
+      $('#updProgress').hidden = false;
+      $('#updPhase').textContent = T(key);
+      if (pct != null) { $('#updBar').style.width = pct + '%';
+        $('#updPct').textContent = pct + '%'; }
+    };
+    dl.disabled = true; $('#updCheck').disabled = true;
+    $('#updClose').disabled = true; $('#updCancel').hidden = false;
+    phase('updDownloading', 0);
+    if (window.api.onUpdateProgress && !window.__updProgressWired) {
+      window.__updProgressWired = true;
+      window.api.onUpdateProgress(d => {
+        if (!document.querySelector('#updProgress')) return;
+        if (d.phase === 'verifying') phase('updVerifying', 100);
+        else if (d.percent != null) phase('updDownloading', d.percent);
+      });
+    }
+    $('#updCancel').onclick = async () => {
+      if (window.api.cancelUpdate) await window.api.cancelUpdate(); };
     const r = await window.api.downloadUpdate(res.url, res.sha256);
     if (r && r.path) {
-      toast(lang() === 'ro'
-        ? 'Installer descărcat și verificat (sha256). Se lansează — proiectele și setările se păstrează.'
-        : 'Installer downloaded and sha256-verified. Launching — your projects and settings are preserved.');
-      if (window.api.launchUpdate) await window.api.launchUpdate(r.path);
+      phase('updInstalling', 100);
+      $('#updCancel').hidden = true;
+      // Dirty-safe: flush autosave/session before silent install+restart.
+      try { persistNow(); } catch (e) {}
+      phase('updRestarting', 100);
+      const ir = window.api.installUpdateSilent
+        ? await window.api.installUpdateSilent(r.path)
+        : await window.api.launchUpdate(r.path);
+      if (ir && ir.error) {
+        toast(PT('downloadFailed', { msg: ir.error }), true);
+        dl.disabled = false; $('#updClose').disabled = false;
+      }
+      // On success main quits and relaunches the new version silently.
+    } else if (r && r.error === 'cancelled') {
+      toast(T('updCancelled'));
+      $('#updProgress').hidden = true;
+      dl.disabled = false; $('#updCheck').disabled = false;
+      $('#updClose').disabled = false; $('#updCancel').hidden = true;
+    } else {
+      toast(PT('downloadFailed', { msg: (r && r.error) || 'unknown' }), true);
+      dl.disabled = false; $('#updCheck').disabled = false;
+      $('#updClose').disabled = false; $('#updCancel').hidden = true;
     }
-    else toast(PT('downloadFailed', { msg: (r && r.error) || 'unknown' }), true);
-    closeDocModal(); });
+  });
 }
 
 /* ---- P4 init ---- */
@@ -6803,8 +6911,16 @@ if (window.api && window.api.setLanguage) window.api.setLanguage(lang());
 applyLanguage();
 scheduleSync();
 if (state.sync && state.sync.folder) syncStatus(T('sync'));
+/* "Check for updates on start" is checked BY DEFAULT: persist the
+   explicit default on first run so Settings/update dialog show it
+   checked and the launch check runs (only user unchecking turns
+   it off). */
+try { if (localStorage.getItem('scenarist-update-check-on-start') == null)
+  localStorage.setItem('scenarist-update-check-on-start', '1'); } catch (e) {}
 if (appCheckUpdatesOnStart())
   setTimeout(() => checkForUpdates(false), 2500);
+setInterval(maybeAutoCheckUpdates, 30 * 60 * 1000);
+window.addEventListener('focus', maybeAutoCheckUpdates);
 
 /* ================= v1.3.2 declutter: palette, overflow, settings,
    inspector/navigator toggles, element picker =================

@@ -64,9 +64,9 @@ test('no data attribute is shared across element types with unscoped handlers', 
   }
 });
 
-test('version 2.4.1', () => {
-  assert.match(renderer, /APP_VERSION = '2\.4\.1'/);
+test('version 2.4.2', () => {
+  assert.match(renderer, /APP_VERSION = '2\.4\.2'/);
   const pkg = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', 'app', 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '2.4.1');
+  assert.strictEqual(pkg.version, '2.4.2');
 });

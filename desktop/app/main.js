@@ -3,6 +3,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell } = re
 const fs = require('fs'); const path = require('path');
 const crypto = require('crypto'); const http = require('http');
 const https = require('https'); const os = require('os');
+const { spawn } = require('child_process');
 app.setName('Scenarist');
 let win = null, docDirty = false, allowClose = false;
 const approvedPaths = new Set();
@@ -687,6 +688,7 @@ ipcMain.handle('sync:write', async (e, opts = {}) => { assertSender(e);
 const UPDATE_MAX_BYTES = 300 * 1024 * 1024;
 let lastUpdateFeed = null; // { url, sha256 } from the last update:check
 let lastDownloadedUpdate = null; // sha256-verified installer path
+let activeUpdateDownload = null; // { res, out, cancelled } for cancel/progress
 function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5 } = {}) {
   return new Promise((resolve, reject) => {
     const attempt = (u, left) => {
@@ -814,19 +816,35 @@ ipcMain.handle('update:download', async (e, url, expectedSha256) => { assertSend
         // partial file (Windows refuses to delete an open file).
         if (out.closed) reject(err);
         else { out.once('close', () => reject(err)); try { out.destroy(); } catch { reject(err); } } };
+      let lastProgressAt = 0;
+      activeUpdateDownload = { res, out, cancelled: false };
       res.on('data', chunk => {
         received += chunk.length;
         if (received > UPDATE_MAX_BYTES) { fail(new Error('too-large')); return; }
         hash.update(chunk);
+        const now = Date.now();
+        if (now - lastProgressAt > 100 || received === declared) {
+          lastProgressAt = now;
+          try { e.sender.send('update:progress', { phase: 'downloading',
+            received, total: Number.isFinite(declared) ? declared : 0,
+            percent: Number.isFinite(declared) && declared > 0
+              ? Math.min(100, Math.round(received / declared * 100)) : null }); }
+          catch { /* window gone */ }
+        }
       });
       res.on('error', fail); out.on('error', fail);
       out.on('finish', () => { if (!settled) { settled = true; resolve(); } });
       res.pipe(out);
     });
   } catch (e) {
+    const wasCancelled = activeUpdateDownload && activeUpdateDownload.cancelled;
+    activeUpdateDownload = null;
     try { fs.unlinkSync(dest); } catch { /* partial file may not exist */ }
-    return { error: String((e && e.message) || e) };
+    return { error: wasCancelled ? 'cancelled' : String((e && e.message) || e) };
   }
+  activeUpdateDownload = null;
+  try { e.sender.send('update:progress', { phase: 'verifying',
+    received, total: received, percent: 100 }); } catch { /* gone */ }
   const digest = hash.digest('hex');
   if (digest !== expected) {
     try { fs.unlinkSync(dest); } catch { /* already gone */ }
@@ -843,6 +861,39 @@ ipcMain.handle('update:launch', async (e, p) => { assertSender(e);
     return { error: 'not-verified' };
   const err = await shell.openPath(lastDownloadedUpdate);
   return err ? { error: err } : { ok: true };
+});
+
+ipcMain.handle('update:cancel', async (e) => { assertSender(e);
+  if (!activeUpdateDownload) return { ok: false };
+  activeUpdateDownload.cancelled = true;
+  try { activeUpdateDownload.res.destroy(new Error('cancelled')); } catch { /* gone */ }
+  return { ok: true };
+});
+
+/* Silent in-app update (Fredy: NO installer wizard again). The app
+   cannot overwrite its own running files, so a detached helper waits
+   for this process to exit, runs the verified installer with /S
+   (NSIS silent: no pages), then relaunches the installed exe.
+   Renderer saves state (persistNow) before calling this. */
+ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
+  if (!lastDownloadedUpdate || p !== lastDownloadedUpdate)
+    return { error: 'not-verified' };
+  if (process.platform !== 'win32') {
+    const err = await shell.openPath(lastDownloadedUpdate);
+    return err ? { error: err } : { ok: true, silent: false };
+  }
+  const exe = process.execPath;
+  const q = v => '"' + String(v).replace(/"/g, '') + '"';
+  const cmd = 'ping -n 3 127.0.0.1 >nul & ' + q(lastDownloadedUpdate) +
+    ' /S & ping -n 2 127.0.0.1 >nul & start "" ' + q(exe);
+  try {
+    const child = spawn('cmd.exe', ['/d', '/s', '/c', cmd],
+      { detached: true, stdio: 'ignore', windowsHide: true });
+    child.unref();
+  } catch (err) { return { error: String((err && err.message) || err) }; }
+  allowClose = true;
+  setTimeout(() => app.quit(), 400);
+  return { ok: true, silent: true };
 });
 
 // ---- P4: LAN collaboration (RFC 6455 server, no deps) ----------------------
