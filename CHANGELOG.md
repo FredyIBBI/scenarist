@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.4.3
+- **`.scenarist` project file**: share the whole project 1:1 in one file — script, storyboard boards + reference images, shot list, breakdown, schedule, budget, bible, comments, snapshots, settings. Export from the Export dialog (Scenarist project), open via double-click (Windows file association), drag-and-drop, or launcher Import; Ctrl+S saves back into the bundle. Zip-based with manifest + schema version, deduplicated image assets, corrupt/hostile bundle guards (path traversal, duplicates, zip-bomb caps, future-version message). EN/RO.
+
 ## 2.4.2
 - Auto-update fix (reported from real use): the update prompt opened behind the launcher (invisible) and updates were only checked at launch, so a release shipped while the app was open was never seen. Modal now renders above the launcher; re-checks every 30 minutes and on window focus; "Check for updates on start" is checked by default; dismissed version stays quiet for 24h on automatic checks.
 - UI chrome text is no longer selectable (editor and inputs remain selectable).

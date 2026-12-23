@@ -1,4 +1,4 @@
-# Scenarist 2.4.2 — Windows / Linux / macOS program
+# Scenarist 2.4.3 — Windows / Linux / macOS program
 
 ![Scenarist logo](app/assets/logo.svg)
 

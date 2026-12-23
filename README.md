@@ -16,7 +16,7 @@ a free alternative to Final Draft, for filmmakers who shouldn't have to pay to w
 [![Download for macOS](https://img.shields.io/badge/Download-macOS-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Download-Linux-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 
-[![Version](https://img.shields.io/badge/version-2.4.2-e86a10)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.3-e86a10)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-336%20desktop%20%2B%20311%20core-2ea44f)](#development)
 [![Formats](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-native-141416)](#formats)
@@ -224,6 +224,7 @@ PC only — Windows, macOS and Linux desktop. No phone version, by design.
 <img src="docs/assets/headers/formats.png" alt="Formats" width="100%">
 | Format | Import | Export | Notes |
 |---|---|---|---|
+| **Scenarist `.scenarist`** | Yes | Yes | **Share the whole project 1:1 in one file**: script, storyboard + reference images, shots, breakdown, schedule, budget, bible, comments, snapshots. Double-click to open. |
 | Fountain `.fountain` | Yes | Yes | Native format: title page, notes, boneyard, dual dialogue |
 | Final Draft `.fdx` | Yes | Yes | Genuine FD structure, revisions, scene numbers |
 | PDF | — | Yes | Print-ready, watermark, revision colors, ș/ț |
@@ -309,7 +310,7 @@ node --test desktop/tests/*.js  # desktop app
 `src/` core engines · `desktop/` Electron app · `docs/` website.
 QA: rendering matrix (17 views × 3 themes × EN/RO) **plus** an exhaustive
 interaction audit — every control clicked, every dropdown opened
-(1,440 controls, 0 failed at v2.4.2). See [CONTRIBUTING.md](CONTRIBUTING.md)
+(1,440 controls, 0 failed at v2.4.3). See [CONTRIBUTING.md](CONTRIBUTING.md)
 and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 <a id="license"></a>

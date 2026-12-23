@@ -3519,6 +3519,173 @@
     }
   }
 
+/* ================= .scenarist project bundle =================
+     Single shareable file: zip with manifest.json + project.json +
+     assets/<hash>.<ext> for every embedded image (storyboard reference
+     images, shot images). Data URLs in the state are extracted to asset
+     files and referenced as "asset:<name>" in project.json, restored
+     1:1 on open. Everything else (script, shots, breakdown, schedule,
+     budget, bible, comments, snapshots, settings) rides in project.json. */
+  const SCENARIST_FORMAT = 'scenarist-project';
+  const SCENARIST_SCHEMA = 1;
+  const BUNDLE_MIME_EXT = { 'image/png':'png', 'image/jpeg':'jpg',
+    'image/gif':'gif', 'image/webp':'webp' };
+  const BUNDLE_EXT_MIME = { png:'image/png', jpg:'image/jpeg',
+    jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp' };
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function bytesToBase64(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 3) {
+      const a = bytes[i], b = bytes[i + 1], c = bytes[i + 2];
+      out += B64[a >> 2] + B64[((a & 3) << 4) | ((b || 0) >> 4)] +
+        (b === undefined ? '=' : B64[((b & 15) << 2) | ((c || 0) >> 6)]) +
+        (c === undefined ? '=' : B64[c & 63]);
+    }
+    return out;
+  }
+  function base64ToBytes(s) {
+    const clean = String(s).replace(/=+$/, '');
+    const out = new Uint8Array(Math.floor(clean.length * 3 / 4));
+    let acc = 0, bits = 0, pos = 0;
+    for (const ch of clean) {
+      const v = B64.indexOf(ch);
+      if (v < 0) throw new Error('Invalid base64 in image data.');
+      acc = (acc << 6) | v; bits += 6;
+      if (bits >= 8) { bits -= 8; out[pos++] = (acc >> bits) & 255; }
+    }
+    return out.subarray(0, pos);
+  }
+  const DATA_IMG_RE = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+  function createScenaristBundle(state, opts) {
+    opts = opts || {};
+    const clone = JSON.parse(JSON.stringify(state || {}));
+    const assets = new Map(); // name -> {mime, bytes}
+    const byContent = new Map(); // crc+len -> name (dedupe identical images)
+    const extract = value => {
+      if (typeof value === 'string') {
+        const m = DATA_IMG_RE.exec(value);
+        if (!m) return value;
+        const bytes = base64ToBytes(m[2]);
+        const key = crc32(bytes).toString(16) + '-' + bytes.length;
+        let name = byContent.get(key);
+        if (!name) {
+          name = 'assets/' + key + '.' + BUNDLE_MIME_EXT[m[1]];
+          byContent.set(key, name);
+          assets.set(name, { mime: m[1], bytes });
+        }
+        return 'asset:' + name;
+      }
+      if (Array.isArray(value)) return value.map(extract);
+      if (value && typeof value === 'object') {
+        for (const k of Object.keys(value)) value[k] = extract(value[k]);
+        return value;
+      }
+      return value;
+    };
+    const project = extract(clone);
+    const manifest = {
+      format: SCENARIST_FORMAT, schema: SCENARIST_SCHEMA,
+      app: 'Scenarist', appVersion: String(opts.appVersion || ''),
+      title: String((state && state.title) || ''),
+      createdAt: opts.createdAt || new Date().toISOString(),
+      project: 'project.json',
+      assets: [...assets.entries()].map(([name, a]) =>
+        ({ name, mime: a.mime, bytes: a.bytes.length,
+           crc32: crc32(a.bytes).toString(16) })),
+    };
+    const enc = new TextEncoder();
+    const entries = [
+      { name: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
+      { name: 'project.json', data: enc.encode(JSON.stringify(project)) },
+      ...[...assets.entries()].map(([name, a]) => ({ name, data: a.bytes })),
+    ];
+    return { bytes: zipStore(entries), manifest };
+  }
+  function bundleEntrySafe(name) {
+    return typeof name === 'string' && name.length > 0 && name.length <= 200 &&
+      !name.startsWith('/') && !name.includes('\\') &&
+      !name.split('/').includes('..') && !/^[a-zA-Z]:/.test(name);
+  }
+  function parseScenaristEntries(entries, warnings) {
+    warnings = warnings || [];
+    const byName = new Map();
+    for (const e of entries || []) {
+      if (!bundleEntrySafe(e.name))
+        throw new Error('Unsafe path in .scenarist file: "' + e.name + '".');
+      if (byName.has(e.name))
+        throw new Error('Duplicate entry in .scenarist file: "' + e.name + '".');
+      byName.set(e.name, e.data);
+    }
+    const dec = new TextDecoder('utf-8');
+    if (!byName.has('manifest.json'))
+      throw new Error('Not a .scenarist project (manifest.json missing).');
+    let manifest;
+    try { manifest = JSON.parse(dec.decode(byName.get('manifest.json'))); }
+    catch { throw new Error('Corrupt .scenarist manifest.'); }
+    if (!manifest || manifest.format !== SCENARIST_FORMAT)
+      throw new Error('Not a Scenarist project file.');
+    if (!Number.isInteger(manifest.schema) || manifest.schema < 1)
+      throw new Error('Corrupt .scenarist schema version.');
+    if (manifest.schema > SCENARIST_SCHEMA)
+      throw new Error('This project was made with a newer Scenarist ' +
+        '(format v' + manifest.schema + '). Update Scenarist to open it.');
+    const projectName = manifest.project || 'project.json';
+    if (!bundleEntrySafe(projectName) || !byName.has(projectName))
+      throw new Error('Corrupt .scenarist file (project data missing).');
+    let project;
+    try { project = JSON.parse(dec.decode(byName.get(projectName))); }
+    catch { throw new Error('Corrupt .scenarist project data.'); }
+    if (!project || typeof project !== 'object' || !Array.isArray(project.blocks))
+      throw new Error('Corrupt .scenarist project data (no script blocks).');
+    // Validate declared assets: present, size + crc match, image mime by ext.
+    const assetData = new Map();
+    for (const a of (Array.isArray(manifest.assets) ? manifest.assets : [])) {
+      if (!a || !bundleEntrySafe(a.name) || !a.name.startsWith('assets/'))
+        throw new Error('Unsafe asset path in .scenarist manifest.');
+      const data = byName.get(a.name);
+      if (!data) throw new Error('Missing image in .scenarist file: ' + a.name);
+      if (a.bytes != null && data.length !== a.bytes)
+        throw new Error('Corrupt image in .scenarist file: ' + a.name);
+      if (a.crc32 != null && crc32(data).toString(16) !== String(a.crc32))
+        throw new Error('Corrupt image in .scenarist file: ' + a.name);
+      const ext = (a.name.split('.').pop() || '').toLowerCase();
+      const mime = BUNDLE_EXT_MIME[ext];
+      if (!mime || (a.mime && a.mime !== mime))
+        throw new Error('Unsupported image type in .scenarist file: ' + a.name);
+      assetData.set(a.name, 'data:' + mime + ';base64,' + bytesToBase64(data));
+    }
+    for (const name of byName.keys())
+      if (name !== 'manifest.json' && name !== projectName && !assetData.has(name))
+        warnings.push('Ignored unexpected entry in .scenarist file: ' + name);
+    const restore = value => {
+      if (typeof value === 'string' && value.startsWith('asset:')) {
+        const ref = value.slice(6);
+        if (!assetData.has(ref))
+          throw new Error('Project references a missing image: ' + ref);
+        return assetData.get(ref);
+      }
+      if (Array.isArray(value)) return value.map(restore);
+      if (value && typeof value === 'object') {
+        for (const k of Object.keys(value)) value[k] = restore(value[k]);
+        return value;
+      }
+      return value;
+    };
+    return { state: restore(project), manifest, warnings };
+  }
+  function parseScenaristBundle(bytes, inflateFn) {
+    const { entries, warnings } = readZipEntries(bytes, inflateFn);
+    if (!entries.length)
+      throw new Error('Not a .scenarist project file. ' + warnings.join(' '));
+    return parseScenaristEntries(entries, warnings);
+  }
+  async function parseScenaristBundleAsync(bytes) {
+    const { entries, warnings } = await readZipEntriesAsync(bytes);
+    if (!entries.length)
+      throw new Error('Not a .scenarist project file. ' + warnings.join(' '));
+    return parseScenaristEntries(entries, warnings);
+  }
+
   /* ================= P3: foreign format import ================= */
   function decodeText(bytes) {
     const data = toBytes(bytes);
@@ -8820,6 +8987,8 @@
     recordChange, acceptChange, rejectChange, acceptAllChanges, rejectAllChanges,
     addComment, resolveComment, addCommentReply,
     crc32, zipStore, readZipEntries, readZipEntriesAsync, importForeign,
+    SCENARIST_FORMAT, SCENARIST_SCHEMA, createScenaristBundle,
+    parseScenaristBundle, parseScenaristBundleAsync,
     parseHTMLScript, fadeInToFDX, exportItems, toRTF, toDOCX,
     indexCardsHTML, storyboardHTML, scheduleHTML, sceneReportHTML,
     TEMPLATES, templateById, templateState, I18N, I18N_KEYS, t,

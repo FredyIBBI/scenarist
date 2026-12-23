@@ -778,7 +778,7 @@ exportFountainDesc:'{file} · plain-text screenplay standard',
 exportFdxDesc:'{file} · for Final Draft / Fade In / WriterDuet',
 exportDocxDesc:'{file} · for producers / readers',exportRtfDesc:'{file} · opens in any word processor',
 exportJsonDesc:'{file} · everything: beats, schedule, comments, images',
-projectBackupLabel:'Project backup (.json)',plainTextLabel:'Plain text',
+projectBackupLabel:'Project backup (.json)',plainTextLabel:'Plain text',scenaristProjectLabel:'Scenarist project (.scenarist) — share everything',scenaristShared:'Project shared: {path}',
 reportsTitle:'Reports',zoomInLabel:'Zoom in',zoomOutLabel:'Zoom out',
 helpNextElement:'Next logical element (slugline → action → character → dialogue)',
 helpTab:'Change current element type',
@@ -1192,7 +1192,7 @@ exportFountainDesc:'{file} · standard de scenariu în text simplu',
 exportFdxDesc:'{file} · pentru Final Draft / Fade In / WriterDuet',
 exportDocxDesc:'{file} · pentru producători / cititori',exportRtfDesc:'{file} · se deschide în orice procesor de text',
 exportJsonDesc:'{file} · totul: beaturi, program, comentarii, imagini',
-projectBackupLabel:'Copie de rezervă a proiectului (.json)',plainTextLabel:'Text simplu',
+projectBackupLabel:'Copie de rezervă a proiectului (.json)',plainTextLabel:'Text simplu',scenaristProjectLabel:'Proiect Scenarist (.scenarist) — partajează tot',scenaristShared:'Proiect partajat: {path}',
 reportsTitle:'Rapoarte',zoomInLabel:'Mărește',zoomOutLabel:'Micșorează',
 helpNextElement:'Elementul logic următor (slugline → acțiune → personaj → dialog)',
 helpTab:'Schimbă tipul elementului curent',
@@ -2782,6 +2782,14 @@ async function saveProjectInner(saveAs) {
     if (!saveAs && currentPath && window.api) {
       const lower = currentPath.toLowerCase();
       const revAtSave = stateRev;
+      if (lower.endsWith('.scenarist') && window.api.writeBinary) {
+        ensureProjectId(state);
+        const bundle = L.createScenaristBundle(state, { appVersion: APP_VERSION });
+        await window.api.writeBinary(currentPath, base64FromBytes(bundle.bytes));
+        if (stateRev === revAtSave) dirty = false;
+        syncDocState(); persist(); renderStats();
+        toast(PT('savedTo', { path: currentPath })); return true;
+      }
       const content = lower.endsWith('.json') ? projectJSON()
         : lower.endsWith('.fdx') ? L.toFDX(state) : L.toFountain(state);
       await window.api.writeFile(currentPath, content);
@@ -2828,6 +2836,19 @@ async function openFrom(result) {
     // .exe/.zip/... via All Files): never fall through to the text parser,
     // which would replace the project with a blank one whose currentPath
     // points at that binary file — a later Ctrl+S would overwrite it.
+    if (lowerPath.endsWith('.scenarist')) {
+      if (!result.base64) { toast(PT('binaryReadFailed'), true); return false; }
+      const opened = await L.parseScenaristBundleAsync(bytesFromBase64(result.base64));
+      clearUndoHistory();
+      state = L.normalizeState(opened.state); ensureP3(state);
+      stateRev++;
+      currentPath = /[\\/]/.test(result.path) ? result.path : null;
+      selSceneId = null; dirty = !currentPath;
+      switchView('editor'); renderEditor(); syncDocState(); persist();
+      toast(PT('openedToast', { path: result.path }));
+      setCurrentLibraryId(null); preserveCurrentToLibrary();
+      return true;
+    }
     if (result.base64 && !/\.(highland|celtx|fadein|html|htm)$/.test(lowerPath)) {
       toast(PT('unsupportedFileType'), true);
       return false;
@@ -5762,6 +5783,24 @@ function exportStateClone(includeTitle) {
   c.titlePage = { contact: '', draftDate: '', copyright: '' };
   return c;
 }
+async function shareScenaristProject() {
+  ensureProjectId(state);
+  const bundle = L.createScenaristBundle(state, { appVersion: APP_VERSION });
+  const name = L.sanitizeFilename(state.title, 'screenplay') + '.scenarist';
+  if (window.api && window.api.saveBinary) {
+    const p = await window.api.saveBinary({ defaultName: name,
+      base64: base64FromBytes(bundle.bytes),
+      filters: [{ name: 'Scenarist project', extensions: ['scenarist'] }] });
+    if (p) toast(PT('scenaristShared', { path: p }));
+    return p;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bundle.bytes],
+    { type: 'application/vnd.scenarist.project+zip' }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return name;
+}
 function openExportModal() {
   const tp = state.titlePage || {};
   const st = settings();
@@ -5770,7 +5809,8 @@ function openExportModal() {
     ['fdx', 'Final Draft (.fdx)', 'fdx'], ['docx', 'Word (.docx)', 'docx'],
     ['rtf', 'RTF', 'rtf'], ['txt', PT('plainTextLabel'), 'txt'],
     ['html', PT('htmlLabel'), 'html'],
-    ['json', PT('projectBackupLabel'), 'json']];
+    ['json', PT('projectBackupLabel'), 'json'],
+    ['scenarist', PT('scenaristProjectLabel'), 'scenarist']];
   const field = (id, label, val, ph) => '<label for="' + id + '">' + esc(label) +
     '</label><input id="' + id + '" value="' + esc(val || '') + '"' +
     (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
@@ -5877,10 +5917,26 @@ function openExportModal() {
           sceneNumbers: sceneNums, watermark, pageSize })
       + '</body></html>');
     else if (kind === 'json') saveBackup();
+    else if (kind === 'scenarist') shareScenaristProject();
   });
 }
 
 syncTrackBtn();
+/* Drag-and-drop a project file anywhere onto the window (.scenarist bundle,
+   Fountain, FDX, JSON...). Board-card image drops stopPropagation locally. */
+window.addEventListener('dragover', e => { if (e.dataTransfer &&
+  [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', async e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!f || !/\.(scenarist|fountain|fdx|txt|json|highland|celtx|fadein|html)$/i.test(f.name)) return;
+  e.preventDefault();
+  if (!(await confirmDiscard())) return;
+  const buf = new Uint8Array(await f.arrayBuffer());
+  const binary = /\.(scenarist|highland|celtx|fadein|html)$/i.test(f.name);
+  openFrom({ path: f.name,
+    content: binary ? '' : new TextDecoder().decode(buf),
+    base64: binary ? base64FromBytes(buf) : '' });
+});
 
 renderEditor(); setZoom(zoom); syncDocState(); syncTypewriterBtn();
 /* Icon-only dynamic buttons (× / x deletes) get an accessible name. */
@@ -6745,7 +6801,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.2';
+const APP_VERSION = '2.4.3';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -6801,7 +6857,7 @@ async function checkForUpdates(manual) {
   } catch (e) { if (manual) toast(PT('updateCheckFailed', { msg: e.message }), true); }
   finally { updateCheckBusy = false; }
 }
-/* v2.4.2: update check is not launch-only. Fredy's app was already
+/* v2.4.3: update check is not launch-only. Fredy's app was already
    open when 2.4.1 shipped, so nothing ever re-checked. Re-check every
    30 min and on window focus (throttled to 5 min), respecting the
    same on-start toggle. */

@@ -269,6 +269,22 @@ function clearRecent() {
   recent = []; writeJSON('recent.json', recent); buildMenu();
 }
 function send(action) { if (win && !win.isDestroyed()) win.webContents.send('menu', action); }
+let pendingOpenPath = null;
+const OPENABLE_EXTS = new Set(['scenarist','fountain','fdx','txt','json','highland','celtx','fadein','html']);
+function queueOpenFile(p) {
+  try {
+    if (!p || typeof p !== 'string') return;
+    const ext = path.extname(p).slice(1).toLowerCase();
+    if (!OPENABLE_EXTS.has(ext) || !fs.existsSync(p)) return;
+    addRecent(p); pendingOpenPath = p;
+    if (win && !win.isDestroyed() && !win.webContents.isLoading())
+      { send('openPath:' + p); pendingOpenPath = null; }
+  } catch { /* ignore bad argv paths */ }
+}
+function openFileFromArgv(argv) {
+  for (const a of (argv || []).slice(1))
+    if (typeof a === 'string' && !a.startsWith('-')) queueOpenFile(a);
+}
 // Native-menu i18n. Language comes from (in order): the renderer's
 // 'app:setLanguage' IPC (preload: window.api.setLanguage('ro'|'en')), the
 // View > Language menu item, or persisted userData/settings.json from a
@@ -453,6 +469,8 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   // A failed load must not leave an invisible, unclosable-feeling window.
   win.webContents.once('did-fail-load', () => { if (win && !win.isDestroyed()) win.show(); });
+  win.webContents.on('did-finish-load', () => {
+    if (pendingOpenPath) { send('openPath:' + pendingOpenPath); pendingOpenPath = null; } });
   win.loadFile('index.html');
   buildMenu();
   // The app is a single local page: no navigation away from it (hash-only
@@ -492,13 +510,13 @@ function createWindow() {
     // (macOS keeps the app alive after the last window closes).
     stopCollab(); });
 }
-const FILTERS = [{ name: 'Screenplays', extensions: ['fountain', 'fdx', 'txt', 'json', 'highland', 'celtx', 'fadein', 'html'] },
+const FILTERS = [{ name: 'Screenplays', extensions: ['scenarist', 'fountain', 'fdx', 'txt', 'json', 'highland', 'celtx', 'fadein', 'html'] },
                  { name: 'All Files', extensions: ['*'] }];
 // One Buffer read, capped at 64 MB, returning only the representation the
 // renderer needs for that format (content for text, base64 for binary
 // imports/packages) instead of both copies of a potentially huge file.
 // Shape stays { path, content, base64 } with '' for the omitted side.
-const BINARY_OPEN_EXTS = new Set(['highland', 'celtx', 'fadein', 'html', 'htm', 'zip', 'docx']);
+const BINARY_OPEN_EXTS = new Set(['highland', 'celtx', 'fadein', 'html', 'htm', 'zip', 'docx', 'scenarist']);
 function readFilePayload(p) {
   const st = fs.statSync(p);
   if (!st.isFile()) throw new Error('Not a file.');
@@ -1343,9 +1361,12 @@ app.on('before-quit', () => { stopCollab(); });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
-    else if (app.isReady()) createWindow(); });
+    else if (app.isReady()) createWindow();
+    openFileFromArgv(argv); });
+  app.on('open-file', (e, p) => { e.preventDefault(); queueOpenFile(p); });
+  openFileFromArgv(process.argv);
   app.whenReady().then(() => { createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
