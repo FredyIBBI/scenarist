@@ -885,7 +885,7 @@ emptyBoard:'Empty board. Double-click anywhere to drop frame C1, or send shots h
 boardHint:'Double-click: new frame · drag the dot on a card edge onto another card: arrow · paste/drop an image onto a card',
 boardPick:'Storyboard board',boardNameLabel:'Board name',boardNameDefault:'Storyboard {n}',
 boardNew:'New board',boardDelete:'Delete board',boardDeleteConfirm:'Delete board “{name}” with all its frames and arrows?',
-boardAddCard:'Add frame',boardFromShots:'From shot list',boardGrid:'Grid',boardChain:'Chain in order',
+boardAddCard:'Add frame',boardFromShots:'From shot list',boardGrid:'Grid',boardGrid2Rows:'Grid · 2 rows',boardChain:'Chain in order',
 boardClearArrows:'Clear arrows',boardSnap:'Snap',boardCardSize:'Card size',boardFit:'Fit',boardMore:'Board options',
 boardCardAdded:'Frame {code} on the board.',boardFromShotsDone:'{cards} frame(s) on the board, {arrows} arrow(s) chained.',
 boardNoShots:'No shots yet — add shots in Production first.',
@@ -900,6 +900,7 @@ boardArrowAdded:'{from} → {to} connected.',boardArrowExists:'That arrow alread
 boardNoScene:'No scene',boardLinked:'Linked to shot list',boardLinkedHint:'Linked to the shot list — edits sync both ways.',
 boardCreateShot:'Create shot from frame',boardShotCreated:'Shot created from {code}.',
 boardDuplicate:'Duplicate frame',boardSelectedCount:'{count} frames selected',
+accentLabel:'Accent color',updManualDownload:'Download manually',updAttemptedNote:'Silent update was already tried for this version. Use manual download if it did not install.',accentCustom:'Custom',boardModeFrames:'Frames',boardModeScript:'Script blocks',boardScriptHint:'Build the whole script here: add blocks, edit text, drag to reorder — order here is script order, synced both ways.',boardAddBlock:'Add block',boardBlockKind_sceneHeading:'Scene',boardBlockKind_action:'Action',boardBlockKind_character:'Character',boardBlockKind_dialogue:'Dialogue',boardBlockKind_parenthetical:'Parenthetical',boardBlockKind_transition:'Transition',boardBlockKind_shot:'Shot',boardBlockMoveL:'Move earlier',boardBlockMoveR:'Move later',boardBlockText:'Block text',boardScriptEmpty:'No script blocks yet. Add a Scene block to start building the script from the board.',boardPreview:'Live script preview',boardKeysHint:'Enter = next block · Tab = change kind · Ctrl+Enter = new scene',
 boardPngFailed:'Could not render the board PNG.',
 sbExportTitle:'Export storyboard',sbExportNote:'Frames follow the arrow chain, then board position. CSV/JSON always include every field.',
 sbFormat:'Format',sbFmtPdf:'PDF grid',sbFmtPng:'PNG contact sheet',
@@ -1299,7 +1300,7 @@ emptyBoard:'Panou gol. Dublu-clic oriunde pentru cadrul C1, sau trimite cadre ai
 boardHint:'Dublu-clic: cadru nou · trage punctul de pe marginea cardului peste alt cadru: săgeată · lipește/aruncă o imagine pe un cadru',
 boardPick:'Panou storyboard',boardNameLabel:'Numele panoului',boardNameDefault:'Storyboard {n}',
 boardNew:'Panou nou',boardDelete:'Șterge panoul',boardDeleteConfirm:'Ștergi panoul „{name}” cu toate cadrele și săgețile lui?',
-boardAddCard:'Adaugă cadru',boardFromShots:'Din lista de cadre',boardGrid:'Grilă',boardChain:'Lanț în ordine',
+boardAddCard:'Adaugă cadru',boardFromShots:'Din lista de cadre',boardGrid:'Grilă',boardGrid2Rows:'Grilă · 2 rânduri',boardChain:'Lanț în ordine',
 boardClearArrows:'Șterge săgețile',boardSnap:'Aliniere',boardCardSize:'Mărime carduri',boardFit:'Încadrează',boardMore:'Opțiuni panou',
 boardCardAdded:'Cadrul {code} e pe panou.',boardFromShotsDone:'{cards} cadre pe panou, {arrows} săgeți în lanț.',
 boardNoShots:'Niciun cadru încă — adaugă cadre în Producție întâi.',
@@ -1314,6 +1315,7 @@ boardArrowAdded:'{from} → {to} legate.',boardArrowExists:'Săgeata asta exist�
 boardNoScene:'Fără scenă',boardLinked:'Legat de lista de cadre',boardLinkedHint:'Legat de lista de cadre — editările se sincronizează în ambele sensuri.',
 boardCreateShot:'Creează cadru în listă',boardShotCreated:'Cadru creat din {code}.',
 boardDuplicate:'Duplică cadrul',boardSelectedCount:'{count} cadre selectate',
+accentLabel:'Culoare accent',updManualDownload:'Descarcă manual',updAttemptedNote:'Actualizarea silențioasă a fost deja încercată pentru versiunea asta. Folosește descărcarea manuală dacă nu s-a instalat.',accentCustom:'Personalizată',boardModeFrames:'Cadre',boardModeScript:'Blocuri scenariu',boardScriptHint:'Construiește tot scenariul aici: adaugă blocuri, editează textul, trage ca să reordonezi — ordinea de aici e ordinea scenariului, sincronizat în ambele sensuri.',boardAddBlock:'Adaugă bloc',boardBlockKind_sceneHeading:'Scenă',boardBlockKind_action:'Acțiune',boardBlockKind_character:'Personaj',boardBlockKind_dialogue:'Dialog',boardBlockKind_parenthetical:'Paranteză',boardBlockKind_transition:'Tranziție',boardBlockKind_shot:'Cadru',boardBlockMoveL:'Mută mai devreme',boardBlockMoveR:'Mută mai târziu',boardBlockText:'Textul blocului',boardScriptEmpty:'Niciun bloc încă. Adaugă un bloc Scenă ca să construiești scenariul de pe panou.',boardPreview:'Previzualizare scenariu live',boardKeysHint:'Enter = bloc următor · Tab = schimbă tipul · Ctrl+Enter = scenă nouă',
 boardPngFailed:'Nu am putut randa PNG-ul panoului.',
 sbExportTitle:'Exportă storyboard',sbExportNote:'Cadrele urmează lanțul de săgeți, apoi poziția pe panou. CSV/JSON includ mereu toate câmpurile.',
 sbFormat:'Format',sbFmtPdf:'PDF grilă',sbFmtPng:'PNG contact sheet',
@@ -1987,7 +1989,9 @@ function showAutocomplete(b, ta) {
     items = qaCueSuggestions(b.text, L.characterNames(state.blocks));
   } else if (b.kind === 'transition') {
     items = L.transitionSuggestions(b.text);
-  } else if (b.kind === 'sceneHeading') {
+  } else if (b.kind === 'sceneHeading' ||
+      ((b.kind === 'action' || b.kind === 'general') &&
+       /^(i|in|int|int\.|e|ex|ext|ext\.|est|int\.\/ext\.?)$/i.test(b.text.trim()))) {
     const t = b.text.trim().toUpperCase();
     const times = ['DAY','NIGHT','DAWN','DUSK','CONTINUOUS','LATER','MOMENTS LATER'];
     const timePart = t.match(/-\s*([A-Z ]*)$/);
@@ -2020,7 +2024,7 @@ function moveAc(d) { acIndex = Math.max(0, Math.min(acItems.length - 1, acIndex 
     el.classList.toggle('hl', i === acIndex);
     el.setAttribute('aria-selected', i === acIndex ? 'true' : 'false'); });
   if (acTa && acItems.length) acTa.setAttribute('aria-activedescendant', 'acOpt' + acIndex); }
-function acceptAc(b, ta) { if (acIndex < 0) acIndex = 0; pushUndo(true); b.text = acItems[acIndex]; maybeConvertSlugline(b, null); hideAc(); markDirty(); renderEditor(b.id); applyAutoContdAndRefresh(); }
+function acceptAc(b, ta) { if (acIndex < 0) acIndex = 0; pushUndo(true); b.text = acItems[acIndex]; if (/^(INT\.|EXT\.|INT\.\/EXT\.)/.test(b.text)) b.kind = 'sceneHeading'; maybeConvertSlugline(b, null); hideAc(); markDirty(); renderEditor(b.id); applyAutoContdAndRefresh(); }
 function hideAc() { $('#autocomplete').hidden = true; acItems = []; acIndex = -1;
   if (acTa) { acTa.setAttribute('aria-expanded', 'false');
     acTa.removeAttribute('aria-activedescendant'); acTa = null; } }
@@ -2589,8 +2593,47 @@ $('#addScene').addEventListener('click', () => { pushUndo(true);
   const nb = L.block('sceneHeading', 'INT. '); state.blocks.push(nb, L.block('action', ''));
   selSceneId = nb.id; switchView('editor'); markDirty(); renderEditor(nb.id); });
 $('#titleInput').addEventListener('input', e => { state.title = e.target.value; markDirty(); scheduleChrome(); });
+
+/* Accent color customization: presets + custom hex, persisted,
+   accentText derived for contrast on dark vs light/sepia themes. */
+const ACCENTS = { orange:'#e86a10', red:'#dc2626', blue:'#2563eb', teal:'#0d9488',
+  green:'#16a34a', purple:'#7c3aed', pink:'#db2777', gold:'#b8860b' };
+function accentLuminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  return .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255);
+}
+function accentShade(hex, amt) { // amt -1..1 toward black/white
+  const n = parseInt(hex.slice(1), 16);
+  const mix = v => Math.round(amt > 0 ? v + (255 - v) * amt : v * (1 + amt));
+  return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255]
+    .map(v => mix(v).toString(16).padStart(2, '0')).join('');
+}
+function currentAccent() {
+  try { const v = localStorage.getItem('scenarist-accent');
+    if (v && /^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase(); } catch (e) {}
+  return ACCENTS.orange;
+}
+function applyAccent(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = ACCENTS.orange;
+  hex = hex.toLowerCase();
+  const dark = document.body.dataset.theme !== 'light' &&
+    document.body.dataset.theme !== 'sepia';
+  // accentText: lighten on dark until readable, darken on light/sepia
+  let text = hex, guard = 0;
+  while (guard++ < 12) {
+    const lum = accentLuminance(text);
+    if (dark && lum < .18) text = accentShade(text, .18);
+    else if (!dark && lum > .10) text = accentShade(text, -.18);
+    else break;
+  }
+  document.body.style.setProperty('--accent', hex);
+  document.body.style.setProperty('--accentText', text);
+  try { localStorage.setItem('scenarist-accent', hex); } catch (e) {}
+  return hex;
+}
 const THEMES = ['dark','light','sepia'];
-function setTheme(t) { document.body.dataset.theme = THEMES.includes(t) ? t : 'dark';
+function setTheme(t) { document.body.dataset.theme = THEMES.includes(t) ? t : 'dark'; applyAccent(currentAccent());
   try { localStorage.setItem('scenarist-theme', document.body.dataset.theme); } catch (e) {}
   if (typeof renderSettingsPop === 'function' && !$('#settingsPop').hidden) renderSettingsPop(); }
 function cycleTheme() { setTheme(THEMES[(THEMES.indexOf(document.body.dataset.theme) + 1) % 3]); }
@@ -4124,6 +4167,7 @@ async function attachShotImage(shotId) {
    (pushUndo snapshots whole state). Model: logic.js board* (core mirror). */
 let boardPan = { x: 30, y: 30 }, boardZoom = 1;
 let boardSel = new Set(), boardSelArrow = null;
+let boardMode = 'frames'; // 'frames' | 'script' (build script from blocks)
 let boardSnap = false;
 try { boardSnap = localStorage.getItem('scenarist-board-snap') === '1'; } catch (e) {}
 function ensureBoards(st) {
@@ -4313,12 +4357,12 @@ function renderWriteStrip(force) {
               ? '<img class="wsImg" src="' + esc(qaSafeImageSrc(f.image))
                 + '" alt="" draggable="false">'
               : '<span class="wsGen" aria-hidden="true"><span>' + esc(f.code)
-                + '</span><b>' + esc(f.size || 'CU') + '</b></span>')
+                + '</span><b>' + esc(f.size || '') + '</b></span>')
             + '<span class="wsOpen" aria-hidden="true">' +
               esc(PT('writeStripOpenShort')) + '</span>'
             + '<span class="wsMeta"><b>' + esc(f.code) + '</b><small>'
             + esc(meta) + '</small></span>'
-            + '<small class="wsDesc">' + esc(f.description) + '</small></button>';
+            + ((scene && f.description && f.description.trim().toUpperCase() === (scene.heading||'').trim().toUpperCase()) ? '' : '<small class="wsDesc">' + esc(f.description) + '</small>') + '</button>';
         }).join('')
       + '<button type="button" class="wsFrame wsAddFrame" id="wsAddFrame" title="'
       + esc(PT('writeStripAdd')) + '" aria-label="' + esc(PT('writeStripAdd'))
@@ -4755,10 +4799,10 @@ function drawBoardArrows(temp) {
       (a.style === 'dashed' ? ' stroke-dasharray="7 6"' : '') +
       ' marker-end="url(#bah' + mi + ')"/>' +
       (a.label ? '<rect class="boardArrowPill" x="' + (mid.x - lw / 2) +
-        '" y="' + (mid.y - 21) + '" width="' + lw +
+        '" y="' + (mid.y - 26) + '" width="' + lw +
         '" height="18" rx="9"/>' +
         '<text class="boardArrowLabel" x="' + mid.x + '" y="' +
-        (mid.y - 8) + '">' + esc(a.label) + '</text>' : '');
+        (mid.y - 13) + '">' + esc(a.label) + '</text>' : '');
   }
   if (temp) html += '<path class="boardArrow temp" d="' + temp + '"/>';
   svg.innerHTML = html;
@@ -4882,6 +4926,141 @@ function boardInspectorHTML() {
         esc(PT('deleteLabel')) + '</button></div>';
   return '';
 }
+
+/* ---- Script blocks mode: build the whole script from the board ----
+   Blocks ARE state.blocks (same objects), so edits/reorder here sync to
+   the Write editor and vice versa; chain order = script order. */
+const SCRIPT_BLOCK_KINDS = ['sceneHeading','action','character','dialogue','parenthetical','transition','shot'];
+const SCRIPT_BLOCK_DEFAULTS = { sceneHeading:'INT. LOCATION - DAY', action:'', character:'NAME',
+  dialogue:'', parenthetical:'(beat)', transition:'CUT TO:', shot:'CLOSE UP - ' };
+function scriptBlocksHTML() {
+  const kinds = SCRIPT_BLOCK_KINDS.map(k =>
+    '<button type="button" data-add-block="' + k + '">+ ' +
+    esc(PT({sceneHeading:'boardBlockKind_sceneHeading',action:'boardBlockKind_action',character:'boardBlockKind_character',dialogue:'boardBlockKind_dialogue',parenthetical:'boardBlockKind_parenthetical',transition:'boardBlockKind_transition',shot:'boardBlockKind_shot'}[k])) + '</button>').join('');
+  const cards = state.blocks.map((b, i) =>
+    '<div class="scriptBlock kind-' + esc(b.kind) + '" data-script-block="' + esc(b.id) +
+    '" draggable="true">'
+    + '<div class="scriptBlockHead"><span class="scriptBlockNum">' + (i + 1) + '</span>'
+    + '<select data-block-kind="' + esc(b.id) + '" aria-label="' + esc(PT('boardAddBlock')) + '">'
+    + SCRIPT_BLOCK_KINDS.concat(['general','centered','lyric','section','synopsis']
+        .filter(k => k === b.kind))
+        .map(k => '<option value="' + k + '"' + (b.kind === k ? ' selected' : '') + '>' +
+          esc(PT({sceneHeading:'boardBlockKind_sceneHeading',action:'boardBlockKind_action',character:'boardBlockKind_character',dialogue:'boardBlockKind_dialogue',parenthetical:'boardBlockKind_parenthetical',transition:'boardBlockKind_transition',shot:'boardBlockKind_shot'}[k] || 'boardBlockKind_action')) + '</option>').join('')
+    + '</select>'
+    + '<button type="button" data-block-move="' + esc(b.id) + ':-1" title="' +
+      esc(PT('boardBlockMoveL')) + '" aria-label="' + esc(PT('boardBlockMoveL')) + '">←</button>'
+    + '<button type="button" data-block-move="' + esc(b.id) + ':1" title="' +
+      esc(PT('boardBlockMoveR')) + '" aria-label="' + esc(PT('boardBlockMoveR')) + '">→</button>'
+    + '<button type="button" class="del" data-block-del="' + esc(b.id) +
+      '" aria-label="' + esc(PT('deleteLabel')) + '">x</button></div>'
+    + '<textarea data-block-text="' + esc(b.id) + '" rows="3" aria-label="' +
+      esc(PT('boardBlockText')) + '" placeholder="' +
+      esc(SCRIPT_BLOCK_DEFAULTS[b.kind] || '') + '">' + esc(b.text) + '</textarea>'
+    + (i < state.blocks.length - 1 ? '<span class="scriptBlockArrow" aria-hidden="true">→</span>' : '')
+    + '</div>').join('');
+  const preview = state.blocks.map(b =>
+    '<div class="sbPrev kind-' + esc(b.kind) + '">' + esc(b.text || ' ') + '</div>').join('');
+  return '<div class="scriptBlocksBar"><span class="boardHint">' + esc(PT('boardScriptHint')) +
+    ' ' + esc(PT('boardKeysHint')) +
+    '</span><span class="scriptBlocksAdd">' + kinds + '</span></div>'
+    + '<div class="scriptBlocksWrap"><div id="scriptBlocks">' + (state.blocks.length ? cards
+      : '<div class="boardEmpty">' + esc(PT('boardScriptEmpty')) + '</div>') + '</div>'
+    + '<aside class="scriptPreview" aria-label="' + esc(PT('boardPreview')) +
+      '"><h4>' + esc(PT('boardPreview')) + '</h4><div class="scriptPreviewPage">' +
+      preview + '</div></aside></div>';
+}
+function scriptBlockCommit(focusId) {
+  markDirty(); syncSceneCardsNow(); renderStoryboard(); renderWriteStrip(); renderStats();
+  if (focusId) { const t = document.querySelector('[data-block-text="' + selAttr(focusId) + '"]');
+    if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+}
+function wireScriptBlocks() {
+  document.querySelectorAll('[data-add-block]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      pushUndo(true);
+      const kind = btn.dataset.addBlock;
+      const nb = L.block(kind, SCRIPT_BLOCK_DEFAULTS[kind] || '');
+      // a lone empty placeholder action is replaced, not kept as noise
+      if (state.blocks.length === 1 && !state.blocks[0].text.trim() &&
+          state.blocks[0].kind === 'action') state.blocks = [nb];
+      else state.blocks.push(nb);
+      scriptBlockCommit(nb.id);
+    }));
+  document.querySelectorAll('[data-block-text]').forEach(t => {
+    t.addEventListener('keydown', e => {
+      const b = state.blocks.find(x => x.id === t.dataset.blockText); if (!b) return;
+      const NEXT = { sceneHeading:'action', action:'action', character:'dialogue',
+        dialogue:'action', parenthetical:'dialogue', transition:'sceneHeading', shot:'action' };
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault(); pushUndo(true); b.text = t.value;
+        const kind = e.ctrlKey || e.metaKey ? 'sceneHeading' : (NEXT[b.kind] || 'action');
+        const nb = L.block(kind, SCRIPT_BLOCK_DEFAULTS[kind] || '');
+        state.blocks.splice(state.blocks.indexOf(b) + 1, 0, nb);
+        scriptBlockCommit(nb.id);
+      } else if (e.key === 'Tab') {
+        e.preventDefault(); pushUndo(true); b.text = t.value;
+        const i = SCRIPT_BLOCK_KINDS.indexOf(b.kind);
+        b.kind = SCRIPT_BLOCK_KINDS[(i + (e.shiftKey ? -1 : 1) + SCRIPT_BLOCK_KINDS.length) % SCRIPT_BLOCK_KINDS.length];
+        scriptBlockCommit(b.id);
+      }
+    });
+    t.addEventListener('input', () => { // live preview while typing
+      const b = state.blocks.find(x => x.id === t.dataset.blockText); if (!b) return;
+      b.text = t.value;
+      const idx = state.blocks.indexOf(b);
+      const prev = document.querySelectorAll('.sbPrev')[idx];
+      if (prev) { prev.textContent = t.value || ' '; prev.className = 'sbPrev kind-' + b.kind; }
+    });
+    t.addEventListener('change', () => {
+      const b = state.blocks.find(x => x.id === t.dataset.blockText); if (!b) return;
+      pushUndo(true); b.text = t.value; scriptBlockCommit();
+    });
+  });
+  document.querySelectorAll('[data-block-kind]').forEach(sel =>
+    sel.addEventListener('change', () => {
+      const b = state.blocks.find(x => x.id === sel.dataset.blockKind); if (!b) return;
+      pushUndo(true); b.kind = sel.value; scriptBlockCommit(b.id);
+    }));
+  document.querySelectorAll('[data-block-del]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      pushUndo(true);
+      state.blocks = state.blocks.filter(x => x.id !== btn.dataset.blockDel);
+      if (!state.blocks.length) state.blocks = [L.block('action', '')];
+      scriptBlockCommit();
+    }));
+  document.querySelectorAll('[data-block-move]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      const [id, d] = btn.dataset.blockMove.split(':');
+      const i = state.blocks.findIndex(x => x.id === id);
+      const j = i + Number(d);
+      if (i < 0 || j < 0 || j >= state.blocks.length) return;
+      pushUndo(true);
+      [state.blocks[i], state.blocks[j]] = [state.blocks[j], state.blocks[i]];
+      scriptBlockCommit(id);
+    }));
+  // drag to reorder: drop on a card moves the dragged block to its slot
+  let dragId = null;
+  document.querySelectorAll('[data-script-block]').forEach(card => {
+    card.addEventListener('dragstart', e => {
+      if (e.target.closest('textarea,select,button')) { e.preventDefault(); return; }
+      dragId = card.dataset.scriptBlock;
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', dragId); } catch (err) {}
+    });
+    card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('dropHint'); });
+    card.addEventListener('dragleave', () => card.classList.remove('dropHint'));
+    card.addEventListener('drop', e => {
+      e.preventDefault(); card.classList.remove('dropHint');
+      const from = state.blocks.findIndex(x => x.id === dragId);
+      const to = state.blocks.findIndex(x => x.id === card.dataset.scriptBlock);
+      if (from < 0 || to < 0 || from === to) return;
+      pushUndo(true);
+      const [moved] = state.blocks.splice(from, 1);
+      state.blocks.splice(to, 0, moved);
+      scriptBlockCommit(moved.id);
+    });
+  });
+}
 function renderStoryboard() {
   const el = $('#storyboard'); if (!el) return;
   ensureBoards(state); syncSceneCardsNow(); boardSyncLinked();
@@ -4900,9 +5079,12 @@ function renderStoryboard() {
     + boards.map(b => '<option value="' + esc(b.id) + '"' +
         (b.id === board.id ? ' selected' : '') + '>' + esc(b.name) +
         ' (' + b.cards.length + ')</option>').join('') + '</select>'
+    + '<span class="boardModeToggle" role="group">'
+    + '<button type="button" data-board-mode="frames"' + (boardMode === 'frames' ? ' class="sel" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(PT('boardModeFrames')) + '</button>'
+    + '<button type="button" data-board-mode="script"' + (boardMode === 'script' ? ' class="sel" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(PT('boardModeScript')) + '</button></span>'
     + '<span class="boardSpacer"></span>'
-    + '<button type="button" id="boardAdd" class="primary">' + icon('plus', 14) +
-      '<span class="btnLabel">' + esc(PT('boardAddCard')) + '</span></button>'
+    + (boardMode === 'frames' ? '<button type="button" id="boardAdd" class="primary">' : '<span hidden><button type="button" id="boardAdd" class="primary">') + icon('plus', 14) +
+      '<span class="btnLabel">' + esc(PT('boardAddCard')) + '</span></button>' + (boardMode === 'frames' ? '' : '</span>')
     + '<button type="button" id="boardMore" aria-haspopup="true" aria-expanded="false" title="' +
       esc(PT('boardMore')) + '" aria-label="' + esc(PT('boardMore')) + '">' +
       icon('more', 16) + '</button>'
@@ -4917,6 +5099,7 @@ function renderStoryboard() {
     + '<button type="button" id="boardFromShots">' + icon('shot', 14) +
       '<span class="btnLabel">' + esc(PT('boardFromShots')) + '</span></button>'
     + '<button type="button" id="boardGrid">' + esc(PT('boardGrid')) + '</button>'
+    + '<button type="button" id="boardGrid2Rows">' + esc(PT('boardGrid2Rows')) + '</button>'
     + '<button type="button" id="boardChain">' + esc(PT('boardChain')) + '</button>'
     + '<button type="button" id="boardClearArrows">' + esc(PT('boardClearArrows')) + '</button>'
     + '<label class="boardSnap"><input type="checkbox" id="boardSnap"' +
@@ -4936,7 +5119,7 @@ function renderStoryboard() {
     + '<button type="button" id="boardPdf">' + icon('pdf', 14) +
       '<span class="btnLabel">' + esc(PT('exportStoryboardPdf')) + '</span></button>'
     + '</div></div>'
-    + boardInspectorHTML()
+    + (boardMode === 'script' ? scriptBlocksHTML() : boardInspectorHTML()
     + '<div id="boardCanvas" class="boardCards' + (board.cardSize || 'S') +
     '" tabindex="0" aria-label="' + esc(PT('storyboardLabel')) + '">'
     + '<div id="boardWorld"><svg id="boardSvg"></svg>'
@@ -4952,9 +5135,18 @@ function renderStoryboard() {
     + '<div id="boardMinimap" aria-hidden="true"></div></div>'
     + (hintOff ? '' : '<div class="boardHintBar"><span>' + esc(PT('boardHint')) +
         '</span><button type="button" id="boardHintOff" aria-label="' +
-        esc(PT('closeLabel')) + '">x</button></div>');
-  applyBoardTransform(); drawBoardArrows();
-  wireBoard();
+        esc(PT('closeLabel')) + '">x</button></div>'));
+  if (boardMode === 'script') {
+    document.querySelectorAll('[data-board-mode]').forEach(b =>
+      b.addEventListener('click', () => { boardMode = b.dataset.boardMode; renderStoryboard(); }));
+    const more = $('#boardMore'); if (more) more.hidden = true;
+    wireScriptBlocks();
+  } else {
+    applyBoardTransform(); drawBoardArrows();
+    wireBoard();
+    document.querySelectorAll('[data-board-mode]').forEach(b =>
+      b.addEventListener('click', () => { boardMode = b.dataset.boardMode; renderStoryboard(); }));
+  }
   renderWriteStrip();
 }
 function boardCommit() { markDirty(); renderStoryboard(); }
@@ -5092,6 +5284,7 @@ function wireBoard() {
   });
   on('#boardFromShots', 'click', boardAddFromShots);
   on('#boardGrid', 'click', () => { pushUndo(true); L.boardLayoutGrid(board, 4); boardCommit(); boardFit(); });
+  on('#boardGrid2Rows', 'click', () => { pushUndo(true); L.boardLayoutGridRows(board, 2); boardCommit(); boardFit(); });
   on('#boardChain', 'click', () => {
     pushUndo(true);
     const shotOrder = state.shots.map(sh => sh.id);
@@ -5342,16 +5535,28 @@ function wireBoardCanvas(canvas, board) {
   function startArrowDrag(e, fromId) {
     e.preventDefault(); e.stopPropagation();
     canvas.classList.add('boardDragging');
-    const from = boardCardById(fromId); if (!from) return;
+    const srcHandle = canvas.querySelector('[data-board-handle="' + selAttr(fromId) + '"]');
+    if (srcHandle) srcHandle.classList.add('dragSrc');
+    const from = boardCardById(fromId); if (!from) { canvas.classList.remove('boardDragging'); return; }
     const move = ev => {
       const p = boardToWorld(ev);
       const ghost = { x: p.x - boardDims().w, y: p.y - boardDims().h / 2 };
       drawBoardArrows(L.boardArrowPath(from, ghost, boardDims()));
     };
-    const up = ev => {
+    const cleanup = () => {
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
+      document.removeEventListener('keydown', escKey);
+      window.removeEventListener('blur', cancel);
       canvas.classList.remove('boardDragging');
+      if (srcHandle) srcHandle.classList.remove('dragSrc');
+    };
+    const cancel = () => { cleanup(); drawBoardArrows(); };
+    const escKey = ev => { if (ev.key === 'Escape') cancel(); };
+    document.addEventListener('keydown', escKey);
+    window.addEventListener('blur', cancel);
+    const up = ev => {
+      cleanup();
       const targetEl = document.elementFromPoint(ev.clientX, ev.clientY);
       const cardEl = targetEl && targetEl.closest
         ? targetEl.closest('.boardCard') : null;
@@ -6853,7 +7058,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.5';
+const APP_VERSION = '2.4.6';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -6926,6 +7131,9 @@ function openUpdateModal(res) {
     '<p>' + esc(T('currentVersion')) + ': <b>' + APP_VERSION + '</b>' +
     (res ? '<br>' + esc(T('latestVersion')) + ': <b>' + esc(res.latest) + '</b>' : '') + '</p>' +
     (res && res.notes ? '<p style="color:var(--muted)">' + esc(res.notes) + '</p>' : '') +
+    (res && (() => { try { const a = JSON.parse(localStorage.getItem('scenarist-update-attempted') || 'null');
+      return a && a.version === res.latest; } catch (e) { return false; } })()
+      ? '<p style="color:var(--muted)">' + esc(PT('updAttemptedNote')) + '</p>' : '') +
     (!res ? '<p style="color:var(--muted)">' + (lang() === 'ro' ?
       'Actualizările vin din GitHub Releases (FredyIBBI/scenarist), cu verificare sha256 a installerului.' :
       'Updates come from GitHub Releases (FredyIBBI/scenarist), with sha256 verification of the installer.') + '</p>' : '') +
@@ -6944,6 +7152,7 @@ function openUpdateModal(res) {
     '<div class="docBtns">' +
     (res && res.url && /^[0-9a-fA-F]{64}$/.test(res.sha256 || '')
       ? '<button id="updDownload" class="primary">' + esc(T('updInstallRestart')) + '</button>' : '') +
+    (res ? '<button id="updManual">' + esc(PT('updManualDownload')) + '</button>' : '') +
     '<button id="updCancel" hidden>' + esc(T('updCancel')) + '</button>' +
     '<button id="updCheck">' + esc(T('checkForUpdates')) + '</button>' +
     '<button id="updClose">' + esc(res ? T('updPostpone') : T('close')) + '</button></div>');
@@ -6964,6 +7173,12 @@ function openUpdateModal(res) {
       JSON.stringify({ version: res.latest, at: Date.now() })); } catch (e) {} }
     closeDocModal(); });
   $('#updCheck').addEventListener('click', () => { saveUpd(); closeDocModal(); checkForUpdates(true); });
+  const manualBtn = $('#updManual');
+  if (manualBtn) manualBtn.addEventListener('click', () => {
+    const url = 'https://github.com/FredyIBBI/scenarist/releases/tag/v' + (res.latest || '');
+    if (window.api && window.api.openExternal) window.api.openExternal(url);
+    else window.open(url, '_blank');
+  });
   const dl = $('#updDownload');
   if (dl) dl.addEventListener('click', async () => {
     saveUpd();
@@ -6993,6 +7208,8 @@ function openUpdateModal(res) {
       // Dirty-safe: flush autosave/session before silent install+restart.
       try { persistNow(); } catch (e) {}
       phase('updRestarting', 100);
+      try { localStorage.setItem('scenarist-update-attempted',
+        JSON.stringify({ version: res.latest, at: Date.now() })); } catch (e) {}
       const ir = window.api.installUpdateSilent
         ? await window.api.installUpdateSilent(r.path)
         : await window.api.launchUpdate(r.path);
@@ -7163,6 +7380,16 @@ function renderSettingsPop() {
   pop.innerHTML = '<h3>' + icon('settings', 15) + '<span>' + esc(T('settingsTitle')) + '</span></h3>'
     + '<div class="setRow">' + setLabel('theme', T('theme')) +
       seg('settheme', [['dark',T('themeDark')],['light',T('themeLight')],['sepia',T('themeSepia')]], theme) + '</div>'
+    + '<div class="setRow">' + setLabel('theme', PT('accentLabel')) +
+      '<span class="accentSwatches">' + Object.entries(ACCENTS).map(([name, hex]) =>
+        '<button type="button" data-accent="' + hex + '" title="' + name +
+        '" aria-label="' + name + '" aria-pressed="' + (currentAccent() === hex) +
+        '" class="accentSwatch' + (currentAccent() === hex ? ' sel' : '') +
+        '" style="background:' + safeColor(hex) + '"></button>').join('') +
+      '<input type="color" id="accentCustom" value="' + currentAccent() +
+      '" title="' + esc(PT('accentCustom')) + '" aria-label="' + esc(PT('accentCustom')) + '">' +
+      '<input type="text" id="accentHex" value="' + currentAccent() +
+      '" maxlength="7" spellcheck="false" aria-label="' + esc(PT('accentCustom')) + '"></span></div>'
     + '<div class="setRow">' + setLabel('language', T('language')) +
       seg('setlang', [['en','English'],['ro','Română']], lang()) + '</div>'
     + '<div class="setRow">' + setLabel('zoom', T('zoom')) + '<div class="zoomCtl">' +
@@ -7207,6 +7434,16 @@ function renderSettingsPop() {
       esc(PT('tutorialReplay')) + '</span></button></div>';
   pop.querySelectorAll('[data-settheme]').forEach(b =>
     b.addEventListener('click', () => setTheme(b.dataset.settheme)));
+  pop.querySelectorAll('[data-accent]').forEach(b =>
+    b.addEventListener('click', () => { applyAccent(b.dataset.accent); renderSettingsPop(); }));
+  const acCustom = $('#accentCustom');
+  if (acCustom) acCustom.addEventListener('input', e => applyAccent(e.target.value));
+  const acHex = $('#accentHex');
+  if (acHex) acHex.addEventListener('change', e => {
+    let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+    if (/^#[0-9a-f]{6}$/i.test(v)) { applyAccent(v); renderSettingsPop(); }
+    else e.target.value = currentAccent();
+  });
   pop.querySelectorAll('[data-setlang]').forEach(b =>
     b.addEventListener('click', () => { setLanguage(b.dataset.setlang); renderSettingsPop(); }));
   $('#setZoomIn').addEventListener('click', () => setZoom(zoom + .1));

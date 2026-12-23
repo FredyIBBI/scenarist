@@ -70,6 +70,20 @@ test('board: grid + chain layout with arrows, idempotent chain', () => {
   assert.equal(L.boardLayoutChain(b, cards.map(c => c.id), 2), 0);
 });
 
+test('board: grid 2 rows lays square-ish cards in exactly two rows', () => {
+  const b = L.normalizeBoards(null).boards[0];
+  const cards = Array.from({ length: 8 }, () => L.boardAddCard(b));
+  assert.equal(L.boardLayoutGridRows(b, 2), 4);
+  assert.equal(new Set(cards.map(c => c.y)).size, 2);
+  assert.equal(new Set(cards.map(c => c.x)).size, 4);
+  assert.deepEqual(cards.slice(0, 4).map(c => c.y), [40, 40, 40, 40]);
+  assert.ok(cards[4].y > cards[0].y && cards[4].x === cards[3].x); // snake: drops under C4
+  const odd = L.normalizeBoards(null).boards[0];
+  const seven = Array.from({ length: 7 }, () => L.boardAddCard(odd));
+  assert.equal(L.boardLayoutGridRows(odd, 2), 4);
+  assert.equal(new Set(seven.map(c => c.y)).size, 2);
+});
+
 test('board: normalize repairs corrupt state, image validation', () => {
   const st = L.normalizeState({ blocks: [{ kind: 'action', text: 'x' }],
     boards: { activeId: 'nope', boards: [

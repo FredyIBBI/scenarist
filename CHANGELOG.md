@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.4.6
+
+- **Script blocks mode** on the storyboard (Frames | Script blocks toggle):
+  build the whole script from blocks — Scene/Action/Character/Dialogue/
+  Transition/Shot, add/edit/reorder (drag or arrows)/delete; block order is
+  script order, synced both ways with Write.
+- Board fixes from Fredy's screenshot: connector dots small and hover-only
+  (arrow drag cancels cleanly on Escape/blur — no stuck dots or stray dashed
+  arrow), selected-card meta (CU/Static/Lens) never clipped, arrow labels
+  lifted off handles.
+- **SmartType sluglines from action blocks**: typing i/int suggests INT.,
+  e/ext suggests EXT. (accepting converts the block); character, location
+  and transition suggestions unchanged.
+- **Accent color** in Settings: orange (default), red, blue, teal, green,
+  purple, pink, gold or custom hex; persisted, contrast-adjusted per theme.
+
+- Storyboard **Grid · 2 rows** layout (board ⋮ menu): square-ish cards in
+  exactly two snake rows, elegant thin arrows between them; the row-break
+  arrow drops straight down (bottom → top) instead of crossing cards.
+
 ## 2.4.5
 
 - Elegant storyboard arrows restored: transition arrows (CUT TO: etc.) are

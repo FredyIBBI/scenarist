@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('api', {
   // one, even if the renderer does not pass it back)
   downloadUpdate: (url, sha256) => ipcRenderer.invoke('update:download', url, sha256),
   launchUpdate: (p) => ipcRenderer.invoke('update:launch', p),
+  openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
   // Silent in-app update: progress events + cancel + /S install + restart.
   onUpdateProgress: (cb) => { if (typeof cb === 'function')
     ipcRenderer.on('update:progress', (_e, d) => cb(d)); },

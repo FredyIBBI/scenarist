@@ -1,0 +1,63 @@
+'use strict';
+const { app, BrowserWindow } = require('electron');
+const fs = require('fs'); const path = require('path');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass=0, fail=0; const check=(n,ok,x)=>{console.log((ok?'PASS':'FAIL')+' '+n+(x?' — '+x:'')); ok?pass++:fail++;};
+const OUT=path.join(__dirname,'..','qa-screenshots');
+app.setPath('userData', fs.mkdtempSync(path.join(require('os').tmpdir(),'scenarist-qa-')));
+app.disableHardwareAcceleration();
+app.whenReady().then(async()=>{
+ const win=new BrowserWindow({width:1440,height:900,show:false,webPreferences:{preload:path.join(__dirname,'..','app','preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+ const errors=[]; win.webContents.on('console-message',(_e,l,m)=>{if(l>=3)errors.push(m);});
+ const js=c=>win.webContents.executeJavaScript(c);
+ await win.loadFile(path.join(__dirname,'..','app','index.html'));
+ await js(`try{localStorage.setItem('scenarist-tutorial-seen','1')}catch(e){} true`); await sleep(1400);
+ await js(`closeStartScreen(false); true`); await sleep(300);
+ const r=await js(`(async()=>{
+   state=L.normalizeState({title:'Blocks',blocks:[{id:'a0',kind:'action',text:''}]});
+   ensureP3(state); setTheme('dark'); setLanguage('en'); switchView('editor'); renderEditor('a0',0);
+   await new Promise(r=>setTimeout(r,300));
+   const type=async(txt)=>{const ta=document.querySelector('textarea.blk');ta.focus();ta.value=txt;
+     ta.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,150));
+     return [...document.querySelectorAll('#autocomplete div')].map(d=>d.textContent);};
+   const iSug=await type('i'); const eSug=await type('e'); const intSug=await type('int');
+   // build whole script from board blocks
+   state.blocks=[{id:'a0',kind:'action',text:''}]; switchView('storyboard'); boardMode='script'; renderStoryboard();
+   await new Promise(r=>setTimeout(r,300));
+   const add=async k=>{document.querySelector('[data-add-block="'+k+'"]').click();await new Promise(r=>setTimeout(r,150));};
+   await add('sceneHeading'); await add('action'); await add('character'); await add('dialogue'); await add('transition');
+   const setText=async(idx,val)=>{const t=document.querySelectorAll('[data-block-text]')[idx];t.value=val;t.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,150));};
+   await setText(1,'Rain on the window.'); await setText(2,'IOANA'); await setText(3,'We shoot at dawn.');
+   // reorder: move transition earlier twice via buttons
+   const kindsBefore=state.blocks.map(b=>b.kind).join(',');
+   document.querySelectorAll('[data-block-move]')[8].click(); await new Promise(r=>setTimeout(r,200));
+   const kindsAfter=state.blocks.map(b=>b.kind).join(',');
+   const script=state.blocks.map(b=>b.kind+':'+b.text).join(' | ');
+   return {iSug,eSug,intSug,kindsBefore,kindsAfter,script,
+     cards:document.querySelectorAll('.scriptBlock').length};
+ })()`);
+ check('SmartType i -> INT.', r.iSug.some(x=>x.startsWith('INT.')), JSON.stringify(r.iSug));
+ check('SmartType e -> EXT.', r.eSug.some(x=>x.startsWith('EXT.')), JSON.stringify(r.eSug));
+ check('SmartType int -> INT.', r.intSug.some(x=>x.startsWith('INT.')), JSON.stringify(r.intSug));
+ check('script built from blocks', r.script.includes('sceneHeading:INT. LOCATION - DAY')&&r.script.includes('dialogue:We shoot at dawn.'), r.script);
+ check('reorder changes script order', r.kindsBefore!==r.kindsAfter, r.kindsBefore+' -> '+r.kindsAfter);
+ await win.webContents.capturePage(); await sleep(200);
+ fs.writeFileSync(path.join(OUT,'script-blocks-v246.png'),(await win.webContents.capturePage()).toPNG());
+ const b=await js(`(async()=>{boardMode='frames';switchView('storyboard');renderStoryboard();
+   await new Promise(r=>setTimeout(r,400));
+   const hs=[...document.querySelectorAll('.boardHandle')].map(h=>getComputedStyle(h).opacity);
+   const meta=[...document.querySelectorAll('.boardCard')].map(c=>{const m=c.querySelector('.boardMeta');
+     return m?Math.round(m.getBoundingClientRect().right-c.getBoundingClientRect().right):0;});
+   return {hs,metaMax:Math.max(0,...meta),cards:document.querySelectorAll('.boardCard').length};})()`);
+ check('handles invisible at rest', b.hs.every(o=>o==='0'), JSON.stringify(b.hs));
+ check('card meta never overflows card', b.metaMax<=1, String(b.metaMax));
+ await win.webContents.capturePage(); await sleep(200);
+ fs.writeFileSync(path.join(OUT,'board-fixed-v246.png'),(await win.webContents.capturePage()).toPNG());
+ const acc=await js(`(async()=>{applyAccent('#2563eb');const dark=getComputedStyle(document.body).getPropertyValue('--accent').trim();
+ setTheme('light');const lightText=getComputedStyle(document.body).getPropertyValue('--accentText').trim();
+ const persisted=localStorage.getItem('scenarist-accent');applyAccent('#e86a10');setTheme('dark');
+ return {dark,lightText,persisted};})()`);
+ check('accent applies + persists + contrast variant', acc.dark==='#2563eb'&&acc.persisted==='#2563eb'&&acc.lightText!==acc.dark, JSON.stringify(acc));
+ check('zero console errors', errors.length===0, errors.join(' | '));
+ console.log('DONE '+pass+'/'+(pass+fail)+' pass'); app.exit(fail?1:0);
+});

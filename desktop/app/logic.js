@@ -6852,6 +6852,19 @@
       card.y = 40 + Math.floor(i / c) * (d.h + 44);
     });
   }
+  /* Fredy: square-ish cards in exactly two rows. Snake order so the
+   * row-break arrow drops straight down instead of crossing cards. */
+  function boardLayoutGridRows(board, rows) {
+    const r = Math.max(1, Math.trunc(rows) || 2);
+    const cols = Math.max(1, Math.ceil(board.cards.length / r));
+    const d = boardCardDims(board && board.cardSize);
+    board.cards.forEach((card, i) => {
+      const row = Math.floor(i / cols), col = i % cols;
+      card.x = 40 + (row % 2 ? cols - 1 - col : col) * (d.w + 44);
+      card.y = 40 + row * (d.h + 44);
+    });
+    return cols;
+  }
   function boardLayoutChain(board, orderedIds, perRow) {
     const byId = new Map(board.cards.map(c => [c.id, c]));
     const ordered = (orderedIds || []).map(id => byId.get(id)).filter(Boolean);
@@ -7185,7 +7198,17 @@
   }
   function boardArrowGeom(from, to, dims) {
     const d = dims || BOARD_CARD_SIZES.S;
-    const forward = to.x + d.w / 2 >= from.x + d.w / 2;
+    const dx = (to.x + d.w / 2) - (from.x + d.w / 2);
+    const dy = (to.y + d.h / 2) - (from.y + d.h / 2);
+    /* Row-break (snake) arrows drop bottom -> top, not diagonally. */
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < d.w / 2) {
+      const down = dy >= 0;
+      return { forward: dx >= 0, vertical: true, down,
+        x1: from.x + d.w / 2, x2: to.x + d.w / 2,
+        y1: down ? from.y + d.h : from.y,
+        y2: down ? to.y : to.y + d.h };
+    }
+    const forward = dx >= 0;
     const handle = boardHandleCenter(from, d);
     return { forward,
       x1: forward ? handle.x : from.x,
@@ -7194,6 +7217,14 @@
   }
   function boardArrowPath(from, to, dims) {
     const g = boardArrowGeom(from, to, dims);
+    if (g.vertical) {
+      const bend = Math.max(32, Math.abs(g.y2 - g.y1) / 2);
+      const dir = g.down ? 1 : -1;
+      return 'M ' + boardR(g.x1) + ' ' + boardR(g.y1) + ' C ' +
+        boardR(g.x1) + ' ' + boardR(g.y1 + bend * dir) + ', ' +
+        boardR(g.x2) + ' ' + boardR(g.y2 - bend * dir) + ', ' +
+        boardR(g.x2) + ' ' + boardR(g.y2);
+    }
     const bend = Math.max(48, Math.abs(g.x2 - g.x1) / 2);
     const dir = g.forward ? 1 : -1;
     return 'M ' + boardR(g.x1) + ' ' + boardR(g.y1) + ' C ' +
@@ -9105,7 +9136,7 @@
     BOARD_CARD_W, BOARD_CARD_H, BOARD_CARD_SIZES, boardCardDims, BOARD_IMAGE_MAX_CHARS, ARROW_COLORS, isBoardImage,
     normalizeBoards, boardActive, boardNextCode, boardDuplicateCodes,
     boardAddCard, boardDuplicateCard, boardRemoveCards, boardAddArrow,
-    boardLayoutGrid, boardLayoutChain, boardSyncShotToCard, boardSyncCardToShot,
+    boardLayoutGrid, boardLayoutGridRows, boardLayoutChain, boardSyncShotToCard, boardSyncCardToShot,
     boardCardFromShot, boardShotFromCard, boardCodesByShot, syncSceneCards, writeStripFrames, boardBounds,
     boardHandleCenter, boardArrowGeom, boardArrowPath, boardArrowMid, boardSVG, boardPrintHTML,
     SB_EXPORT_FORMATS, SB_EXPORT_SCOPES, normalizeStoryboardExportOptions,

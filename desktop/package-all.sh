@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package Scenarist 2.4.5 for Windows, Linux and macOS (Electron 35.7.5, x64).
+# Package Scenarist 2.4.6 for Windows, Linux and macOS (Electron 35.7.5, x64).
 # Usage: bash package-all.sh [win] [linux] [mac]   (no args = all three)
 # Output in ../dist/: Scenarist-Windows-x64.zip (+ Scenarist-Setup-x64.exe if
 # makensis is present), Scenarist-Linux-x64.tar.gz, Scenarist-macOS-x64.zip.
@@ -7,7 +7,7 @@
 # All builds are unsigned: SmartScreen (Windows) / Gatekeeper (macOS) will warn.
 set -euo pipefail
 ELECTRON_VERSION="35.7.5"
-APP_VERSION="2.4.5"
+APP_VERSION="2.4.6"
 cd "$(dirname "$0")"
 DESKTOP="$(pwd)"
 ROOT="$(cd .. && pwd)"

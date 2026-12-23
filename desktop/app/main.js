@@ -881,6 +881,11 @@ ipcMain.handle('update:launch', async (e, p) => { assertSender(e);
   return err ? { error: err } : { ok: true };
 });
 
+ipcMain.handle('app:openExternal', async (e, url) => { assertSender(e);
+  if (!/^https:\/\/github\.com\/FredyIBBI\/scenarist(\/|$)/.test(String(url || '')))
+    return { error: 'not-allowed' };
+  await shell.openExternal(url); return { ok: true };
+});
 ipcMain.handle('update:cancel', async (e) => { assertSender(e);
   if (!activeUpdateDownload) return { ok: false };
   activeUpdateDownload.cancelled = true;
@@ -901,11 +906,26 @@ ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
     return err ? { error: err } : { ok: true, silent: false };
   }
   const exe = process.execPath;
-  const q = v => '"' + String(v).replace(/"/g, '') + '"';
-  const cmd = 'ping -n 3 127.0.0.1 >nul & ' + q(lastDownloadedUpdate) +
-    ' /S & ping -n 2 127.0.0.1 >nul & start "" ' + q(exe);
+  /* Robust helper (Fredy loop bug: app closed, nothing installed,
+     prompt again): wait for THIS pid to exit (files unlocked), run
+     installer /S and WAIT for it, log everything, relaunch; on
+     installer failure open the wizard visibly instead of looping. */
+  const logPath = path.join(app.getPath('userData'), 'update.log');
+  const ps = [
+    "$ErrorActionPreference='Continue'",
+    "try { Wait-Process -Id " + process.pid + " -Timeout 30 } catch {}",
+    "Start-Sleep -Milliseconds 800",
+    "$p = Start-Process -FilePath '" + lastDownloadedUpdate.replace(/'/g, "''") +
+      "' -ArgumentList '/S' -Wait -PassThru",
+    "Add-Content -Path '" + logPath.replace(/'/g, "''") +
+      "' -Value ((Get-Date -Format o) + ' installer exit ' + $p.ExitCode)",
+    "if ($p.ExitCode -ne 0) { Start-Process -FilePath '" +
+      lastDownloadedUpdate.replace(/'/g, "''") + "' }",
+    "else { Start-Process -FilePath '" + exe.replace(/'/g, "''") + "' }"
+  ].join('; ');
   try {
-    const child = spawn('cmd.exe', ['/d', '/s', '/c', cmd],
+    const child = spawn('powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', ps],
       { detached: true, stdio: 'ignore', windowsHide: true });
     child.unref();
   } catch (err) { return { error: String((err && err.message) || err) }; }
