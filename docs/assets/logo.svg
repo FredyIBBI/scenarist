@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Scenarist logo: flat film-strip S, hand-authored vector (v2.2.0). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Scenarist">
+  <defs>
+    <mask id="ribbon" maskUnits="userSpaceOnUse">
+      <path d="M700 330 C620 235 465 210 395 285 C325 360 345 458 448 502 C548 545 662 568 674 668 C686 772 558 838 444 822 C358 810 302 758 292 688" fill="none" stroke="#fff" stroke-width="158" stroke-linecap="butt"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(586.7 300.0) rotate(-160.7)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(494.5 284.6) rotate(170.6)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(420.3 321.2) rotate(125.1)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(397.7 392.4) rotate(72.8)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(451.1 455.9) rotate(24.7)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(560.5 500.4) rotate(23.2)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(675.1 572.0) rotate(50.5)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(712.5 721.2) rotate(108.6)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(615.8 834.0) rotate(154.3)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(483.2 867.3) rotate(-178.7)"/>
+      <rect x="-26.0" y="-20.0" width="52" height="40" rx="9" fill="#000" transform="translate(349.9 836.3) rotate(-149.4)"/>
+    </mask>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#1B1B1E"/>
+  <rect x="0" y="0" width="1024" height="1024" fill="#E86A10" mask="url(#ribbon)"/>
+</svg>

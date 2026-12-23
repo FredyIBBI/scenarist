@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<!-- connect-src ws: only: LAN collab join is ws://ip:port (renderer builds
+     exactly that); update checks run in main over HTTPS, no renderer fetch.
+     frame-ancestors is header-only (ignored in meta) so it is omitted. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'none'; connect-src ws:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<title>Scenarist</title><link rel="icon" href="assets/favicon.ico"><link rel="stylesheet" href="styles.css"></head>
+<body data-theme="dark" class="inspector-hidden">
+<a class="skipLink" href="#pageWrap" data-i18n="skipToEditor">Skip to editor</a>
+<header id="topbar">
+  <div id="homeBtn" class="brand" role="button" tabindex="0" title="Home" data-i18n-title="homeLabel" aria-label="Home" data-i18n-aria="homeLabel"><img src="assets/logo.svg" alt="" width="26" height="26" draggable="false"></div>
+  <input id="titleInput" placeholder="Untitled" data-i18n-placeholder="untitled" spellcheck="false" aria-label="Screenplay title" data-i18n-aria="screenplayTitle">
+  <span id="dirtyDot" aria-hidden="true" hidden></span>
+  <nav id="modes" role="tablist" aria-label="Mode" data-i18n-aria="modeLabel">
+    <button data-mode="write" role="tab" aria-controls="center" aria-selected="true" class="active" aria-current="step"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 3.5l3 3L8 15H5v-3z"/><path d="M12 5l3 3"/></svg><span class="btnLabel" data-i18n="modeWrite">Write</span></button><span class="stageSep" aria-hidden="true"></span><button data-mode="plan" role="tab" aria-controls="center" aria-selected="false" tabindex="-1"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5"/><path d="M12.8 7.2l-1.6 4-4 1.6 1.6-4z"/></svg><span class="btnLabel" data-i18n="modePlan">Plan</span></button><span class="stageSep" aria-hidden="true"></span><button data-mode="produce" role="tab" aria-controls="center" aria-selected="false" tabindex="-1"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7.5h14V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3.4 4.2l13.2-1.6.5 3.4L4 7.5z"/><path d="M7 3.8l2 3.4M11.5 3.2l2 3.4"/></svg><span class="btnLabel" data-i18n="modeProduce">Produce</span></button><span class="stageSep" aria-hidden="true"></span><button data-mode="analyze" role="tab" aria-controls="center" aria-selected="false" tabindex="-1"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5v13h13"/><path d="M6 13l3.5-4 2.5 2L15.5 6"/></svg><span class="btnLabel" data-i18n="modeAnalyze">Analyze</span></button>
+  </nav>
+  <div class="topRight">
+    <span id="saveState" aria-live="polite"></span>
+    <button id="pdfBtn" class="primary" title="Export PDF (Ctrl+E)" data-i18n-title="exportPdfTitle"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 2.5h7l3 3v12H5z"/><path d="M12 2.5v3h3M10 9v5M8 12l2 2 2-2"/></svg><span class="btnLabel" data-i18n="exportPdf">Export PDF</span></button>
+    <button id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="More actions" data-i18n-aria="moreActions" title="More actions" data-i18n-title="moreActions"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="4.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+</header>
+<div id="stageBar"><span id="stagePurpose"></span><nav id="subnav" aria-label="Section" hidden></nav><span class="stageSpacer"></span><span id="stageProgress" aria-live="off"></span><span id="nextStep" hidden></span></div>
+<div id="overflowMenu" role="menu" hidden></div>
+<div id="settingsPop" role="dialog" aria-label="Settings" data-i18n-aria="settingsLabel" hidden></div>
+<div id="palette" role="dialog" aria-modal="true" aria-label="Command palette" data-i18n-aria="commandPaletteLabel" hidden>
+  <div class="paletteCard">
+    <input id="paletteInput" type="text" autocomplete="off" spellcheck="false" role="combobox"
+      aria-expanded="false" aria-controls="paletteList" aria-autocomplete="list"
+      placeholder="Type a command, view or setting…" data-i18n-placeholder="palettePlaceholderLabel"
+      aria-label="Command palette" data-i18n-aria="commandPaletteLabel">
+    <div id="paletteList" role="listbox" aria-label="Commands" data-i18n-aria="commandsLabel"></div>
+  </div>
+</div>
+<div id="snippetPicker" role="dialog" aria-modal="true" aria-label="Writing starter" data-i18n-aria="snippetTitle" hidden>
+  <div class="paletteCard snippetCard">
+    <input id="snippetInput" type="text" autocomplete="off" spellcheck="false" role="combobox"
+      aria-expanded="false" aria-controls="snippetList" aria-autocomplete="list"
+      placeholder="Search snippets" data-i18n-placeholder="snippetSearch"
+      aria-label="Writing starter" data-i18n-aria="snippetTitle">
+    <div id="snippetCats" role="group" aria-label="Category" data-i18n-aria="categoryLabel"></div>
+    <div id="snippetList" role="listbox" aria-label="Writing starter" data-i18n-aria="snippetTitle"></div>
+    <div id="snippetFoot"></div>
+  </div>
+</div>
+<div id="elementPicker" role="menu" aria-label="Element type" data-i18n-aria="elementTypeLabel" hidden></div>
+<div id="findbar" role="search" aria-label="Find and replace" data-i18n-aria="findReplaceLabel" hidden>
+  <input id="findInput" placeholder="Find" data-i18n-placeholder="findLabel" aria-label="Find" data-i18n-aria="findLabel">
+  <input id="replaceInput" placeholder="Replace with" data-i18n-placeholder="replaceWithLabel" aria-label="Replace with" data-i18n-aria="replaceWithLabel">
+  <button id="findNext"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="5"/><path d="M12.8 12.8L17 17"/></svg><span class="btnLabel" data-i18n="findNextLabel">Find next</span></button>
+  <button id="replaceOne"><span class="btnLabel" data-i18n="replaceLabel">Replace</span></button>
+  <button id="replaceAll"><span class="btnLabel" data-i18n="replaceAllLabel">Replace all</span></button>
+  <label title="Regular expression" data-i18n-title="regexTitle"><input type="checkbox" id="findRegex"> <span data-i18n="regexLabel">Regex</span></label>
+  <label title="Case sensitive" data-i18n-title="caseTitle"><input type="checkbox" id="findCase"> <span data-i18n="caseLabel">Case</span></label>
+  <span id="findNote"></span>
+  <button id="findClose" title="Close (Esc)" data-i18n-title="closeEscTitle" aria-label="Close find bar" data-i18n-aria="closeFindLabel"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+</div>
+
+
+<main id="layout">
+  <aside id="navigator">
+    <div class="navHead"><h3 data-i18n="scenes">Scenes</h3>
+      <button id="navToggle" title="Collapse navigator (Ctrl+B)" data-i18n-title="navToggleTitle" aria-expanded="true" aria-label="Collapse navigator" data-i18n-aria="collapseNavigator"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.5 4L6.5 10l6 6"/></svg></button></div>
+    <div id="sceneList"></div>
+    <button id="addScene" class="quiet"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13M3.5 6.5v8a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-8"/><path d="M6 3.8l1.8 2.7M10.5 3.8l1.8 2.7M15 3.8l1.5 2.7"/></svg><span class="btnLabel" data-i18n="newSceneLabel">+ New scene</span></button></aside>
+
+  <section id="center">
+    <div id="view-editor" class="view active" role="tabpanel"><div id="editorScroll"><div id="pageWrap" tabindex="-1"><div id="page"></div></div></div><section id="writeStrip" aria-label="Storyboard"></section></div>
+    <div id="view-corkboard" class="view" role="tabpanel"><div id="corkTools"></div><div id="cards"></div></div>
+    <div id="view-beats" class="view" role="tabpanel"><div id="beatTools"></div><div id="beatBoard"></div></div>
+    <div id="view-schedule" class="view" role="tabpanel"><div id="schedule"></div></div>
+    <div id="view-production" class="view" role="tabpanel">
+      <div class="prodGrid">
+        <div class="panel"><h2><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6.5" width="11" height="8" rx="1.5"/><path d="M14 9.5l3.5-2v6L14 11.5"/><circle cx="8.5" cy="10.5" r="2"/></svg><span data-i18n="shotListLabel">Shot List</span></h2>
+          <details class="fold"><summary data-i18n="addShotLabel">Add shot</summary><div class="foldBody"><form id="shotForm">
+            <select id="shotScene" aria-label="Scene" data-i18n-aria="sceneLabel"></select><input id="shotDesc" placeholder="Shot description (e.g. Andrei enters)" data-i18n-placeholder="shotDescPlaceholder" aria-label="Shot description" data-i18n-aria="shotDescLabel" required>
+            <select id="shotSize" aria-label="Shot size" data-i18n-aria="shotSizeLabel"><option>WS</option><option>MS</option><option selected>CU</option><option>ECU</option><option>OTS</option><option>POV</option><option>INSERT</option></select>
+            <select id="shotMove" aria-label="Camera movement" data-i18n-aria="cameraMoveLabel"><option>Static</option><option>Dolly</option><option>Handheld</option><option>Steadicam</option><option>Pan</option><option>Tilt</option><option>Crane</option><option>Tracking</option></select>
+            <input id="shotLens" placeholder="Lens (35mm)" data-i18n-placeholder="lensPlaceholder" aria-label="Lens" data-i18n-aria="lensLabel"><input id="shotNotes" placeholder="Lighting / sound note" data-i18n-placeholder="lightingPlaceholder" aria-label="Lighting / sound note" data-i18n-aria="lightingPlaceholder">
+            <button class="primary"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4v12M4 10h12"/></svg><span class="btnLabel" data-i18n="addShotLabel">Add shot</span></button></form></div></details>
+          <div id="shotTools"></div>
+          <div id="shotTable"></div>
+          <button id="shotCsv" class="quiet"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3.5v9M6.8 9.5L10 12.7l3.2-3.2"/><path d="M4 15.5h12"/></svg><span class="btnLabel" data-i18n="exportShotCsvLabel">Export Shot List CSV</span></button><button id="sbExportBtn" class="quiet"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="15" height="12" rx="1.5"/><path d="M2.5 8h15M7.5 8v8M12.5 8v8"/></svg><span class="btnLabel" data-i18n="exportStoryboard">Export storyboard…</span></button></div>
+        <div class="panel"><h2><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5H11l5.5 5.5-7.5 7.5L3.5 11z"/><circle cx="7" cy="7" r="1" fill="currentColor" stroke="none"/></svg><span data-i18n="breakdownLabel">Breakdown</span></h2>
+          <details class="fold"><summary data-i18n="tagElementLabel">Tag element</summary><div class="foldBody"><form id="tagForm">
+            <select id="tagScene" aria-label="Scene" data-i18n-aria="sceneLabel"></select>
+            <select id="tagCat" aria-label="Category" data-i18n-aria="categoryLabel"><option>Props</option><option>Cast</option><option>Extras</option><option>Wardrobe</option><option>Makeup/Hair</option><option>VFX</option><option>SFX</option><option>Sound/Music</option><option>Vehicles</option><option>Animals</option><option>Location</option></select>
+            <input id="tagLabel" placeholder="Element (e.g. pocket watch)" data-i18n-placeholder="tagPlaceholder" aria-label="Breakdown element" data-i18n-aria="tagLabelLabel" required>
+            <button class="primary"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 3.5H11l5.5 5.5-7.5 7.5L3.5 11z"/><circle cx="7" cy="7" r="1" fill="currentColor" stroke="none"/></svg><span class="btnLabel" data-i18n="tagElementLabel">Tag element</span></button></form></div></details>
+          <div id="tagTable"></div>
+          <button id="tagCsv" class="quiet"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3.5v9M6.8 9.5L10 12.7l3.2-3.2"/><path d="M4 15.5h12"/></svg><span class="btnLabel" data-i18n="exportBreakdownCsvLabel">Export Breakdown CSV</span></button></div>
+      </div>
+      <div class="prodGrid prodGridWide">
+        <div class="panel" id="autoTagPanel"></div>
+      </div>
+      <div class="prodGrid prodGridWide">
+        <div class="panel" id="sceneReportPanel"></div>
+      </div></div>
+    <div id="view-outline" class="view" role="tabpanel"><div id="outline"></div></div>
+    <div id="view-bible" class="view" role="tabpanel"><div id="bible"></div></div>
+    <div id="view-scratchpad" class="view" role="tabpanel"><div id="scratchpad"></div></div>
+    <div id="view-analytics" class="view" role="tabpanel"><div id="analytics"></div></div>
+    <div id="view-budget" class="view" role="tabpanel"><div id="budget"></div></div>
+    <div id="view-callsheets" class="view" role="tabpanel"><div id="callsheets"></div></div>
+    <div id="view-storyboard" class="view" role="tabpanel"><div id="storyboard"></div></div>
+    <div id="view-coverage" class="view" role="tabpanel"><div id="coverage"></div></div>
+    <div id="view-continuity" class="view" role="tabpanel"><div id="continuity"></div></div>
+    <div id="view-doctor" class="view" role="tabpanel"><div id="doctor"></div></div>
+    <div id="view-tableread" class="view" role="tabpanel"><div id="tableread"></div></div>
+    <div id="view-package" class="view" role="tabpanel"><div id="package"></div></div>
+  </section>
+
+  <aside id="inspector">
+    <div class="navHead"><h3 data-i18n="sceneInspector">Scene inspector</h3>
+      <button id="inspClose" title="Hide inspector (Ctrl+I)" data-i18n-title="hideInspectorTitle" aria-label="Hide inspector" data-i18n-aria="hideInspector"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 4l6 6-6 6"/></svg></button></div>
+    <div id="inspBody"></div></aside>
+</main>
+<footer id="statusbar">
+  <span id="pageNote" aria-live="polite"></span>
+  <span id="sceneNote"></span>
+  <span id="wordNote"></span>
+  <span id="elementNote"></span>
+  <span id="savedNote"></span>
+  <span id="syncNote"></span><span id="collabNote"></span>
+  <span class="statusSpacer"></span>
+  <button id="paletteHint" title="Command palette (Ctrl+K)" data-i18n-title="paletteHintTitle" aria-label="Command palette (Ctrl+K)" data-i18n-aria="paletteHintTitle"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 5.5a3 3 0 1 0 3 3h3a3 3 0 1 0-3-3z"/><path d="M13 14.5a3 3 0 1 0-3-3H7a3 3 0 1 0 3 3z"/></svg><span class="btnLabel">Ctrl+K</span></button>
+  <button id="inspectorBtn" title="Inspector (Ctrl+I)" data-i18n-title="inspectorTitle" aria-expanded="false"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg><span class="btnLabel" data-i18n="inspector">Inspector</span></button>
+</footer>
+
+<div id="autocomplete" role="listbox" aria-label="Suggestions" data-i18n-aria="suggestionsLabel" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="helpModal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" data-i18n-aria="shortcutsLabel" hidden><div class="helpCard">
+  <img src="assets/logo.svg" alt="" width="44" height="44" draggable="false">
+  <h2 data-i18n="shortcutsLabel">Keyboard shortcuts</h2>
+  <p style="color:var(--muted);margin-top:0">Scenarist v2.3.2</p>
+  <table>
+    <tr><td>Enter</td><td data-i18n="helpNextElement">Next logical element (slugline &rarr; action &rarr; character &rarr; dialogue)</td></tr>
+    <tr><td>Tab / Shift+Tab</td><td data-i18n="helpTab">Change current element type</td></tr>
+    <tr><td>Ctrl+1-7</td><td data-i18n="helpCtrlNums">Slugline / Action / Character / Parenthetical / Dialogue / Transition / Shot</td></tr>
+    <tr><td>Ctrl+N / O / S</td><td data-i18n="helpFile">New / Open / Save (Ctrl+Shift+S = Save As)</td></tr>
+    <tr><td>Ctrl+F</td><td data-i18n="helpFind">Find &amp; replace</td></tr>
+    <tr><td>Ctrl+K</td><td data-i18n="helpPalette">Command palette — every action, view and setting</td></tr>
+    <tr><td>Ctrl+Shift+Space / /</td><td data-i18n="helpSnippets">Writing starter — snippet picker (also “/” in an empty block)</td></tr>
+    <tr><td>Ctrl+.</td><td data-i18n="helpSlugline">Slugline builder / cue extensions live in the snippet picker and element picker</td></tr>
+    <tr><td>Ctrl+I / Ctrl+B</td><td data-i18n="helpPanels">Inspector / scene navigator</td></tr>
+    <tr><td>Ctrl+Z / Ctrl+Shift+Z</td><td data-i18n="helpUndo">Undo / Redo</td></tr>
+    <tr><td>Ctrl+Shift+F</td><td data-i18n="helpZen">Zen mode</td></tr>
+    <tr><td>Ctrl+Shift+G</td><td data-i18n="helpFocus">Paragraph focus</td></tr>
+    <tr><td>Ctrl+Shift+J</td><td data-i18n="helpWriteStrip">Storyboard frame strip at the bottom of Write</td></tr>
+    <tr><td>Ctrl+D</td><td data-i18n="helpDual">Dual dialogue toggle</td></tr>
+    <tr><td>Ctrl+E</td><td data-i18n="helpPdf">Export PDF (real .pdf file)</td></tr>
+    <tr><td>Ctrl+Shift+B</td><td data-i18n="helpScratch">Move current block to Scratchpad</td></tr>
+    <tr><td>Ctrl+P</td><td data-i18n="helpPrint">Print / Export PDF</td></tr>
+    <tr><td>Ctrl+Shift+T</td><td data-i18n="helpThesaurus">Thesaurus for the selected word</td></tr>
+    <tr><td>Esc</td><td data-i18n="helpEsc">Leave the editor for the mode tabs; close suggestions / Zen / dialogs / link mode; back to the editor (Write)</td></tr>
+    <tr><td>F6 / Ctrl+Tab</td><td data-i18n="helpRegions">Move between regions (mode tabs, scenes, editor, inspector, status bar)</td></tr>
+  </table>
+  <p data-i18n="helpPara1">Type INT. or EXT. in an action paragraph to turn it into a slugline. Character and slugline suggestions come from your script (arrow keys + Enter).</p>
+  <p data-i18n="helpPara2">Beats: drag cards, pan by dragging the background, zoom with the mouse wheel, link beats into a story chain, convert a beat into a scene. Schedule: drag scene strips between shooting days. Locking: Inspector → Document locks page and scene numbers so new material gets A-pages / A-scenes instead of renumbering production. Comments &amp; track changes live in the Inspector; both are off/clean in PDF unless you switch them on there. Import supports Fountain, FDX, Highland, Celtx, Fade In and HTML; export adds DOCX and RTF.</p>
+  <button id="helpClose" class="primary"><svg class="ic" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4L16 6"/></svg><span class="btnLabel" data-i18n="closeLabel">Close</span></button>
+</div></div>
+<div id="docModal" role="dialog" aria-modal="true" aria-label="Dialog" data-i18n-aria="dialogLabel" hidden><div class="helpCard" id="docCard"></div></div>
+<div id="splash" role="status" aria-label="Scenarist">
+  <img src="assets/logo.svg" alt="" width="104" height="104" draggable="false">
+  <div class="splashWord">Scenarist</div>
+  <div class="splashTag" data-i18n="splashTagline">Write. Plan. Produce. Analyze.</div>
+</div>
+<div id="startScreen" role="dialog" aria-modal="true" aria-label="Scenarist" hidden></div>
+<div id="printArea"></div>
+<script src="logic.js"></script><script src="renderer.js"></script>
+</body></html>

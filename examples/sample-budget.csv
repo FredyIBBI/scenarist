@@ -1,0 +1,33 @@
+﻿Budget,"Bacău, 2026 — sample budget (placeholder rates)",Base currency,EUR
+
+TOPSHEET
+Code,Account,Category,Subtotal,Fringe,Total,Currency
+1000,Writer / Director,above-line,3000.00,0.00,3000.00,EUR
+1100,Cast,above-line,1000.00,150.00,1150.00,EUR
+1200,Crew,below-line,5000.00,750.00,5750.00,EUR
+1300,Locations,below-line,1500.00,225.00,1725.00,EUR
+1400,Equipment,below-line,2000.00,300.00,2300.00,EUR
+1500,Catering & Craft Services,below-line,700.00,105.00,805.00,EUR
+2100,Post-Production,post,10000.00,1500.00,11500.00,EUR
+,Above-the-line total,above-line,,,4150.00,EUR
+,Below-the-line total,below-line,,,10580.00,EUR
+,Post total,post,,,11500.00,EUR
+,Other total,other,,,0.00,EUR
+,Subtotal (before fringe),,23200.00,,,EUR
+,Fringe total,,,3030.00,,EUR
+,Contingency (10%),,,,2623.00,EUR
+,GRAND TOTAL,,,,28853.00,EUR
+
+DETAIL
+Code,Account,Description,Quantity,Unit,Rate,Currency,Subtotal (EUR),Fringe %,Fringe (EUR),Total (EUR),Notes
+1000,Writer / Director,Writer-director fee,1,flat,3000,EUR,3000.00,0,0.00,3000.00,manual sample line
+1100,Cast,Cast — ANDREI,1,day,500,EUR,500.00,15,75.00,575.00,auto-suggested: 1 work day(s) counted from the schedule; edit rate before use.
+1100,Cast,Cast — ȘTEFAN,1,day,500,EUR,500.00,15,75.00,575.00,auto-suggested: 1 work day(s) counted from the schedule; edit rate before use.
+1200,Crew,Crew (all departments),2,day,2500,EUR,5000.00,15,750.00,5750.00,auto-suggested: 2 shooting day(s); edit rate before use.
+1300,Locations,Location fee — LICEU - CORIDOR,1,day,750,EUR,750.00,15,112.50,862.50,auto-suggested: 1 day(s) at this location in the schedule; edit rate before use.
+1300,Locations,Location fee — CURTEA ȘCOLII,1,day,750,EUR,750.00,15,112.50,862.50,auto-suggested: 1 day(s) at this location in the schedule; edit rate before use.
+1400,Equipment,"Camera, lighting & grip package",2,day,1000,EUR,2000.00,15,300.00,2300.00,auto-suggested: 2 shooting day(s); edit rate before use.
+1500,Catering & Craft Services,Catering & craft services,2,day,350,EUR,700.00,15,105.00,805.00,auto-suggested: 2 shooting day(s); edit rate before use.
+2100,Post-Production,Editing,1,flat,5000,EUR,5000.00,15,750.00,5750.00,auto-suggested: flat post allowance; edit rate before use.
+2100,Post-Production,Sound design & mix,1,flat,2500,EUR,2500.00,15,375.00,2875.00,auto-suggested: flat post allowance; edit rate before use.
+2100,Post-Production,Color grade,1,flat,2500,EUR,2500.00,15,375.00,2875.00,auto-suggested: flat post allowance; edit rate before use.
