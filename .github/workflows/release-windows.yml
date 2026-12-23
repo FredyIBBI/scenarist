@@ -36,13 +36,8 @@ jobs:
         run: |
           $version = (Get-Content desktop/app/package.json | ConvertFrom-Json).version
           npm install --no-save rcedit
-          npx rcedit "dist/Scenarist-Windows-x64/Scenarist.exe" `
-            --set-version-string ProductName "Scenarist" `
-            --set-version-string FileDescription "Scenarist — screenwriting and pre-production" `
-            --set-version-string CompanyName "FredyIBBI" `
-            --set-file-version "$version.0" `
-            --set-product-version "$version.0" `
-            --set-icon desktop/scenarist.ico
+          $env:APP_VERSION = $version
+          node -e "const {rcedit}=require('rcedit');rcedit('dist/Scenarist-Windows-x64/Scenarist.exe',{icon:'desktop/scenarist.ico','file-version':process.env.APP_VERSION+'.0','product-version':process.env.APP_VERSION+'.0','version-string':{ProductName:'Scenarist',FileDescription:'Scenarist - screenwriting and pre-production',CompanyName:'FredyIBBI'}}).then(()=>console.log('metadata set')).catch(e=>{console.error(e);process.exit(1)})"
           Compress-Archive -Force -Path dist/Scenarist-Windows-x64 `
             -DestinationPath dist/Scenarist-Windows-x64.zip
 
