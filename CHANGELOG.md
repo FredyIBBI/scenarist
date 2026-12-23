@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.7
+
+- **Delete script blocks obviously**: hovering (or focusing) a Script blocks
+  card reveals a red trash button in its header; click it or focus the card
+  and press Delete. No confirmation — Ctrl+Z restores the block. Plain
+  Delete while editing text still deletes text; Ctrl/Cmd+Delete deletes the
+  block from inside its editor.
+- **Delete storyboard arrows obviously**: hovering or clicking an arrow
+  reveals a red trash button at its midpoint; click it or press Delete with
+  the arrow selected. No confirmation — Ctrl+Z restores it, and deleted
+  transition arrows (CUT TO: etc.) stay deleted.
+
 ## 2.4.6
 
 - **Script blocks mode** on the storyboard (Frames | Script blocks toggle):

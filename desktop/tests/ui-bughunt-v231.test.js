@@ -53,8 +53,8 @@ test('v2.3.1 toast clear of strip, thumb codes, placeholders', () => {
 });
 
 test('current version everywhere', () => {
-  assert.ok(read('app/index.html').includes('Scenarist v2.4.6'));
-  assert.ok(read('app/package.json').includes('"version": "2.4.6"'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.6'"));
+  assert.ok(read('app/index.html').includes('Scenarist v2.4.7'));
+  assert.ok(read('app/package.json').includes('"version": "2.4.7"'));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.7'"));
   assert.ok(read('installer.nsi').includes('VIProductVersion "${VERSION}.0"'));
 });

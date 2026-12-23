@@ -900,7 +900,7 @@ boardArrowAdded:'{from} → {to} connected.',boardArrowExists:'That arrow alread
 boardNoScene:'No scene',boardLinked:'Linked to shot list',boardLinkedHint:'Linked to the shot list — edits sync both ways.',
 boardCreateShot:'Create shot from frame',boardShotCreated:'Shot created from {code}.',
 boardDuplicate:'Duplicate frame',boardSelectedCount:'{count} frames selected',
-accentLabel:'Accent color',updManualDownload:'Download manually',updAttemptedNote:'Silent update was already tried for this version. Use manual download if it did not install.',accentCustom:'Custom',boardModeFrames:'Frames',boardModeScript:'Script blocks',boardScriptHint:'Build the whole script here: add blocks, edit text, drag to reorder — order here is script order, synced both ways.',boardAddBlock:'Add block',boardBlockKind_sceneHeading:'Scene',boardBlockKind_action:'Action',boardBlockKind_character:'Character',boardBlockKind_dialogue:'Dialogue',boardBlockKind_parenthetical:'Parenthetical',boardBlockKind_transition:'Transition',boardBlockKind_shot:'Shot',boardBlockMoveL:'Move earlier',boardBlockMoveR:'Move later',boardBlockText:'Block text',boardScriptEmpty:'No script blocks yet. Add a Scene block to start building the script from the board.',boardPreview:'Live script preview',boardKeysHint:'Enter = next block · Tab = change kind · Ctrl+Enter = new scene',
+accentLabel:'Accent color',updManualDownload:'Download manually',updAttemptedNote:'Silent update was already tried for this version. Use manual download if it did not install.',accentCustom:'Custom',boardModeFrames:'Frames',boardModeScript:'Script blocks',boardScriptHint:'Build the whole script here: add blocks, edit text, drag to reorder — order here is script order, synced both ways.',boardAddBlock:'Add block',boardBlockKind_sceneHeading:'Scene',boardBlockKind_action:'Action',boardBlockKind_character:'Character',boardBlockKind_dialogue:'Dialogue',boardBlockKind_parenthetical:'Parenthetical',boardBlockKind_transition:'Transition',boardBlockKind_shot:'Shot',boardBlockMoveL:'Move earlier',boardBlockMoveR:'Move later',boardBlockDelete:'Delete block',boardBlockText:'Block text',boardScriptEmpty:'No script blocks yet. Add a Scene block to start building the script from the board.',boardPreview:'Live script preview',boardKeysHint:'Enter = next block · Tab = change kind · Ctrl+Enter = new scene · Delete = delete focused block',
 boardPngFailed:'Could not render the board PNG.',
 sbExportTitle:'Export storyboard',sbExportNote:'Frames follow the arrow chain, then board position. CSV/JSON always include every field.',
 sbFormat:'Format',sbFmtPdf:'PDF grid',sbFmtPng:'PNG contact sheet',
@@ -1315,7 +1315,7 @@ boardArrowAdded:'{from} → {to} legate.',boardArrowExists:'Săgeata asta exist�
 boardNoScene:'Fără scenă',boardLinked:'Legat de lista de cadre',boardLinkedHint:'Legat de lista de cadre — editările se sincronizează în ambele sensuri.',
 boardCreateShot:'Creează cadru în listă',boardShotCreated:'Cadru creat din {code}.',
 boardDuplicate:'Duplică cadrul',boardSelectedCount:'{count} cadre selectate',
-accentLabel:'Culoare accent',updManualDownload:'Descarcă manual',updAttemptedNote:'Actualizarea silențioasă a fost deja încercată pentru versiunea asta. Folosește descărcarea manuală dacă nu s-a instalat.',accentCustom:'Personalizată',boardModeFrames:'Cadre',boardModeScript:'Blocuri scenariu',boardScriptHint:'Construiește tot scenariul aici: adaugă blocuri, editează textul, trage ca să reordonezi — ordinea de aici e ordinea scenariului, sincronizat în ambele sensuri.',boardAddBlock:'Adaugă bloc',boardBlockKind_sceneHeading:'Scenă',boardBlockKind_action:'Acțiune',boardBlockKind_character:'Personaj',boardBlockKind_dialogue:'Dialog',boardBlockKind_parenthetical:'Paranteză',boardBlockKind_transition:'Tranziție',boardBlockKind_shot:'Cadru',boardBlockMoveL:'Mută mai devreme',boardBlockMoveR:'Mută mai târziu',boardBlockText:'Textul blocului',boardScriptEmpty:'Niciun bloc încă. Adaugă un bloc Scenă ca să construiești scenariul de pe panou.',boardPreview:'Previzualizare scenariu live',boardKeysHint:'Enter = bloc următor · Tab = schimbă tipul · Ctrl+Enter = scenă nouă',
+accentLabel:'Culoare accent',updManualDownload:'Descarcă manual',updAttemptedNote:'Actualizarea silențioasă a fost deja încercată pentru versiunea asta. Folosește descărcarea manuală dacă nu s-a instalat.',accentCustom:'Personalizată',boardModeFrames:'Cadre',boardModeScript:'Blocuri scenariu',boardScriptHint:'Construiește tot scenariul aici: adaugă blocuri, editează textul, trage ca să reordonezi — ordinea de aici e ordinea scenariului, sincronizat în ambele sensuri.',boardAddBlock:'Adaugă bloc',boardBlockKind_sceneHeading:'Scenă',boardBlockKind_action:'Acțiune',boardBlockKind_character:'Personaj',boardBlockKind_dialogue:'Dialog',boardBlockKind_parenthetical:'Paranteză',boardBlockKind_transition:'Tranziție',boardBlockKind_shot:'Cadru',boardBlockMoveL:'Mută mai devreme',boardBlockMoveR:'Mută mai târziu',boardBlockDelete:'Șterge blocul',boardBlockText:'Textul blocului',boardScriptEmpty:'Niciun bloc încă. Adaugă un bloc Scenă ca să construiești scenariul de pe panou.',boardPreview:'Previzualizare scenariu live',boardKeysHint:'Enter = bloc următor · Tab = schimbă tipul · Ctrl+Enter = scenă nouă · Delete = șterge blocul focusat',
 boardPngFailed:'Nu am putut randa PNG-ul panoului.',
 sbExportTitle:'Exportă storyboard',sbExportNote:'Cadrele urmează lanțul de săgeți, apoi poziția pe panou. CSV/JSON includ mereu toate câmpurile.',
 sbFormat:'Format',sbFmtPdf:'PDF grilă',sbFmtPng:'PNG contact sheet',
@@ -4772,6 +4772,19 @@ function drawBoardMinimap() {
     'px;width:' + Math.max(3, boardDims().w * s) + 'px;height:' +
     Math.max(3, boardDims().h * s) + 'px"></i>').join('');
 }
+let boardHoverArrow = null;
+function deleteBoardArrow(id) {
+  const board = curBoard();
+  const gone = board.arrows.find(a => a.id === id); if (!gone) return;
+  pushUndo(true); // no confirmation: Ctrl+Z restores the arrow
+  if (gone.transitionId)
+    board.dismissedTransitions = [...new Set(
+      [...(board.dismissedTransitions || []), gone.transitionId])];
+  board.arrows = board.arrows.filter(a => a.id !== id);
+  if (boardSelArrow === id) boardSelArrow = null;
+  if (boardHoverArrow === id) boardHoverArrow = null;
+  boardCommit();
+}
 function drawBoardArrows(temp) {
   const svg = $('#boardSvg'); if (!svg) return;
   const board = curBoard();
@@ -4806,12 +4819,53 @@ function drawBoardArrows(temp) {
   }
   if (temp) html += '<path class="boardArrow temp" d="' + temp + '"/>';
   svg.innerHTML = html;
-  svg.querySelectorAll('[data-board-arrow]').forEach(p =>
+  const tools = $('#boardArrowTools');
+  if (tools) {
+    tools.innerHTML = board.arrows.map(a => {
+      const f = byId.get(a.from), t = byId.get(a.to); if (!f || !t) return '';
+      const mid = L.boardArrowMid(f, t, dims);
+      const shown = boardSelArrow === a.id || boardHoverArrow === a.id;
+      return '<button type="button" class="boardArrowDelete' + (shown ? ' show' : '') +
+        '" data-board-arrow-del="' + esc(a.id) + '" style="left:' + mid.x +
+        'px;top:' + (mid.y + 14) + 'px" title="' + esc(PT('boardDeleteArrow')) +
+        '" aria-label="' + esc(PT('boardDeleteArrow')) + '">' +
+        icon('trash', 15) + '</button>';
+    }).join('');
+    tools.querySelectorAll('[data-board-arrow-del]').forEach(btn => {
+      btn.addEventListener('mouseenter', () => {
+        boardHoverArrow = btn.dataset.boardArrowDel; btn.classList.add('show');
+      });
+      btn.addEventListener('mouseleave', () => {
+        if (boardHoverArrow === btn.dataset.boardArrowDel) boardHoverArrow = null;
+        if (boardSelArrow !== btn.dataset.boardArrowDel) btn.classList.remove('show');
+      });
+      btn.addEventListener('mousedown', e => e.stopPropagation());
+      btn.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        deleteBoardArrow(btn.dataset.boardArrowDel);
+      });
+    });
+  }
+  svg.querySelectorAll('[data-board-arrow]').forEach(p => {
+    p.addEventListener('mouseenter', () => {
+      boardHoverArrow = p.dataset.boardArrow;
+      const btn = document.querySelector('[data-board-arrow-del="' +
+        selAttr(boardHoverArrow) + '"]');
+      if (btn) btn.classList.add('show');
+    });
+    p.addEventListener('mouseleave', () => {
+      const id = p.dataset.boardArrow;
+      if (boardHoverArrow === id) boardHoverArrow = null;
+      const btn = document.querySelector('[data-board-arrow-del="' + selAttr(id) + '"]');
+      if (btn && boardSelArrow !== id) btn.classList.remove('show');
+    });
     p.addEventListener('mousedown', e => {
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       boardSelArrow = p.dataset.boardArrow; boardSel.clear();
       renderStoryboard();
-    }));
+      const canvas = $('#boardCanvas'); if (canvas) canvas.focus();
+    });
+  });
 }
 const BOARD_SIZES = ['WS','MS','MCU','CU','ECU','OTS','POV','INSERT','AERIAL'];
 const BOARD_MOVES = ['Static','Dolly','Handheld','Steadicam','Pan','Tilt','Crane','Tracking'];
@@ -4939,7 +4993,7 @@ function scriptBlocksHTML() {
     esc(PT({sceneHeading:'boardBlockKind_sceneHeading',action:'boardBlockKind_action',character:'boardBlockKind_character',dialogue:'boardBlockKind_dialogue',parenthetical:'boardBlockKind_parenthetical',transition:'boardBlockKind_transition',shot:'boardBlockKind_shot'}[k])) + '</button>').join('');
   const cards = state.blocks.map((b, i) =>
     '<div class="scriptBlock kind-' + esc(b.kind) + '" data-script-block="' + esc(b.id) +
-    '" draggable="true">'
+    '" draggable="true" tabindex="0" aria-label="' + esc(PT('boardBlockDelete')) + ' ' + (i + 1) + '">'
     + '<div class="scriptBlockHead"><span class="scriptBlockNum">' + (i + 1) + '</span>'
     + '<select data-block-kind="' + esc(b.id) + '" aria-label="' + esc(PT('boardAddBlock')) + '">'
     + SCRIPT_BLOCK_KINDS.concat(['general','centered','lyric','section','synopsis']
@@ -4951,8 +5005,10 @@ function scriptBlocksHTML() {
       esc(PT('boardBlockMoveL')) + '" aria-label="' + esc(PT('boardBlockMoveL')) + '">←</button>'
     + '<button type="button" data-block-move="' + esc(b.id) + ':1" title="' +
       esc(PT('boardBlockMoveR')) + '" aria-label="' + esc(PT('boardBlockMoveR')) + '">→</button>'
-    + '<button type="button" class="del" data-block-del="' + esc(b.id) +
-      '" aria-label="' + esc(PT('deleteLabel')) + '">x</button></div>'
+    + '<button type="button" class="scriptBlockDelete" data-block-del="' + esc(b.id) +
+      '" title="' + esc(PT('boardBlockDelete')) + '" aria-label="' +
+      esc(PT('boardBlockDelete')) + ' ' + (i + 1) + '">' + icon('trash', 15) +
+      '</button></div>'
     + '<textarea data-block-text="' + esc(b.id) + '" rows="3" aria-label="' +
       esc(PT('boardBlockText')) + '" placeholder="' +
       esc(SCRIPT_BLOCK_DEFAULTS[b.kind] || '') + '">' + esc(b.text) + '</textarea>'
@@ -5021,12 +5077,27 @@ function wireScriptBlocks() {
       const b = state.blocks.find(x => x.id === sel.dataset.blockKind); if (!b) return;
       pushUndo(true); b.kind = sel.value; scriptBlockCommit(b.id);
     }));
+  const deleteScriptBlock = id => {
+    const i = state.blocks.findIndex(x => x.id === id); if (i < 0) return;
+    pushUndo(true); // no confirmation: Ctrl+Z restores the deleted block
+    state.blocks.splice(i, 1);
+    if (!state.blocks.length) state.blocks = [L.block('action', '')];
+    const focus = state.blocks[Math.min(i, state.blocks.length - 1)];
+    scriptBlockCommit(focus && focus.id);
+  };
   document.querySelectorAll('[data-block-del]').forEach(btn =>
-    btn.addEventListener('click', () => {
-      pushUndo(true);
-      state.blocks = state.blocks.filter(x => x.id !== btn.dataset.blockDel);
-      if (!state.blocks.length) state.blocks = [L.block('action', '')];
-      scriptBlockCommit();
+    btn.addEventListener('click', e => {
+      e.stopPropagation(); deleteScriptBlock(btn.dataset.blockDel);
+    }));
+  document.querySelectorAll('[data-script-block]').forEach(card =>
+    card.addEventListener('keydown', e => {
+      if (e.key !== 'Delete' || e.altKey) return;
+      const editing = e.target.closest('textarea,input,select,[contenteditable="true"]');
+      // Plain Delete keeps deleting text while editing; Ctrl/Cmd+Delete
+      // deletes the block from anywhere inside its card.
+      if (editing && !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault(); e.stopPropagation();
+      deleteScriptBlock(card.dataset.scriptBlock);
     }));
   document.querySelectorAll('[data-block-move]').forEach(btn =>
     btn.addEventListener('click', () => {
@@ -5124,6 +5195,7 @@ function renderStoryboard() {
     '" tabindex="0" aria-label="' + esc(PT('storyboardLabel')) + '">'
     + '<div id="boardWorld"><svg id="boardSvg"></svg>'
     + board.cards.map(boardCardHTML).join('')
+    + '<div id="boardArrowTools"></div>'
     + (board.cards.length ? '' : '<div class="boardEmpty">' +
         emptyHTML('emptyBoard') + '</div>')
     + '</div>'
@@ -5188,15 +5260,7 @@ function wireBoardInspector(board) {
       const a = board.arrows.find(x => x.id === boardSelArrow); if (!a) return;
       pushUndo(true); a.color = b.dataset.boardColor; boardCommit();
     }));
-  on('#boardArrowDel', 'click', () => {
-    pushUndo(true);
-    const gone = board.arrows.find(a => a.id === boardSelArrow);
-    if (gone && gone.transitionId)
-      board.dismissedTransitions = [...new Set(
-        [...(board.dismissedTransitions || []), gone.transitionId])];
-    board.arrows = board.arrows.filter(a => a.id !== boardSelArrow);
-    boardSelArrow = null; boardCommit();
-  });
+  on('#boardArrowDel', 'click', () => deleteBoardArrow(boardSelArrow));
   // inspector: card
   on('#boardCardScene', 'change', e => {
     const card = boardCardById([...boardSel][0]); if (!card) return;
@@ -5481,9 +5545,7 @@ function wireBoardCanvas(canvas, board) {
     if ((e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       if (boardSelArrow) {
-        pushUndo(true);
-        board.arrows = board.arrows.filter(a => a.id !== boardSelArrow);
-        boardSelArrow = null; boardCommit();
+        deleteBoardArrow(boardSelArrow);
       } else if (boardSel.size) {
         pushUndo(true); L.boardRemoveCards(board, [...boardSel]);
         boardSel.clear(); boardCommit();
@@ -7058,7 +7120,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.6';
+const APP_VERSION = '2.4.7';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file

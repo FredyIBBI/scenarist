@@ -1925,6 +1925,15 @@ body.nav-collapsed #addScene .btnLabel,body.nav-rail #addScene .btnLabel{display
 .boardCode{flex:0 0 auto}
 .boardDescText{overflow-wrap:anywhere}
 .boardArrowLabel{font-size:11px}
+#boardArrowTools{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
+.boardArrowDelete{position:absolute;display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;padding:0;transform:translate(-50%,0) scale(.92);
+  border:1px solid #d92d20;border-radius:50%;background:var(--panel);color:#e5484d;
+  box-shadow:0 3px 12px rgba(0,0,0,.28);opacity:0;pointer-events:none;
+  transition:opacity .14s ease,transform .14s ease,background .14s ease,color .14s ease}
+.boardArrowDelete.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+.boardArrowDelete:hover,.boardArrowDelete:focus-visible{background:#d92d20;color:#fff;outline:none}
+@media (hover:none){.boardArrowDelete{opacity:.92;pointer-events:auto;transform:translate(-50%,0)}}
 .boardModeToggle{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line);
   border-radius:999px;padding:2px;margin-left:10px}
 .boardModeToggle button{border:0;background:transparent;color:var(--muted);
@@ -1946,11 +1955,21 @@ body.nav-collapsed #addScene .btnLabel,body.nav-rail #addScene .btnLabel{display
 .scriptBlock.kind-sceneHeading{border-color:var(--accent)}
 .scriptBlockHead{display:flex;align-items:center;gap:4px;margin-bottom:7px;cursor:grab}
 .scriptBlockNum{color:var(--accentText);font-weight:800;font-size:12px;min-width:18px}
-.scriptBlockHead select{flex:1;min-width:0;background:var(--panel);color:var(--text);
+.scriptBlockHead select{flex:1 1 0;min-width:0;width:0;background:var(--panel);color:var(--text);
   border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:12px;font-weight:700}
-.scriptBlockHead button{background:transparent;border:0;color:var(--muted);
+.scriptBlockHead button{flex:0 0 auto;background:transparent;border:0;color:var(--muted);
   padding:2px 5px;font-size:13px}
 .scriptBlockHead button:hover{color:var(--text)}
+.scriptBlock .scriptBlockDelete{display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;margin-left:2px;padding:0;border:1px solid transparent;
+  border-radius:7px;color:#e5484d;opacity:0;pointer-events:none;
+  transform:translateY(-1px);transition:opacity .14s ease,transform .14s ease,
+  background .14s ease,border-color .14s ease}
+.scriptBlock:hover .scriptBlockDelete,.scriptBlock:focus-within .scriptBlockDelete{
+  opacity:1;pointer-events:auto;transform:none}
+.scriptBlock .scriptBlockDelete:hover,.scriptBlock .scriptBlockDelete:focus-visible{
+  color:#fff;background:#d92d20;border-color:#d92d20;outline:none}
+@media (hover:none){.scriptBlock .scriptBlockDelete{opacity:1;pointer-events:auto;transform:none}}
 .scriptBlock textarea{width:100%;resize:vertical;background:transparent;border:0;
   color:var(--text);font-family:"Courier Prime",Courier,monospace;font-size:13.5px;
   line-height:1.45;outline:none;box-sizing:border-box}

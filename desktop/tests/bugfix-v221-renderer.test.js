@@ -386,7 +386,7 @@ test('shell: CSP, navigation and permission guards intact', () => {
       'contextIsolation: true', 'nodeIntegration: false', 'sandbox: true'])
     assert.ok(main.includes(guard), guard);
   assert.ok(main.includes('github\\.com\\/FredyIBBI\\/scenarist'), 'openExternal github allowlist only');
-  // v2.4.6 silent update: spawn surface is exactly one detached cmd
+  // v2.4.7 silent update: spawn surface is exactly one detached cmd
   // helper running the sha256-verified installer with /S.
   assert.equal((main.match(/spawn\(/g) || []).length, 1, 'one spawn site');
   assert.ok(main.includes("spawn('powershell.exe'") && main.includes('Wait-Process -Id'),
