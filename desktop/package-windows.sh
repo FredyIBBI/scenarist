@@ -48,10 +48,10 @@ cd "$ROOT/dist" && rm -f Scenarist-Windows-x64.zip && zip -qr Scenarist-Windows-
 echo "Portable: $ROOT/dist/Scenarist-Windows-x64.zip"
 ls -lh "$ROOT/dist/Scenarist-Windows-x64.zip"
 if command -v makensis >/dev/null 2>&1; then
-  APP_VERSION="$(python3 -c "import json;print(json.load(open('$ROOT/desktop/app/package.json'))['version'])")"
+  APP_VERSION="$(python3 -c "import json;print(json.load(open('../desktop/app/package.json'))['version'])")"
   echo "Building NSIS installer v$APP_VERSION..."
-  python3 "$ROOT/desktop/tools/make-installer-assets.py" "$APP_VERSION"
-  (cd "$ROOT/desktop" && makensis -V2 -DVERSION="$APP_VERSION" installer.nsi)
+  python3 "../desktop/tools/make-installer-assets.py" "$APP_VERSION"
+  (cd "../desktop" && makensis -V2 -DVERSION="$APP_VERSION" installer.nsi)
   ls -lh "$ROOT/dist/Scenarist-Setup-x64.exe"
 else
   echo "makensis not available - installer skipped (installer.nsi is ready)."
