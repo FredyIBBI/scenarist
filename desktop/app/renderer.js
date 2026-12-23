@@ -4741,15 +4741,24 @@ function drawBoardArrows(temp) {
     const f = byId.get(a.from), t = byId.get(a.to);
     if (!f || !t) continue;
     const mid = L.boardArrowMid(f, t, dims);
-    const mi = Math.max(0, L.ARROW_COLORS.indexOf(a.color));
+    const sel = boardSelArrow === a.id;
+    /* v2.4.5 elegant arrows: transition arrows muted gray by default,
+       accent only on hover/selection; subtle label pill. */
+    const color = a.transitionId && !sel && a.color === L.ARROW_COLORS[1] ? L.ARROW_COLORS[0] : a.color;
+    const mi = Math.max(0, L.ARROW_COLORS.indexOf(color));
+    const lw = a.label ? a.label.length * 7.2 + 18 : 0;
     html += '<path class="boardArrowHit" data-board-arrow="' + esc(a.id) +
       '" d="' + L.boardArrowPath(f, t, dims) + '"/>' +
-      '<path class="boardArrow' + (boardSelArrow === a.id ? ' sel' : '') +
-      '" d="' + L.boardArrowPath(f, t, dims) + '" stroke="' + esc(a.color) + '"' +
+      '<path class="boardArrow' + (sel ? ' sel' : '') +
+      (a.transitionId ? ' trans' : '') +
+      '" d="' + L.boardArrowPath(f, t, dims) + '" stroke="' + esc(color) + '"' +
       (a.style === 'dashed' ? ' stroke-dasharray="7 6"' : '') +
       ' marker-end="url(#bah' + mi + ')"/>' +
-      (a.label ? '<text class="boardArrowLabel" x="' + mid.x + '" y="' +
-        (mid.y - 8) + '" fill="' + esc(a.color) + '">' + esc(a.label) + '</text>' : '');
+      (a.label ? '<rect class="boardArrowPill" x="' + (mid.x - lw / 2) +
+        '" y="' + (mid.y - 21) + '" width="' + lw +
+        '" height="18" rx="9"/>' +
+        '<text class="boardArrowLabel" x="' + mid.x + '" y="' +
+        (mid.y - 8) + '">' + esc(a.label) + '</text>' : '');
   }
   if (temp) html += '<path class="boardArrow temp" d="' + temp + '"/>';
   svg.innerHTML = html;
@@ -6844,7 +6853,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.4';
+const APP_VERSION = '2.4.5';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file

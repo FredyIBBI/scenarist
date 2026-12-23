@@ -386,7 +386,7 @@ test('shell: CSP, navigation and permission guards intact', () => {
       'contextIsolation: true', 'nodeIntegration: false', 'sandbox: true'])
     assert.ok(main.includes(guard), guard);
   assert.ok(!main.includes('shell.openExternal('), 'no external-open surface');
-  // v2.4.4 silent update: spawn surface is exactly one detached cmd
+  // v2.4.5 silent update: spawn surface is exactly one detached cmd
   // helper running the sha256-verified installer with /S.
   assert.equal((main.match(/spawn\(/g) || []).length, 1, 'one spawn site');
   assert.ok(main.includes("spawn('cmd.exe'") && main.includes('/S & ping'),

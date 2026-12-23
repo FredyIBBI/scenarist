@@ -14,8 +14,8 @@ const KINDS = ['sceneHeading','action','character','parenthetical','dialogue',
   'transition','shot','centered','section','lyric'];
 
 test('v1.8: version + shell + menu wiring', () => {
-  assert.equal(pkg.version, '2.4.4');
-  assert.ok(indexHtml.includes('v2.4.4'));
+  assert.equal(pkg.version, '2.4.5');
+  assert.ok(indexHtml.includes('v2.4.5'));
   assert.ok(indexHtml.includes('id="snippetPicker"'));
   assert.ok(indexHtml.includes('id="shotTools"'));
   assert.ok(mainJs.includes("send('writingStarter')"));

@@ -84,3 +84,23 @@ test('arrow label edit writes back to script; delete dismisses', () => {
   assert.match(renderer, /dismissedTransitions/);
   assert.match(renderer, /boardTransitionHint/);
 });
+
+test('v2.4.5 elegant arrows: muted gray, accent hover/selection, label pill', () => {
+  const st = script(); L.syncSceneCards(st);
+  const board = L.boardActive(st.boards);
+  for (const a of board.arrows.filter(x => x.transitionId))
+    assert.equal(a.color, L.ARROW_COLORS[0], 'transition arrow muted gray');
+  // v2.4.5 orange transition arrows migrate back to gray on sync
+  board.arrows[0].color = L.ARROW_COLORS[1];
+  board.arrows[0].label = 'OLD:'; // force update path
+  L.syncSceneCards(st);
+  assert.equal(board.arrows[0].color, L.ARROW_COLORS[0]);
+  assert.match(css, /\.boardArrow\{stroke-width:1\.75;opacity:\.55\}/);
+  assert.match(css, /\.boardArrow\.trans\{stroke:var\(--muted\)/);
+  assert.match(css, /\.boardArrowHit:hover \+ \.boardArrow\.trans\{stroke:var\(--accent\)\}/);
+  assert.match(css, /\.boardArrowPill\{/);
+  assert.match(css, /\.boardArrowLabel\{font-size:11px;font-weight:600/);
+  assert.ok(!/\.boardArrowLabel\{[^}]*font-weight:800/.test(css));
+  assert.match(renderer, /boardArrowPill/);
+  assert.match(L.boardSVG(board, { dark: true }), /CUT TO:/);
+});

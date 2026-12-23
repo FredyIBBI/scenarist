@@ -1898,4 +1898,11 @@ body.nav-collapsed #addScene .btnLabel,body.nav-rail #addScene .btnLabel{display
 .wsFrame:hover .wsOpen,.wsFrame:focus-visible .wsOpen{opacity:1}
 .boardCard.flash{box-shadow:0 0 0 3px var(--accent),0 10px 28px rgba(0,0,0,.28)}
 #boardSvg{z-index:2}
-.boardArrowLabel{font-size:12px;font-weight:800;letter-spacing:.04em;stroke-width:6px}
+/* v2.4.5 elegant arrows restored: 1.75px, muted gray, accent hover/sel */
+.boardArrow{stroke-width:1.75;opacity:.55}
+.boardArrow.trans{stroke:var(--muted);opacity:.5}
+.boardArrowHit:hover + .boardArrow{opacity:1}
+.boardArrowHit:hover + .boardArrow.trans{stroke:var(--accent)}
+.boardArrow.sel{stroke-width:2;opacity:1}
+.boardArrowPill{fill:var(--panel);fill-opacity:.92;stroke:var(--line);stroke-width:1;pointer-events:none}
+.boardArrowLabel{font-size:11px;font-weight:600;letter-spacing:.04em;fill:var(--muted);stroke:none;pointer-events:none}

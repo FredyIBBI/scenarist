@@ -7024,7 +7024,7 @@
       }
     }
     /* Script transitions on the board (Fredy): CUT TO: / SMASH CUT TO: /
-       DISSOLVE TO: etc. between scenes become a labelled accent arrow
+       DISSOLVE TO: etc. between scenes become a labelled elegant arrow
        between the scenes' representative cards, synced from the script
        block (transitionId). Editing the arrow label writes back to the
        block (renderer); deleting the arrow records it in
@@ -7080,15 +7080,17 @@
         }
         if (!arrow) {
           arrow = { id: uid(), from: w.from, to: w.to, label: w.label,
-            auto: true, transitionId: tid, style, color: ARROW_COLORS[1] };
+            auto: true, transitionId: tid, style, color: ARROW_COLORS[0] };
           board.arrows.push(arrow);
           out.transitionsAdded++; out.changed = true;
         } else if (arrow.from !== w.from || arrow.to !== w.to ||
             arrow.label !== w.label || arrow.style !== style) {
           arrow.from = w.from; arrow.to = w.to;
           arrow.label = w.label; arrow.style = style;
-          if (!arrow.color || arrow.color === ARROW_COLORS[0])
-            arrow.color = ARROW_COLORS[1];
+          /* v2.4.5: elegant arrows — transition arrows created orange
+             in v2.4.4 return to muted gray; accent is hover/selection. */
+          if (!arrow.color || arrow.color === ARROW_COLORS[1])
+            arrow.color = ARROW_COLORS[0];
           out.transitionsUpdated++; out.changed = true;
         }
       }
@@ -7221,13 +7223,18 @@
       const f = byId.get(a.from), t = byId.get(a.to);
       if (!f || !t) return '';
       const mid = boardArrowMid(f, t, d);
-      const color = safeArrowColor(a.color);
+      const color = a.transitionId && a.color === ARROW_COLORS[1] ? ARROW_COLORS[0] : safeArrowColor(a.color);
       const mi = Math.max(0, ARROW_COLORS.indexOf(color));
       return '<path d="' + boardArrowPath(f, t, d) + '" fill="none" stroke="' + esc(color) +
         '" stroke-width="1.75" stroke-opacity="0.65"' + (a.style === 'dashed' ? ' stroke-dasharray="7 6"' : '') +
         ' marker-end="url(#ah' + mi + ')"/>' +
-        (a.label ? '<text x="' + boardR(mid.x) + '" y="' + boardR(mid.y - 8) +
-          '" fill="' + esc(color) + '" font-size="12" font-weight="600" ' +
+        (a.label ? '<rect x="' + boardR(mid.x - (a.label.length * 3.6 + 9)) +
+          '" y="' + boardR(mid.y - 21) + '" width="' +
+          boardR(a.label.length * 7.2 + 18) + '" height="18" rx="9" fill="' +
+          panel + '" fill-opacity="0.92" stroke="' + line + '"/>' +
+          '<text x="' + boardR(mid.x) + '" y="' + boardR(mid.y - 8) +
+          '" fill="' + (a.transitionId && color === ARROW_COLORS[0] ? muted : esc(color)) +
+          '" font-size="11" font-weight="600" letter-spacing="0.04em" ' +
           'text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif">' +
           esc(a.label) + '</text>' : '');
     }).join('');

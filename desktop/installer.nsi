@@ -12,7 +12,7 @@
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "2.4.4"
+  !define VERSION "2.4.5"
 !endif
 
 Unicode True

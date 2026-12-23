@@ -1,7 +1,7 @@
 {
   "name": "scenarist",
   "productName": "Scenarist",
-  "version": "2.4.4",
+  "version": "2.4.5",
   "description": "Scenarist \u2014 screenwriting and pre-production (shot list + breakdown)",
   "author": "Fredy",
   "main": "main.js"

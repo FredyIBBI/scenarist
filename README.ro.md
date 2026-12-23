@@ -16,7 +16,7 @@ alternativă gratuită la Final Draft, pentru cineaști care n-ar trebui să pl�
 [![Descarcă pentru macOS](https://img.shields.io/badge/Download-macOS-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 [![Descarcă pentru Linux](https://img.shields.io/badge/Download-Linux-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 
-[![Version](https://img.shields.io/badge/version-2.4.4-e86a10)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.5-e86a10)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-336%20desktop%20%2B%20311%20core-2ea44f)](#development)
 [![Formats](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-native-141416)](#formats)
@@ -310,7 +310,7 @@ node --test desktop/tests/*.js  # aplicația desktop
 `src/` motoare core · `desktop/` aplicația Electron · `docs/` site-ul.
 QA: matrice de randare (17 vederi × 3 teme × EN/RO) **plus** audit exhaustiv
 de interacțiune — fiecare control apăsat, fiecare dropdown deschis
-(1.383 controale, 0 eșecuri la v2.4.4). Vezi [CONTRIBUTING.md](CONTRIBUTING.md)
+(1.383 controale, 0 eșecuri la v2.4.5). Vezi [CONTRIBUTING.md](CONTRIBUTING.md)
 și [ARCHITECTURE.md](ARCHITECTURE.md).
 
 <a id="licență"></a>

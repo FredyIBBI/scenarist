@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.5
+
+- Elegant storyboard arrows restored: transition arrows (CUT TO: etc.) are
+  1.75px muted-gray beziers with a small arrowhead and subtle label pill;
+  accent only on hover/selection. Orange v2.4.4 transition arrows migrate
+  back to gray automatically.
+
 ## 2.4.4
 - **Double-click a reference frame in the Write strip** now reliably opens the Storyboard focused on that card (flash highlight, centered). The old first-click handler re-rendered the strip and focused the editor, so the browser double-click often never fired; second click is now detected directly, with a hover "Storyboard ↗" affordance and Enter-key support.
 - **Script transitions on the storyboard**: CUT TO: / SMASH CUT TO: / DISSOLVE TO: (etc.) between scenes appear as labelled arrows between the scene cards, synced from the script. Editing the arrow label writes back to the transition block; deleting the arrow is remembered (never re-forced); deleting the transition removes the arrow. Storyboard export (PDF/HTML/PNG/CSV/JSON) includes the transition.
