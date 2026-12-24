@@ -38,7 +38,8 @@ let lastNextSig = ''; // declared early: initial renderEditor() reaches renderWo
 let stateRev = 0; // bumped by markDirty(); keys scenes/analysis memoization
 let workflowTimer = null;
 const collab = { mode: null, ws: null, clientId: 'c' + Math.random().toString(36).slice(2, 9),
-  lamport: 0, peers: Object.create(null), prevBlocks: null, applying: false, code: '' };
+  lamport: 0, peers: Object.create(null), prevBlocks: null, applying: false, code: '',
+  offline: false, offlineQueue: [] };
 let showSceneNumbers = localStorage.getItem('scenarist-scenenums') === '1';
 
 /* ---------- state load / recovery ---------- */
@@ -69,7 +70,7 @@ function qaStableStringify(value) {
    projectId is identity, not content: the filename carries it, and a
    legacy remote without one must hash like the same content with one. */
 const QA_MACHINE_SETTINGS = ['updateFeedUrl', 'checkUpdatesOnStart',
-  'authorName', 'showChangesPdf', 'includeCommentsPdf'];
+  'authorName', 'showChangesPdf', 'includeCommentsPdf', 'language'];
 function qaStripMachineState(o, depth) {
   if (!o || typeof o !== 'object') return o;
   // writer (custom snippets / shot templates) is personal, kept across
@@ -125,7 +126,7 @@ function qaJoinPasteText(a, b) {
   a = String(a || ''); b = String(b || '');
   if (!a) return b;
   if (!b) return a;
-  if (/\s$/.test(a) || /^\s/.test(b) || /^[.,;:!?%)\]]/.test(b) || /[(\[]$/.test(a)) return a + b;
+  if (/\s$/.test(a) || /^\s/.test(b) || /^[.,;:!?%)\]]/.test(b) || /[([\-\u2019']$/.test(a)) return a + b;
   return a + ' ' + b;
 }
 /* Plan a multi-block paste into block `kind` split at before|after.
@@ -136,22 +137,28 @@ function qaPlanPaste(blocks, kind, before, after) {
   if (!list.length) return null;
   before = String(before || ''); after = String(after || '');
   const asInsert = b => ({ kind: b.kind, text: b.text, dual: b.dual || null });
-  let firstKind = kind, firstText, firstDual = null, rest;
+  let firstKind = kind, firstText, firstDual = null, rest, firstCaret;
   if (!before) { // adopt the pasted first block's kind (slugline stays a slugline)
     firstKind = list[0].kind; firstText = list[0].text; firstDual = list[0].dual || null;
-    rest = list.slice(1);
+    rest = list.slice(1); firstCaret = firstText.length;
     if (!rest.length && after && firstKind === kind) { firstText = qaJoinPasteText(firstText, after); after = ''; }
   } else if (list[0].kind === kind) { // continuing the same element: join with one space
     firstText = qaJoinPasteText(before, list[0].text); rest = list.slice(1);
+    firstCaret = firstText.length;
     if (!rest.length && after) { firstText = qaJoinPasteText(firstText, after); after = ''; }
   } else { // different element follows: keep current text, insert everything after
-    firstText = before; rest = list.slice();
+    firstText = before; rest = list.slice(); firstCaret = before.length;
   }
   const insert = rest.map(asInsert);
+  const afterInsert = !!after;
   if (after) insert.push({ kind, text: after, dual: null });
   const focusInsert = insert.length ? insert.length - 1 : -1;
+  // Caret lands at the paste junction: start of the split-off tail when
+  // there is one, else end of the last pasted block / joined first block
+  // (not 0, and not past the tail text that followed the caret).
   return { firstKind, firstText, firstDual, insert, focusInsert,
-    focusCaret: focusInsert >= 0 ? 0 : firstText.length };
+    focusCaret: focusInsert >= 0
+      ? (afterInsert ? 0 : insert[focusInsert].text.length) : firstCaret };
 }
 const QA_CUE_EXTENSIONS = ['(V.O.)', '(O.S.)', "(CONT'D)"];
 function qaCueSuggestions(cur, names) {
@@ -170,6 +177,73 @@ function qaCueSuggestions(cur, names) {
   }
   return [...new Set(items)].slice(0, 7);
 }
+/* Dual dialogue validity: a left character group must be immediately
+   followed by a right character group; anything else (dual on action,
+   orphan dialogue, unpaired left, right without left) loses its dual
+   flags instead of rendering/exporting a broken pair. Mutates + returns
+   whether anything changed. */
+function qaNormalizeDual(blocks) {
+  const list = Array.isArray(blocks) ? blocks : [];
+  let changed = false;
+  const clear = b => { if (b && b.dual) { delete b.dual; changed = true; } };
+  const groups = [];
+  for (let i = 0; i < list.length;) {
+    const b = list[i];
+    if (b && b.kind === 'character') {
+      let j = i + 1;
+      while (j < list.length && ['dialogue', 'parenthetical'].includes(list[j].kind)) j++;
+      groups.push({ start: i, end: j - 1, head: b }); i = j;
+    } else { clear(b); i++; }
+  }
+  for (let g = 0; g < groups.length; g++) {
+    const grp = groups[g], next = groups[g + 1];
+    const paired = grp.head.dual === 'left' && next &&
+      next.start === grp.end + 1 && next.head.dual === 'right';
+    const isRight = grp.head.dual === 'right' && g > 0 &&
+      groups[g - 1].head.dual === 'left' && grp.start === groups[g - 1].end + 1;
+    if (!paired && !isRight)
+      for (let i = grp.start; i <= grp.end; i++) clear(list[i]);
+    else { // group members inherit the head's side
+      const side = paired ? 'left' : 'right';
+      for (let i = grp.start; i <= grp.end; i++)
+        if (list[i].dual !== side) { list[i].dual = side; changed = true; }
+    }
+  }
+  return changed;
+}
+/* Decode imported text bytes: UTF-16 LE/BE and UTF-8 BOMs are common
+   from Windows editors; decoding them as plain UTF-8 produced NUL-
+   riddled garbage that parsed as a blank script. */
+function qaDecodeTextBytes(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  let enc = 'utf-8';
+  if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) enc = 'utf-16le';
+  else if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff) enc = 'utf-16be';
+  const text = new TextDecoder(enc).decode(b);
+  return text.replace(/^\uFEFF/, '');
+}
+/* Highest lamport stamp carried in adopted collab metadata, so a
+   joining client seeds its clock past existing stamps instead of
+   minting ops that lose to every prior edit. */
+function qaLamportSeed(collabMeta) {
+  let best = 0;
+  const see = v => { if (typeof v === 'number' && Number.isFinite(v) &&
+    v > best && v < 1e12) best = Math.trunc(v); };
+  const walk = (v, depth) => {
+    if (typeof v === 'number') { see(v); return; }
+    if (!v || depth > 4) return;
+    if (Array.isArray(v)) {
+      if (typeof v[0] === 'number') see(v[0]);
+      v.forEach(x => walk(x, depth + 1)); return;
+    }
+    if (typeof v === 'object') {
+      see(v.lamport);
+      Object.values(v).forEach(x => walk(x, depth + 1));
+    }
+  };
+  walk(collabMeta, 0);
+  return best;
+}
 function qaCapStack(stack, cap) {
   const max = cap || 100;
   while (stack.length > max) stack.shift();
@@ -178,8 +252,21 @@ function qaCapStack(stack, cap) {
 function qaParseStoredProject(raw, normalizeState) {
   if (!raw) return null;
   const parsed = JSON.parse(raw); // throws on corrupt JSON: caller falls back
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.blocks)) return null;
-  return normalizeState(parsed);
+  if (!parsed || typeof parsed !== 'object') return null;
+  // Session envelope: project + path/dirty/libraryId bound in one value,
+  // so a crash between the project and meta writes cannot pair a new
+  // project with the previous project's path/library entry.
+  const inner = parsed.__scenaristSession === 1 ? parsed.state : parsed;
+  if (!inner || typeof inner !== 'object' || !Array.isArray(inner.blocks))
+    return null;
+  return normalizeState(inner);
+}
+function qaSessionEnvelope(raw) {
+  try {
+    const parsed = JSON.parse(raw || 'null');
+    return (parsed && parsed.__scenaristSession === 1 &&
+      parsed.state && Array.isArray(parsed.state.blocks)) ? parsed : null;
+  } catch (e) { return null; }
 }
 function qaLoadSession(storage, normalizeState, makeSample) {
   let meta = {};
@@ -188,14 +275,36 @@ function qaLoadSession(storage, normalizeState, makeSample) {
   const path = typeof meta.path === 'string' ? meta.path : null;
   const dirtyFlag = !!meta.dirty;
   try {
-    const st = qaParseStoredProject(storage.getItem('scenarist-project'), normalizeState);
-    if (st) return { state: st, path, dirty: dirtyFlag, recoveredFromBackup: false };
+    const rawMain = storage.getItem('scenarist-project');
+    const st = qaParseStoredProject(rawMain, normalizeState);
+    if (st) {
+      const env = qaSessionEnvelope(rawMain);
+      // Envelope wins; legacy meta is trusted only when it carries the
+      // same generation (or predates generations entirely).
+      if (env) return { state: st,
+        path: typeof env.path === 'string' ? env.path : null,
+        dirty: !!env.dirty, libraryId: env.libraryId || null,
+        gen: env.gen || 0, recoveredFromBackup: false };
+      return { state: st, path, dirty: dirtyFlag,
+        libraryId: meta.libraryId || null, gen: meta.gen || 0,
+        recoveredFromBackup: false };
+    }
   } catch (e) { /* corrupt main copy: try the backup below */ }
   try {
-    const st = qaParseStoredProject(storage.getItem('scenarist-project-backup'), normalizeState);
-    if (st) return { state: st, path, dirty: true, recoveredFromBackup: true };
+    const rawBackup = storage.getItem('scenarist-project-backup');
+    const st = qaParseStoredProject(rawBackup, normalizeState);
+    if (st) {
+      const env = qaSessionEnvelope(rawBackup);
+      return { state: st,
+        path: env && typeof env.path === 'string' ? env.path : path,
+        dirty: true, libraryId: env ? (env.libraryId || null)
+          : (meta.libraryId || null),
+        gen: env ? (env.gen || 0) : (meta.gen || 0),
+        recoveredFromBackup: true };
+    }
   } catch (e) { /* both corrupt: sample below */ }
-  return { state: makeSample(), path: null, dirty: false, recoveredFromBackup: false };
+  return { state: makeSample(), path: null, dirty: false,
+    libraryId: null, gen: 0, recoveredFromBackup: false };
 }
 /* Write project first; the backup is expendable. On quota failure prune the
    backup and retry the project, so a full store loses the backup, not work. */
@@ -209,7 +318,16 @@ function qaWriteSession(storage, projectJson, sessionJson) {
     try { storage.setItem('scenarist-project', projectJson); }
     catch (e3) { return { ok: false, prunedBackup, error: e3 }; }
   }
+  // Rotate only a VALID previous copy into the backup slot: rotating a
+  // corrupt main value would destroy the last good recovery copy.
+  let prevValid = false;
   if (prev && prev !== projectJson) {
+    try { const p = JSON.parse(prev);
+      const inner = p && p.__scenaristSession === 1 ? p.state : p;
+      prevValid = !!(inner && Array.isArray(inner.blocks));
+    } catch (e) { prevValid = false; }
+  }
+  if (prevValid) {
     try { storage.setItem('scenarist-project-backup', prev); }
     catch (e) { try { storage.removeItem('scenarist-project-backup'); } catch (e2) {}
       prunedBackup = true; }
@@ -466,6 +584,13 @@ function qaSlimStateForAutosave(stateObj) {
     copy.shots.forEach(sh => { if (sh && typeof sh === 'object') delete sh.image; });
   if (copy.boards && Array.isArray(copy.boards.boards))
     copy.boards.boards.forEach(b => (b.cards || []).forEach(c => delete c.image));
+  // Collab convergence bulk (shadow duplicates every block; seenOps/
+  // stamps/origins grow to 10k entries) can alone bust the quota on a
+  // long script, leaving slimming with nothing to slim. The recovery
+  // copy keeps the script; convergence meta rebuilds on rejoin.
+  if (copy.collab && typeof copy.collab === 'object')
+    for (const k of ['seenOps','tombstones','stamps','moveStamps',
+        'shadow','pending','origins']) delete copy.collab[k];
   return copy;
 }
 /* Cap an undo/redo stack by total serialized size as well as count: 100
@@ -524,6 +649,8 @@ function ensureProjectId(st) {
   return target && target.projectId;
 }
 { const s = loadSession(); state = s.state; currentPath = s.path; dirty = s.dirty; ensureP3(state);
+  window.__scenaristSessionGen = s.gen || 0;
+  window.__scenaristSessionLibraryId = s.libraryId || null;
   ensureProjectId(state);
   // A pre-projectId stored project just minted its identity in memory:
   // persist it now, or the next launch mints a different one and the
@@ -1498,16 +1625,29 @@ function renderWelcome() {
   $('#welcomeShortcuts').addEventListener('click', () => openHelpModal());
 }
 let lastFocusBeforeModal = null;
+const modalFocusStack = [];
 function rememberModalOpener() {
   const active = document.activeElement;
   // A modal replacing another modal (snapshots -> diff, beat re-edit) must
   // not overwrite the original opener with a button inside the old modal.
   if (active && active.closest && active.closest('#docModal,#helpModal')) return;
   lastFocusBeforeModal = active;
+  modalFocusStack.push(active);
+  if (modalFocusStack.length > 8) modalFocusStack.shift();
 }
 function restoreModalFocus() {
+  // Pop until a still-connected opener is found (nested/replaced modals).
+  while (modalFocusStack.length) {
+    const target = modalFocusStack.pop();
+    if (target && target.focus && document.contains(target) &&
+        !target.closest('#docModal,#helpModal')) {
+      lastFocusBeforeModal = target; target.focus(); return;
+    }
+  }
   if (lastFocusBeforeModal && lastFocusBeforeModal.focus &&
-      document.contains(lastFocusBeforeModal)) { lastFocusBeforeModal.focus(); return; }
+      document.contains(lastFocusBeforeModal) &&
+      !lastFocusBeforeModal.closest('#docModal,#helpModal')) {
+    lastFocusBeforeModal.focus(); return; }
   const tab = document.querySelector('#modes button.active') ||
     document.querySelector('#modes button');
   if (tab) tab.focus();
@@ -1536,18 +1676,37 @@ function syncDocState() { if (window.api && window.api.setDocState) window.api.s
 function markDirty() { dirty = true; stateRev++; syncDocState(); persist(); if (typeof p4OnDirty === 'function') p4OnDirty();
   if (typeof renderWorkflow === 'function') { clearTimeout(workflowTimer);
     workflowTimer = setTimeout(() => { try { renderWorkflow(); } catch (e) {} }, 600); } }
+let sessionGen = window.__scenaristSessionGen || 0, slimWarnedAt = 0;
 function persistNow() {
   clearTimeout(saveTimer); saveTimer = null;
   ensureProjectId(state); // autosave carries the identity it will reload
   const note = $('#savedNote');
-  const sessionJson = JSON.stringify({ path: currentPath, dirty });
+  // One envelope binds state+path+dirty+libraryId+generation: a crash
+  // mid-switch can no longer reload the new project under the old
+  // project's path/library entry (which then overwrote it on save).
+  const gen = ++sessionGen;
+  let libId = null;
+  try { libId = currentLibraryId; } catch (e) { /* TDZ: pre-launcher */ }
+  if (!libId && window.__scenaristSessionLibraryId)
+    libId = window.__scenaristSessionLibraryId;
+  const envelope = st => JSON.stringify({ __scenaristSession: 1, gen,
+    path: currentPath, dirty, libraryId: libId || null,
+    projectId: state.projectId, state: st });
+  const sessionJson = JSON.stringify({ path: currentPath, dirty, gen,
+    libraryId: libId || null, projectId: state.projectId });
   let r;
   try {
-    r = qaWriteSession(localStorage, JSON.stringify(state), sessionJson);
+    r = qaWriteSession(localStorage, envelope(state), sessionJson);
     if (!r.ok && !r.metaFailed) { // quota: retry without snapshots/frame images
       const slim = qaWriteSession(localStorage,
-        JSON.stringify(qaSlimStateForAutosave(state)), sessionJson);
-      if (slim.ok) r = { ok: true, prunedBackup: true, slimmed: true };
+        envelope(qaSlimStateForAutosave(state)), sessionJson);
+      if (slim.ok) { r = { ok: true, prunedBackup: true, slimmed: true };
+        // Explicit, not a vague "pruned" note: the autosave copy lost
+        // snapshots + frame images (live project untouched).
+        if (Date.now() - slimWarnedAt > 60000) { slimWarnedAt = Date.now();
+          toast(polishLang() === 'ro'
+            ? 'Autosave redus din lipsă de spațiu: snapshot-urile și imaginile cadrelor NU sunt în copia de recuperare. Salvează proiectul într-un fișier.'
+            : 'Autosave slimmed for space: snapshots and frame images are NOT in the recovery copy. Save the project to a file.', true); } }
       else if (slim.metaFailed) r = slim; // surface meta failure, not quota
     }
     // metaFailed: project is saved but session meta is stale — the note
@@ -1556,6 +1715,9 @@ function persistNow() {
   if (!note) return r.ok;
   const time = new Date().toLocaleTimeString('en-GB');
   note.textContent = !r.ok ? PT('autosaveFailed')
+    : r.slimmed ? (polishLang() === 'ro'
+        ? 'Autosave redus (fără snapshot-uri/imagini) ' + time
+        : 'Autosave slimmed (no snapshots/images) ' + time)
     : PT(r.prunedBackup ? 'autosavePruned' : 'autosavedAt', { time });
   return r.ok;
 }
@@ -1615,7 +1777,11 @@ function snapshotState() { return JSON.stringify({ state, currentPath }); }
 function pushUndo(force) {
   const now = Date.now();
   if (!force && now - typingSnapshotAt < 1500) return;
-  typingSnapshotAt = now;
+  // A structural (forced) snapshot is the PRE-op state; typing right
+  // after it needs its own snapshot of the post-op state, or one undo
+  // eats both the typing and the structural change. Reset the typing
+  // clock on force so the next keystroke snapshots.
+  typingSnapshotAt = force ? 0 : now;
   undoStack.push(snapshotState()); qaCapStack(undoStack, 100); qaCapStackBytes(undoStack);
   redoStack.length = 0;
 }
@@ -1626,13 +1792,19 @@ function restoreSnapshot(json) {
     if (typeof ensureP4 === 'function') ensureP4(state);
     currentPath = o.currentPath || null; }
   catch (e) { return; }
+  qaNormalizeDual(state.blocks);
   markDirty(); renderEditor(focusId); renderProduction(); renderCorkboard(); renderOutline(); renderBeats(); renderSchedule();
+  if (currentView === 'callsheets' && typeof renderCallSheets === 'function') renderCallSheets();
+  if (currentView === 'package' && typeof renderPackage === 'function') renderPackage();
+  if (currentView === 'tableread' && typeof renderTableRead === 'function') renderTableRead();
   if (currentView === 'storyboard') renderStoryboard();
   if (typeof applyLanguage === 'function') applyLanguage();
 }
 function doUndo() { if (!undoStack.length) { toast(PT('nothingToUndo')); return; }
+  typingSnapshotAt = 0;
   redoStack.push(snapshotState()); qaCapStack(redoStack, 100); qaCapStackBytes(redoStack); restoreSnapshot(undoStack.pop()); }
 function doRedo() { if (!redoStack.length) { toast(PT('nothingToRedo')); return; }
+  typingSnapshotAt = 0;
   undoStack.push(snapshotState()); qaCapStack(undoStack, 100); qaCapStackBytes(undoStack); restoreSnapshot(redoStack.pop()); }
 
 /* ---------- editor: visual page-by-page pagination (P2) ---------- */
@@ -1814,10 +1986,36 @@ function renderEditor(keepFocus, caret) {
 }
 function markRevision(b) { if (state.revision.enabled && state.revision.color !== 'White') b.rev = state.revision.color; }
 function syncSegment(b, ta) { // fold a page-segment edit back into the full block text
+  // A block is one logical line: a newline smuggled into a segment
+  // (drag-drop text, IME, single-line paste with trailing \n) must not
+  // inject a line break into b.text and corrupt pagination/exports.
+  if (/[\r\n]/.test(ta.value)) {
+    const p = ta.selectionStart, q = ta.selectionEnd;
+    // Map caret through the collapse: CRLF is one space, so reusing
+    // raw offsets landed the caret a character late per CRLF.
+    const mapPos = pos => ta.value.slice(0, pos)
+      .replace(/\r\n?|\n/g, ' ').length;
+    ta.value = ta.value.replace(/\r\n?|\n/g, ' ');
+    try { ta.setSelectionRange(mapPos(p), mapPos(q)); } catch (e) {}
+  }
   if (ta.dataset.part === 'full') { b.text = ta.value; return; }
   const start = +ta.dataset.start, end = +ta.dataset.end;
+  const delta = ta.value.length - (end - start);
   b.text = b.text.slice(0, start) + ta.value + b.text.slice(end);
   ta.dataset.end = start + ta.value.length;
+  // Sibling segments of the same block keep stale start/end until the
+  // debounced repagination; editing one in that window folded it at
+  // the old offset and duplicated/lost characters. Shift them now.
+  if (delta && typeof document !== 'undefined') {
+    document.querySelectorAll('textarea.blk[data-id="' + selAttr(b.id) + '"]')
+      .forEach(other => {
+        if (other === ta || other.dataset.part === 'full') return;
+        if (+other.dataset.start >= end) {
+          other.dataset.start = +other.dataset.start + delta;
+          other.dataset.end = +other.dataset.end + delta;
+        }
+      });
+  }
 }
 function fullCaret(ta) { return (+ta.dataset.start || 0) + (ta.selectionStart || 0); }
 function maybeConvertSlugline(b, ta) {
@@ -1848,7 +2046,12 @@ function onInput(b, ta) {
   maybeConvertSlugline(b, ta);
   if (L.CAPS_KINDS.includes(b.kind) && ta.value !== ta.value.toUpperCase()) {
     const p = ta.selectionStart, q = ta.selectionEnd;
-    ta.value = ta.value.toUpperCase(); syncSegment(b, ta); ta.setSelectionRange(p, q);
+    // ß -> SS (and friends) change length: map the caret through the
+    // uppercased prefix instead of reusing raw offsets.
+    const upP = ta.value.slice(0, p).toUpperCase().length;
+    const upQ = ta.value.slice(0, q).toUpperCase().length;
+    ta.value = ta.value.toUpperCase(); syncSegment(b, ta);
+    ta.setSelectionRange(upP, upQ);
   }
   markDirty(); scheduleChrome(); scheduleRepaginate(); showAutocomplete(b, ta); tcScheduleRecord(b);
 }
@@ -1872,7 +2075,8 @@ function groupRange(i) { // character..dialogue group containing index i
   let end = start; while (end + 1 < state.blocks.length && ['dialogue','parenthetical'].includes(state.blocks[end + 1].kind)) end++;
   return [start, end];
 }
-function toggleDual(b) {
+function toggleDual(b, opts) {
+  opts = opts || {};
   const i = state.blocks.findIndex(x => x.id === b.id);
   if (!['character','dialogue','parenthetical'].includes(b.kind)) { toast(PT('dualNeedBlock'), true); return; }
   const [s1, e1] = groupRange(i);
@@ -1881,7 +2085,7 @@ function toggleDual(b) {
     if (!state.blocks[nextI] || state.blocks[nextI].kind !== 'character') {
       toast(PT('dualNeedSecond'), true); return; }
   }
-  pushUndo(true);
+  if (!opts.skipUndo) pushUndo(true);
   if (state.blocks[s1].dual) { // turn off for this + paired group
     for (let j = s1; j <= e1; j++) delete state.blocks[j].dual;
     const [s2, e2] = groupRange(Math.min(e1 + 1, state.blocks.length - 1));
@@ -1892,7 +2096,8 @@ function toggleDual(b) {
     for (let j = s1; j <= e1; j++) state.blocks[j].dual = 'left';
     for (let j = s2; j <= e2; j++) state.blocks[j].dual = 'right';
   }
-  markDirty(); renderEditor(b.id);
+  qaNormalizeDual(state.blocks);
+  markDirty(); renderEditor(b.id, opts.caret);
 }
 function onPaste(e, b, ta) {
   const text = (e.clipboardData || window.clipboardData).getData('text');
@@ -1938,6 +2143,7 @@ function onPaste(e, b, ta) {
   // the argument/stack limit and loses the whole paste.
   for (let off = 0; off < inserted.length; off += 8192)
     state.blocks.splice(i + 1 + off, 0, ...inserted.slice(off, off + 8192));
+  qaNormalizeDual(state.blocks);
   markDirty();
   if (plan.focusInsert >= 0) renderEditor(inserted[plan.focusInsert].id, plan.focusCaret);
   else renderEditor(b.id, plan.focusCaret);
@@ -1955,19 +2161,20 @@ function onKey(e, b, ta) {
       ta.selectionStart === ta.selectionEnd &&
       (+ta.dataset.start || 0) === 0) {
     const onlySpace = b.text === ' ' && ta.selectionStart === 1;
-    const emptyStart = !b.text.trim() && ta.selectionStart === 0;
-    if (onlySpace) { // second Space after a lone leading space
-      e.preventDefault(); b.text = ''; ta.value = '';
+    const emptyStart = !b.text && ta.selectionStart === 0;
+    const now = Date.now();
+    if (onlySpace && lastEmptySpace.id === b.id &&
+        now - lastEmptySpace.at < 700) {
+      // Second Space quickly after a lone leading space: Elements menu.
+      e.preventDefault(); lastEmptySpace = { id:'', at:0 };
+      b.text = ''; ta.value = '';
       openElementsMenu(b, ta); return;
     }
     if (emptyStart) {
-      const now = Date.now();
-      if (lastEmptySpace.id === b.id && now - lastEmptySpace.at < 700) {
-        e.preventDefault(); lastEmptySpace = { id:'', at:0 };
-        openElementsMenu(b, ta); return;
-      }
+      // Do NOT swallow the first Space (it was eaten when the next key
+      // was not Space): let it insert natively, remember when, and a
+      // slow second Space stays a plain second space.
       lastEmptySpace = { id:b.id, at:now };
-      e.preventDefault(); return; // swallow first Space, await second
     }
   }
   if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey &&
@@ -1978,12 +2185,17 @@ function onKey(e, b, ta) {
   }
   const ac = $('#autocomplete');
   if (!ac.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); moveAc(e.key === 'ArrowDown' ? 1 : -1); return; }
-  if (!ac.hidden && e.key === 'Enter' && ac.querySelector('.hl')) { e.preventDefault(); acceptAc(b, ta); return; }
+  if (!ac.hidden && e.key === 'Enter' && !e.shiftKey && !e.ctrlKey &&
+      !e.metaKey && !e.altKey && acItems.length &&
+      (ac.querySelector('.hl') ||
+       acItems[0].toUpperCase() !== b.text.trim().toUpperCase())) {
+    e.preventDefault(); acceptAc(b, ta); return; }
   if (e.key === 'Escape' && !ac.hidden) { e.preventDefault(); e.stopPropagation(); hideAc(); return; }
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.shiftKey && (e.key === 'B' || e.key === 'b')) { e.preventDefault(); moveBlockToScratchpad(b); return; }
   if (mod && L.SHORTCUTS[e.key]) { e.preventDefault(); pushUndo(true); syncSegment(b, ta);
-    b.kind = L.SHORTCUTS[e.key]; markDirty(); renderEditor(b.id, fullCaret(ta)); return; }
+    b.kind = L.SHORTCUTS[e.key]; delete b.sub; qaNormalizeDual(state.blocks);
+    markDirty(); renderEditor(b.id, fullCaret(ta)); return; }
   if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); syncSegment(b, ta); toggleDual(b); return; }
   if (e.isComposing || e.keyCode === 229) return; // IME composition owns Enter/Tab
   if (e.key === 'Enter' && !e.shiftKey && !mod && !e.altKey) {
@@ -1992,13 +2204,17 @@ function onKey(e, b, ta) {
     pushUndo(true); // snapshot BEFORE truncating, or undo loses the split tail
     b.text = before; maybeConvertSlugline(b, null); tcFlushModify(b);
     const nbIns = insertAfter(b, L.ON_ENTER[b.kind] || 'action', after, b.dual, true);
+    if (qaNormalizeDual(state.blocks)) renderEditor(nbIns.id, 0);
     tcRecordInsert(nbIns, b);
     if (b.kind === 'character') applyAutoContdAndRefresh();
-  } else if (e.key === 'Tab') {
+  } else if (e.key === 'Tab' && !mod && !e.altKey) {
+    // Ctrl/Alt+Tab belong to region cycling / the OS, not element type.
     e.preventDefault(); hideAc(); pushUndo(true); syncSegment(b, ta);
     b.kind = (e.shiftKey ? L.ON_SHIFT_TAB : L.ON_TAB)[b.kind] || 'action';
+    delete b.sub; // a lyric/general sub must not ride onto the new kind
+    qaNormalizeDual(state.blocks);
     markDirty(); renderEditor(b.id, fullCaret(ta));
-  } else if (e.key === 'Backspace' && ta.selectionStart === 0 && ta.selectionEnd === 0) {
+  } else if (e.key === 'Backspace' && !mod && !e.altKey && ta.selectionStart === 0 && ta.selectionEnd === 0) {
     if (+ta.dataset.start > 0) { // start of a page segment, not of the block: step back a character
       e.preventDefault(); syncSegment(b, ta); pushUndo(true);
       const pos = Math.max(0, fullCaret(ta) - 1);
@@ -2012,8 +2228,9 @@ function onKey(e, b, ta) {
     tcRecordDelete(b, prev);
     prev.text += b.text; state.blocks.splice(i, 1);
     if (!state.blocks.length) state.blocks = [L.block('action','')];
+    qaNormalizeDual(state.blocks);
     markDirty(); renderEditor(prev.id, caret);
-  } else if (e.key === 'Delete' && ta.selectionStart === ta.value.length && ta.selectionEnd === ta.value.length) {
+  } else if (e.key === 'Delete' && !mod && !e.altKey && ta.selectionStart === ta.value.length && ta.selectionEnd === ta.value.length) {
     if (+ta.dataset.end < b.text.length) { e.preventDefault(); syncSegment(b, ta); pushUndo(true);
       const pos = fullCaret(ta);
       b.text = b.text.slice(0, pos) + b.text.slice(pos + 1);
@@ -2023,7 +2240,8 @@ function onKey(e, b, ta) {
     e.preventDefault(); pushUndo(true); syncSegment(b, ta);
     const caret = b.text.length; tcRecordDelete(state.blocks[i + 1], b);
     b.text += state.blocks[i + 1].text;
-    state.blocks.splice(i + 1, 1); markDirty(); renderEditor(b.id, caret);
+    state.blocks.splice(i + 1, 1); qaNormalizeDual(state.blocks);
+    markDirty(); renderEditor(b.id, caret);
   }
 }
 /* autocomplete */
@@ -2073,7 +2291,12 @@ function moveAc(d) { acIndex = Math.max(0, Math.min(acItems.length - 1, acIndex 
     el.classList.toggle('hl', i === acIndex);
     el.setAttribute('aria-selected', i === acIndex ? 'true' : 'false'); });
   if (acTa && acItems.length) acTa.setAttribute('aria-activedescendant', 'acOpt' + acIndex); }
-function acceptAc(b, ta) { if (acIndex < 0) acIndex = 0; pushUndo(true); b.text = acItems[acIndex]; if (/^(INT\.|EXT\.|INT\.\/EXT\.)/.test(b.text)) b.kind = 'sceneHeading'; maybeConvertSlugline(b, null); hideAc(); markDirty(); renderEditor(b.id); applyAutoContdAndRefresh(); }
+function acceptAc(b, ta) { if (acIndex < 0) acIndex = 0;
+  const accepted = acItems[acIndex]; if (accepted == null) { hideAc(); return; }
+  pushUndo(true); b.text = accepted;
+  if (/^(INT\.|EXT\.|INT\.\/EXT\.)/.test(b.text)) { b.kind = 'sceneHeading'; delete b.sub; }
+  maybeConvertSlugline(b, null); hideAc(); markDirty();
+  renderEditor(b.id, b.text.length); applyAutoContdAndRefresh(); }
 function hideAc() { $('#autocomplete').hidden = true; acItems = []; acIndex = -1;
   if (acTa) { acTa.setAttribute('aria-expanded', 'false');
     acTa.removeAttribute('aria-activedescendant'); acTa = null; } }
@@ -2342,10 +2565,25 @@ function sceneOptions(sel, keep) {
   sel.innerHTML = scenes().map(s => '<option value="' + esc(s.id) + '">' + esc(sceneLabelOf(s.id)) + '. ' + esc(s.heading) + '</option>').join('');
   if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
 }
+let shotNumberCache = { rev: -1, shots: null, map: null };
+function shotNumberMap() {
+  if (shotNumberCache.rev === stateRev &&
+      shotNumberCache.shots === state.shots && shotNumberCache.map)
+    return shotNumberCache.map;
+  const sceneById = new Map(scenes().map(s => [s.id, s]));
+  const perScene = Object.create(null);
+  const map = new Map();
+  for (const sh of state.shots) {
+    const idx = perScene[sh.sceneId] || 0;
+    perScene[sh.sceneId] = idx + 1;
+    const s = sceneById.get(sh.sceneId);
+    map.set(sh.id, L.shotLabel(s ? sceneLabelOf(s.id) : '?', idx));
+  }
+  shotNumberCache = { rev: stateRev, shots: state.shots, map };
+  return map;
+}
 function shotNumber(shot) {
-  const same = state.shots.filter(x => x.sceneId === shot.sceneId);
-  const s = scenes().find(x => x.id === shot.sceneId);
-  return L.shotLabel(s ? sceneLabelOf(s.id) : '?', same.indexOf(shot));
+  return shotNumberMap().get(shot.id) || '?';
 }
 function renderProduction() {
   sceneOptions($('#shotScene'), true); sceneOptions($('#tagScene'), true);
@@ -2575,6 +2813,9 @@ function switchView(v, anchor) {
   if (v !== 'callsheets' && currentView === 'callsheets') {
     try { if (harvestCallSheetForm()) markDirty(); } catch (e) {}
   }
+  if (v !== 'package' && currentView === 'package') {
+    try { harvestPackageForm(); } catch (e) {}
+  }
   currentView = v; currentAnchor = anchor || null;
   /* Editor floaters must not follow the user into other views (the
      element picker sat over storyboard cards after a text selection). */
@@ -2698,19 +2939,22 @@ function currentAccent() {
     if (v && /^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase(); } catch (e) {}
   return ACCENTS.orange;
 }
+function accentContrast(a, b) {
+  const la = accentLuminance(a), lb = accentLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
 function applyAccent(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = ACCENTS.orange;
   hex = hex.toLowerCase();
-  const dark = document.body.dataset.theme !== 'light' &&
-    document.body.dataset.theme !== 'sepia';
-  // accentText: lighten on dark until readable, darken on light/sepia
+  const theme = document.body.dataset.theme;
+  const dark = theme !== 'light' && theme !== 'sepia';
+  const bg = dark ? '#171717' : theme === 'sepia' ? '#f4ecd8' : '#ffffff';
+  // accentText must reach WCAG 4.5:1 against the theme background
+  // (luminance thresholds alone left gold-on-light unreadable).
   let text = hex, guard = 0;
-  while (guard++ < 12) {
-    const lum = accentLuminance(text);
-    if (dark && lum < .18) text = accentShade(text, .18);
-    else if (!dark && lum > .10) text = accentShade(text, -.18);
-    else break;
-  }
+  while (guard++ < 40 && accentContrast(text, bg) < 4.5)
+    text = accentShade(text, dark ? .12 : -.12);
+  if (accentContrast(text, bg) < 4.5) text = dark ? '#ffffff' : '#000000';
   document.body.style.setProperty('--accent', hex);
   document.body.style.setProperty('--accentText', text);
   try { localStorage.setItem('scenarist-accent', hex); } catch (e) {}
@@ -2756,10 +3000,20 @@ function findNext() {
   try { matches = L.findMatches(state.blocks, q, findOpts()); }
   catch (e) { $('#findNote').textContent = e.message; return; }
   if (!matches.length) { $('#findNote').textContent = PT('emptySearch'); return; }
-  const next = matches.find(m => m.blockIndex > findCursor.block
-    || (m.blockIndex === findCursor.block && m.start >= findCursor.pos)) || matches[0];
+  // Resolve the cursor block by id first: blockIndex goes stale when
+  // blocks are inserted/deleted/reordered between finds.
+  const cursorIdx = findCursor.blockId
+    ? state.blocks.findIndex(x => x.id === findCursor.blockId) : -1;
+  const fromBlock = cursorIdx >= 0 ? cursorIdx : findCursor.block;
+  // Zero-width regex match: pos == start, so >= would re-find the
+  // same empty match forever; step one char past it.
+  const minStart = findCursor.pos
+    + (findCursor.blockId && findCursor.matchLen === 0 ? 1 : 0);
+  const next = matches.find(m => m.blockIndex > fromBlock
+    || (m.blockIndex === fromBlock && m.start >= minStart)) || matches[0];
   findCursor = { block: next.blockIndex, pos: next.end, matchLen: next.end - next.start,
-    blockId: next.blockId, text: state.blocks[next.blockIndex] ? state.blocks[next.blockIndex].text : '' };
+    blockId: next.blockId, query: q, opts: findOpts(),
+    text: state.blocks[next.blockIndex] ? state.blocks[next.blockIndex].text : '' };
   switchView('editor'); renderEditor(next.blockId, next.start);
   const tas = [...document.querySelectorAll('textarea.blk[data-id="' + selAttr(next.blockId) + '"]')];
   const ta = tas.find(t => next.start >= +t.dataset.start && next.start <= +t.dataset.end) || tas[0];
@@ -2774,7 +3028,7 @@ function replaceAll() {
   let result;
   try { result = L.replaceInBlocks(state.blocks, q, r, findOpts()); }
   catch (e) { $('#findNote').textContent = e.message; return; }
-  if (result.count) { pushUndo(true); state.blocks = result.blocks; markDirty(); renderEditor(focusId); }
+  if (result.count) { pushUndo(true); state.blocks = result.blocks; qaNormalizeDual(state.blocks); findCursor = { block: -1, pos: 0, matchLen: 0 }; markDirty(); renderEditor(focusId); }
   $('#findNote').textContent = result.count ? PT('replacedCount', { count: result.count }) : PT('notFoundLabel');
   if (result.count) toast(PT('replacedCount', { count: result.count }));
 }
@@ -2782,9 +3036,17 @@ $('#findNext').addEventListener('click', findNext);
 $('#replaceAll').addEventListener('click', replaceAll);
 $('#replaceOne').addEventListener('click', () => {
   const q = $('#findInput').value, r = $('#replaceInput').value;
-  const b = state.blocks[findCursor.block];
+  const b = (findCursor.blockId &&
+    state.blocks.find(x => x.id === findCursor.blockId)) ||
+    state.blocks[findCursor.block];
   // stale-offset guard: block edited since find -> re-find instead of corrupting text
   if (b && q && findCursor.text !== undefined && b.text !== findCursor.text) { findNext(); return; }
+  // Query/options edited since find: the cursor match belongs to the
+  // old search; replacing it under the new query corrupts text.
+  if (b && q && findCursor.query !== undefined
+      && (findCursor.query !== q
+        || JSON.stringify(findCursor.opts) !== JSON.stringify(findOpts()))) {
+    findCursor = { block: -1, pos: 0, matchLen: 0 }; findNext(); return; }
   if (b && q && findCursor.matchLen >= 0) {
     const start = findCursor.pos - findCursor.matchLen;
     if (start >= 0) { pushUndo(true);
@@ -2792,6 +3054,9 @@ $('#replaceOne').addEventListener('click', () => {
       if (findOpts().regex) { try { replacement = b.text.slice(start, findCursor.pos)
         .replace(L.makeSearchRegex(q, findOpts()), r); } catch (e) { $('#findNote').textContent = e.message; return; } }
       b.text = b.text.slice(0, start) + replacement + b.text.slice(findCursor.pos);
+      findCursor.blockId = b.id;
+      findCursor.block = state.blocks.findIndex(x => x.id === b.id);
+      findCursor.text = b.text;
       findCursor.pos = start + replacement.length; findCursor.matchLen = replacement.length;
       markDirty(); renderEditor(b.id, start); } }
   findNext();
@@ -2806,11 +3071,27 @@ $('#findbar').addEventListener('keydown', e => {
 });
 
 /* ---------- title page & snapshots modals ---------- */
+let updateModalVersion = null, updateModalGeneration = 0;
 function openDocModal(html) { rememberModalOpener();
+  if (typeof closePopovers === 'function') closePopovers();
+  if (typeof closePalette === 'function') closePalette();
+  if (typeof closeSnippetPicker === 'function') closeSnippetPicker(false);
+  const em = $('#elementsMenu'); if (em) em.hidden = true;
   $('#docCard').innerHTML = html; $('#docModal').hidden = false;
   const first = $('#docCard').querySelector('input,textarea,select,button.primary,button');
   if (first) first.focus(); }
-function closeDocModal() { $('#docModal').hidden = true; restoreModalFocus(); }
+function closeDocModal() {
+  // Closing the update dialog any way (X/Esc/backdrop) records the
+  // dismissal, so the same version does not re-nag immediately.
+  if (updateModalVersion && !$('#docModal').hidden &&
+      document.querySelector('#updFeed')) {
+    try { localStorage.setItem('scenarist-update-dismissed',
+      JSON.stringify({ version: updateModalVersion, at: Date.now() })); }
+    catch (e) {}
+  }
+  updateModalVersion = null;
+  updateModalGeneration++;
+  $('#docModal').hidden = true; restoreModalFocus(); }
 $('#docModal').addEventListener('click', e => { if (e.target.id === 'docModal') closeDocModal(); });
 $('#docModal').addEventListener('keydown', e => trapTab($('#docModal'), e));
 function openTitlePage() {
@@ -2906,6 +3187,7 @@ function saveProject(saveAs) {
   return saveInFlight;
 }
 async function saveProjectInner(saveAs) {
+  const saveState = state;
   const base = L.sanitizeFilename(state.title, 'screenplay');
   try {
     if (!saveAs && currentPath && window.api) {
@@ -2914,17 +3196,23 @@ async function saveProjectInner(saveAs) {
       if (lower.endsWith('.scenarist') && window.api.writeBinary) {
         ensureProjectId(state);
         const bundle = L.createScenaristBundle(state, { appVersion: APP_VERSION });
-        await window.api.writeBinary(currentPath, base64FromBytes(bundle.bytes));
+        const writePath = currentPath;
+        await window.api.writeBinary(writePath, base64FromBytes(bundle.bytes));
+        if (state !== saveState) { toast(PT('savedTo', { path: writePath })); return true; }
         if (stateRev === revAtSave) dirty = false;
-        syncDocState(); persist(); renderStats();
-        toast(PT('savedTo', { path: currentPath })); return true;
+        syncDocState(); persistNow(); renderStats();
+        try { preserveCurrentToLibrary(true); } catch (e) {}
+        toast(PT('savedTo', { path: writePath })); return true;
       }
       const content = lower.endsWith('.json') ? projectJSON()
         : lower.endsWith('.fdx') ? L.toFDX(state) : L.toFountain(state);
-      await window.api.writeFile(currentPath, content);
+      const writePath = currentPath;
+      await window.api.writeFile(writePath, content);
+      if (state !== saveState) { toast(PT('savedTo', { path: writePath })); return true; }
       if (stateRev === revAtSave) dirty = false;
-      syncDocState(); persist(); renderStats();
-      toast(PT('savedTo', { path: currentPath })); return true;
+      syncDocState(); persistNow(); renderStats();
+      try { preserveCurrentToLibrary(true); } catch (e) {}
+      toast(PT('savedTo', { path: writePath })); return true;
     }
     if (window.api) {
       const revAtSave = stateRev;
@@ -2935,8 +3223,12 @@ async function saveProjectInner(saveAs) {
                   { name: 'Text', extensions: ['txt'] },
                   { name: 'Project backup', extensions: ['json'] }] });
       if (!p) return false;
+      // Project switched while the dialog was open: the file holds the
+      // old project; do not stamp its path/dirty onto the new one.
+      if (state !== saveState) { toast(PT('savedTo', { path: p })); return true; }
       currentPath = p; if (stateRev === revAtSave) dirty = false;
-      syncDocState(); persist(); renderStats();
+      syncDocState(); persistNow(); renderStats();
+      try { preserveCurrentToLibrary(true); } catch (e) {}
       toast(PT('savedTo', { path: p })); return true;
     }
     const p = await saveText(base + '.fountain', L.toFountain(state));
@@ -2953,8 +3245,34 @@ async function confirmDiscard() {
   if (confirm(PT('unsavedConfirm'))) return saveProject(false);
   return true;
 }
+let openGeneration = 0, openInFlight = false;
+function applyMachineLanguageToState() {
+  // UI language is a machine preference: opening a project must not
+  // flip the interface to the file's stored language.
+  try {
+    const saved = localStorage.getItem('scenarist-lang');
+    if (saved === 'ro' || saved === 'en') {
+      if (!state.settings) state.settings = {};
+      state.settings.language = saved;
+    }
+  } catch (e) {}
+}
+function preserveBeforeReplace() {
+  try {
+    return !(typeof preserveCurrentToLibrary === 'function' &&
+      preserveCurrentToLibrary() === false);
+  } catch (e) { return true; }
+}
+function finishProjectSwitch() {
+  applyMachineLanguageToState();
+  try { if (typeof closeStartScreen === 'function') closeStartScreen(false); }
+  catch (e) {}
+  persistNow(); // crash right after switch must reload THIS project
+  try { if (typeof applyLanguage === 'function') applyLanguage(); } catch (e) {}
+}
 async function openFrom(result) {
   if (!result) return false;
+  const gen = ++openGeneration;
   try {
     const lowerPath = result.path.toLowerCase();
     if (lowerPath.endsWith('.docx')) {
@@ -2968,14 +3286,23 @@ async function openFrom(result) {
     if (lowerPath.endsWith('.scenarist')) {
       if (!result.base64) { toast(PT('binaryReadFailed'), true); return false; }
       const opened = await L.parseScenaristBundleAsync(bytesFromBase64(result.base64));
+      if (gen !== openGeneration) return false; // a newer open won
+      // Same corrupt/empty guard as every other import path: an
+      // all-empty bundle must not replace the open project (and then
+      // let Ctrl+S overwrite the bundle file with the blank).
+      if (!opened.state || !Array.isArray(opened.state.blocks)
+          || !opened.state.blocks.some(b => b && String(b.text || '').trim()))
+        throw new Error('import produced an empty project (corrupt file?)');
+      if (!preserveBeforeReplace()) return false;
       clearUndoHistory();
       state = L.normalizeState(opened.state); ensureP3(state);
       stateRev++;
       currentPath = /[\\/]/.test(result.path) ? result.path : null;
       selSceneId = null; dirty = !currentPath;
-      switchView('editor'); renderEditor(); syncDocState(); persist();
+      switchView('editor'); renderEditor(); syncDocState();
       toast(PT('openedToast', { path: result.path }));
       setCurrentLibraryId(null); preserveCurrentToLibrary();
+      finishProjectSwitch();
       return true;
     }
     if (result.base64 && !/\.(highland|celtx|fadein|html|htm)$/.test(lowerPath)) {
@@ -2986,26 +3313,45 @@ async function openFrom(result) {
       if (typeof L.importForeign !== 'function') { toast(PT('foreignImportUnavailable'), true); return false; }
       if (!result.base64) { toast(PT('binaryReadFailed'), true); return false; }
       const imported = await L.importForeign(result.path.split(/[\\/]/).pop(), bytesFromBase64(result.base64));
+      if (gen !== openGeneration) return false;
+      const importedState = imported.state || imported;
+      if (!importedState || !Array.isArray(importedState.blocks) ||
+          !importedState.blocks.some(b => b && String(b.text || '').trim()))
+        throw new Error('import produced an empty project (corrupt file?)');
+      if (!preserveBeforeReplace()) return false;
       clearUndoHistory(); // project switch: no undo into the previous project
-      state = L.normalizeState(imported.state || imported); ensureP3(state);
+      state = L.normalizeState(importedState); ensureP3(state);
       stateRev++; // replacement: preserve/memo caches must not leak across
       currentPath = null; selSceneId = null; dirty = true;
-      switchView('editor'); renderEditor(); syncDocState(); persist();
+      switchView('editor'); renderEditor(); syncDocState();
       const warn = (imported.warnings || []).filter(Boolean);
       toast(PT('importedToast', { format: imported.format || 'foreign', path: result.path })
         + (warn.length ? ' — ' + warn.slice(0, 3).join(' ') : '')
         + ' ' + STR('saveAs') + '.', !!warn.length);
       setCurrentLibraryId(null); preserveCurrentToLibrary();
+      finishProjectSwitch();
       return true;
     }
     const isJson = lowerPath.endsWith('.json');
-    const parsed = isJson ? JSON.parse(result.content) : null;
-    if (isJson && (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.blocks)))
+    const content = String(result.content || '').replace(/^\uFEFF/, '');
+    // Corrupt/binary content must abort, not parse into a blank script
+    // that replaces the open project.
+    const controlCount = (content.match(/[\u0000-\u0008\u000e-\u001f]/g) || []).length;
+    if (content.includes('\u0000') || controlCount > Math.max(8, content.length / 20))
+      throw new Error('file looks binary/corrupt, not a screenplay');
+    const parsed = isJson ? JSON.parse(content) : null;
+    if (isJson && (!parsed || typeof parsed !== 'object' ||
+        !Array.isArray(parsed.blocks) || !parsed.blocks.length))
       throw new Error('not a Scenarist project file');
+    const nextState = isJson ? L.normalizeState(parsed)
+      : lowerPath.endsWith('.fdx') ? L.parseFDX(content)
+      : L.parseFountain(content);
+    if (content.trim() &&
+        !(nextState.blocks || []).some(b => b && String(b.text || '').trim()))
+      throw new Error('import produced an empty project (corrupt file?)');
+    if (!preserveBeforeReplace()) return false;
     clearUndoHistory(); // project switch: snapshots carry the old path
-    state = isJson ? L.normalizeState(parsed)
-      : lowerPath.endsWith('.fdx') ? L.parseFDX(result.content)
-      : L.parseFountain(result.content);
+    state = nextState;
     ensureP3(state);
     stateRev++; // replacement: preserve/memo caches must not leak across
     // A file without a project identity (Fountain/FDX/pre-identity JSON)
@@ -3025,23 +3371,35 @@ async function openFrom(result) {
         }
       } catch (e) { /* library unavailable: minted identity stands */ }
     }
-    currentPath = result.path; selSceneId = null; dirty = false;
-    switchView('editor'); renderEditor(); syncDocState(); persist();
+    // Drag-drop gives a bare file name, not a path: never let Ctrl+S
+    // write to that fake relative path.
+    const realPath = /[\\/]/.test(result.path) ? result.path : null;
+    currentPath = realPath; selSceneId = null; dirty = !realPath;
+    switchView('editor'); renderEditor(); syncDocState();
     toast(PT('openedToast', { path: result.path }));
     setCurrentLibraryId(null); preserveCurrentToLibrary();
+    finishProjectSwitch();
     return true;
   } catch (e) { toast(PT('errOpen', { msg: e.message }), true); return false; }
 }
 async function openProject() {
   if (!window.api) { toast(PT('openDesktopOnly'), true); return false; }
-  if (!(await confirmDiscard())) return false;
-  try { return await openFrom(await window.api.openFile()); }
-  catch (e) { toast(PT('errOpen', { msg: e.message }), true); return false; }
+  if (openInFlight) return false;
+  openInFlight = true;
+  try {
+    if (!(await confirmDiscard())) return false;
+    return await openFrom(await window.api.openFile());
+  } catch (e) { toast(PT('errOpen', { msg: e.message }), true); return false; }
+  finally { openInFlight = false; }
 }
 async function openRecent(p) {
-  if (!(await confirmDiscard())) return false;
-  try { return await openFrom(await window.api.openPath(p)); }
-  catch (e) { toast(PT('errOpen', { msg: e.message }), true); return false; }
+  if (openInFlight) return false;
+  openInFlight = true;
+  try {
+    if (!(await confirmDiscard())) return false;
+    return await openFrom(await window.api.openPath(p));
+  } catch (e) { toast(PT('errOpen', { msg: e.message }), true); return false; }
+  finally { openInFlight = false; }
 }
 function printBody(extra) {
   const st = settings();
@@ -3054,6 +3412,7 @@ function printBody(extra) {
     pageSize: st.pageSize,
     date: new Date().toLocaleDateString('en-GB'),
     watermark: st.watermarkOn ? st.watermarkText : '',
+    pageNumStyle: st.pageNumStyle,
     headerText: st.headerText }, extra || {}));
 }
 function doPrint() { $('#printArea').innerHTML = printBody(); window.print(); }
@@ -3064,8 +3423,10 @@ async function exportPdf(opts) {
     $('#printArea').innerHTML = printBody(opts.print); window.print(); return; }
   try {
     const st = settings();
+    // printHTML already emits the header + locked page labels; the
+    // native print template must not stamp a second header/number.
     const p = await window.api.exportPdf({ defaultName: name, html: printBody(opts.print),
-      pageSize: opts.pageSize || st.pageSize, headerText: st.headerText, pageNumStyle: st.pageNumStyle,
+      pageSize: opts.pageSize || st.pageSize, headerText: '', pageNumStyle: 'none',
       printBackground: true });
     if (p) { toast(PT('pdfSavedTo', { path: p })); $('#savedNote').textContent = PT('pdfSavedTo', { path: p }); }
   } catch (e) { toast(PT('errPdf', { msg: e.message }), true); }
@@ -3083,12 +3444,23 @@ async function menuAction(a) {
     ensureP3(state); ensureWriter(state);
     currentPath = null; selSceneId = null; dirty = false;
     setCurrentLibraryId(null);
-    switchView('editor'); renderEditor(state.blocks[0].id); syncDocState(); persist(); preserveCurrentToLibrary(true); toast(PT('newScreenplayToast')); }
+    applyMachineLanguageToState();
+    switchView('editor'); renderEditor(state.blocks[0].id); syncDocState(); persistNow(); preserveCurrentToLibrary(true); toast(PT('newScreenplayToast')); }
   else if (a === 'open') openProject();
   else if (a.startsWith('openPath:')) openRecent(a.slice(9));
   else if (a === 'save') saveProject(false);
   else if (a === 'saveAs') saveProject(true);
-  else if (a === 'saveAndClose') { if (await saveProject(false)) window.api.closeNow(); }
+  else if (a === 'saveAndClose') {
+    const closeState = state, closeRev = stateRev;
+    if (await saveProject(false)) {
+      // Edited/switched during the save: closing would lose that work.
+      if (state === closeState && !dirty &&
+          (stateRev === closeRev || !dirty)) window.api.closeNow();
+      else toast(lang() === 'ro'
+        ? 'Modificări noi în timpul salvării — fereastra rămâne deschisă.'
+        : 'New edits during save — window stays open.', true);
+    }
+  }
   else if (a === 'exportFountain') saveText(L.sanitizeFilename(state.title,'screenplay') + '.fountain', L.toFountain(state));
   else if (a === 'exportFdx') saveText(L.sanitizeFilename(state.title,'screenplay') + '.fdx', L.toFDX(state));
   else if (a === 'exportTxt') saveText(L.sanitizeFilename(state.title,'screenplay') + '.txt', L.toFountain(state));
@@ -3251,8 +3623,18 @@ document.addEventListener('keydown', e => {
     if (mod && e.key.toLowerCase() === 'p') { e.preventDefault(); doPrint(); }
     if (mod && e.key.toLowerCase() === 'f' && !e.shiftKey) { e.preventDefault(); openFind(); }
     if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); document.body.classList.toggle('zen'); }
-    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
-  } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); }
+    if (mod && e.key.toLowerCase() === 'z') {
+      const ae = document.activeElement;
+      const inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' ||
+        ae.isContentEditable) && !ae.classList.contains('blk');
+      if (!inField) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+    }
+  } else if (mod && e.key.toLowerCase() === 'y') {
+    const ae = document.activeElement;
+    const inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' ||
+      ae.isContentEditable) && !ae.classList.contains('blk');
+    if (!inField) { e.preventDefault(); doRedo(); }
+  }
 });
 
 /* ================= P3 v1.2.0: locking, threads, comments, track changes ================= */
@@ -4006,6 +4388,7 @@ function editBeat(id) {
   });
   document.querySelectorAll('[data-unlink]').forEach(a => a.addEventListener('click', e => {
     e.preventDefault(); pushUndo(true);
+    saveFields(); // unlink reopens the modal: typed edits must survive
     b.links = (b.links || []).filter(t => t !== a.dataset.unlink);
     markDirty(); editBeat(b.id); renderBeats();
   }));
@@ -4121,11 +4504,11 @@ function renderSchedule() {
     exportHtmlPdf(scheduleDocHTML(), L.sanitizeFilename(state.title, 'screenplay') + '-schedule.pdf'));
   document.querySelectorAll('[data-day-label]').forEach(inp => inp.addEventListener('change', () => {
     const d = state.schedule.days.find(x => x.id === inp.dataset.dayLabel);
-    if (d) { d.label = inp.value; markDirty(); }
+    if (d && d.label !== inp.value) { pushUndo(true); d.label = inp.value; markDirty(); }
   }));
   document.querySelectorAll('[data-day-date]').forEach(inp => inp.addEventListener('change', () => {
     const d = state.schedule.days.find(x => x.id === inp.dataset.dayDate);
-    if (d) { d.date = inp.value; markDirty(); }
+    if (d && d.date !== inp.value) { pushUndo(true); d.date = inp.value; markDirty(); }
   }));
   document.querySelectorAll('[data-day-del]').forEach(b => b.addEventListener('click', () => {
     const d = state.schedule.days.find(x => x.id === b.dataset.dayDel); if (!d) return;
@@ -4254,7 +4637,10 @@ async function attachShotImage(shotId) {
         && !confirm(PT('imageAttachConfirm', { mb: (bytes / 1048576).toFixed(1) })))
       return;
     pushUndo(true); sh.image = r.dataUrl;
-    markDirty(); renderProduction(); toast(PT('imageAttached', { shot: shotNumber(sh) }));
+    boardSyncLinked(); // linked board card + Write strip show the frame
+    markDirty(); renderProduction(); renderWriteStrip(true);
+    if (currentView === 'storyboard') renderStoryboard();
+    toast(PT('imageAttached', { shot: shotNumber(sh) }));
   } catch (e) { toast(PT('imageAttachFailed', { msg: e.message }), true); }
 }
 /* ================= v1.7.0 storyboard whiteboard =================
@@ -4387,9 +4773,30 @@ function writeStripOpenBoard(frame) {
   });
 }
 let wsLastClick = { id: '', at: 0 };
+function boardDismissCards(board, ids) {
+  const gone = new Set(ids);
+  const dismissed = new Set(board.dismissedSceneCards || []);
+  (board.cards || []).forEach(c => {
+    if (gone.has(c.id) && c.autoScene && c.sceneId) dismissed.add(c.sceneId);
+  });
+  board.dismissedSceneCards = [...dismissed];
+}
 function syncSceneCardsNow() {
   const r = L.syncSceneCards(state);
-  if (r.changed) persist();
+  // Deleted auto scene cards stay deleted (sync recreates per scene).
+  let pruned = false;
+  ((state.boards && state.boards.boards) || []).forEach(board => {
+    const dismissed = new Set(board.dismissedSceneCards || []);
+    if (!dismissed.size) return;
+    const gone = new Set((board.cards || [])
+      .filter(c => c.autoScene && dismissed.has(c.sceneId)).map(c => c.id));
+    if (!gone.size) return;
+    board.cards = board.cards.filter(c => !gone.has(c.id));
+    board.arrows = (board.arrows || []).filter(a =>
+      !gone.has(a.from) && !gone.has(a.to));
+    pruned = true;
+  });
+  if (r.changed || pruned) persist();
   return r;
 }
 function renderWriteStrip(force) {
@@ -4571,7 +4978,7 @@ async function boardAttachImage(cardId, file) {
       const sh = state.shots.find(x => x.id === card.shotId);
       if (sh) L.boardSyncCardToShot(card, sh);
     }
-    markDirty(); renderStoryboard();
+    markDirty(); renderStoryboard(); renderWriteStrip(true);
     toast(PT('boardImageAdded', { code: card.code }));
   } catch (e) { toast(PT('imageAttachFailed', { msg: e.message }), true); }
 }
@@ -4595,7 +5002,10 @@ async function boardPngBytes() {
       i.onload = () => res(i); i.onerror = rej;
       i.setAttribute('src', url);
     });
-    const scale = Math.min(2, 4096 / Math.max(img.naturalWidth || 800, 1));
+    const scale = Math.min(2, 4096 / Math.max(img.naturalWidth || 800, 1),
+      4096 / Math.max(img.naturalHeight || 600, 1),
+      Math.sqrt(16777216 / Math.max(1,
+        (img.naturalWidth || 800) * (img.naturalHeight || 600))));
     const cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round((img.naturalWidth || 800) * scale));
     cv.height = Math.max(1, Math.round((img.naturalHeight || 600) * scale));
@@ -5164,11 +5574,13 @@ function wireScriptBlocks() {
         const kind = e.ctrlKey || e.metaKey ? 'sceneHeading' : (NEXT[b.kind] || 'action');
         const nb = L.block(kind, SCRIPT_BLOCK_DEFAULTS[kind] || '');
         state.blocks.splice(state.blocks.indexOf(b) + 1, 0, nb);
+        qaNormalizeDual(state.blocks);
         scriptBlockCommit(nb.id);
       } else if (e.key === 'Tab') {
         e.preventDefault(); pushUndo(true); b.text = t.value;
         const i = SCRIPT_BLOCK_KINDS.indexOf(b.kind);
         b.kind = SCRIPT_BLOCK_KINDS[(i + (e.shiftKey ? -1 : 1) + SCRIPT_BLOCK_KINDS.length) % SCRIPT_BLOCK_KINDS.length];
+        delete b.sub; qaNormalizeDual(state.blocks);
         scriptBlockCommit(b.id);
       }
     });
@@ -5194,7 +5606,8 @@ function wireScriptBlocks() {
   document.querySelectorAll('[data-block-kind]').forEach(sel =>
     sel.addEventListener('change', () => {
       const b = state.blocks.find(x => x.id === sel.dataset.blockKind); if (!b) return;
-      pushUndo(true); b.kind = sel.value; scriptBlockCommit(b.id);
+      pushUndo(true); b.kind = sel.value; delete b.sub;
+      qaNormalizeDual(state.blocks); scriptBlockCommit(b.id);
     }));
   const deleteScriptBlock = id => {
     const i = state.blocks.findIndex(x => x.id === id); if (i < 0) return;
@@ -5398,12 +5811,13 @@ function wireBoardInspector(board) {
     const card = boardCardById([...boardSel][0]); if (!card) return;
     pushUndo(true);
     const copy = L.boardDuplicateCard(board, card.id);
-    if (copy) boardSel = new Set([copy.id]);
+    if (copy) { if (card.sceneId) copy.sceneId = card.sceneId;
+      boardSel = new Set([copy.id]); }
     boardCommit();
   };
   const delSel = () => {
     if (!boardSel.size) return;
-    pushUndo(true); L.boardRemoveCards(board, [...boardSel]);
+    pushUndo(true); boardDismissCards(board, [...boardSel]); L.boardRemoveCards(board, [...boardSel]);
     boardSel.clear(); boardCommit();
   };
   on('#boardCardDup', 'click', dupSel);
@@ -5519,12 +5933,13 @@ function wireBoard() {
     const card = boardCardById([...boardSel][0]); if (!card) return;
     pushUndo(true);
     const copy = L.boardDuplicateCard(board, card.id);
-    if (copy) boardSel = new Set([copy.id]);
+    if (copy) { if (card.sceneId) copy.sceneId = card.sceneId;
+      boardSel = new Set([copy.id]); }
     boardCommit();
   };
   const delSel = () => {
     if (!boardSel.size) return;
-    pushUndo(true); L.boardRemoveCards(board, [...boardSel]);
+    pushUndo(true); boardDismissCards(board, [...boardSel]); L.boardRemoveCards(board, [...boardSel]);
     boardSel.clear(); boardCommit();
   };
   // card fields
@@ -5666,7 +6081,7 @@ function wireBoardCanvas(canvas, board) {
       if (boardSelArrow) {
         deleteBoardArrow(boardSelArrow);
       } else if (boardSel.size) {
-        pushUndo(true); L.boardRemoveCards(board, [...boardSel]);
+        pushUndo(true); boardDismissCards(board, [...boardSel]); L.boardRemoveCards(board, [...boardSel]);
         boardSel.clear(); boardCommit();
       }
     }
@@ -5684,11 +6099,11 @@ function wireBoardCanvas(canvas, board) {
       const c = boardCardById(id); return [id, { x: c.x, y: c.y }];
     }));
     const sx = e.clientX, sy = e.clientY;
-    let moved = false;
-    const move = ev => {
+    let moved = false, dragRaf = 0, lastEv = null;
+    const applyMove = () => {
+      dragRaf = 0;
+      const ev = lastEv; if (!ev) return;
       let dx = (ev.clientX - sx) / boardZoom, dy = (ev.clientY - sy) / boardZoom;
-      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true;
-      if (!moved) return;
       if (boardSnap) { dx = Math.round(dx / 26) * 26; dy = Math.round(dy / 26) * 26; }
       for (const [id, o] of starts) {
         const c = boardCardById(id); if (!c) continue;
@@ -5696,9 +6111,18 @@ function wireBoardCanvas(canvas, board) {
         const el = document.querySelector('[data-board-card="' + selAttr(id) + '"]');
         if (el) { el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; }
       }
-      drawBoardArrows(); drawBoardMinimap();
+      // Arrows only, once per frame; minimap redraws on drop. Full
+      // arrow rebuild per mousemove event was the drag jank.
+      drawBoardArrows();
+    };
+    const move = ev => {
+      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true;
+      if (!moved) return;
+      lastEv = ev;
+      if (!dragRaf) dragRaf = requestAnimationFrame(applyMove);
     };
     const up = () => {
+      if (dragRaf) cancelAnimationFrame(dragRaf);
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       if (moved) {
@@ -5719,12 +6143,19 @@ function wireBoardCanvas(canvas, board) {
     const srcHandle = canvas.querySelector('[data-board-handle="' + selAttr(fromId) + '"]');
     if (srcHandle) srcHandle.classList.add('dragSrc');
     const from = boardCardById(fromId); if (!from) { canvas.classList.remove('boardDragging'); return; }
+    let arrowRaf = 0, lastArrowEv = null;
     const move = ev => {
-      const p = boardToWorld(ev);
-      const ghost = { x: p.x - boardDims().w, y: p.y - boardDims().h / 2 };
-      drawBoardArrows(L.boardArrowPath(from, ghost, boardDims()));
+      lastArrowEv = ev;
+      if (arrowRaf) return;
+      arrowRaf = requestAnimationFrame(() => {
+        arrowRaf = 0;
+        const p = boardToWorld(lastArrowEv);
+        const ghost = { x: p.x - boardDims().w, y: p.y - boardDims().h / 2 };
+        drawBoardArrows(L.boardArrowPath(from, ghost, boardDims()));
+      });
     };
     const cleanup = () => {
+      if (arrowRaf) cancelAnimationFrame(arrowRaf);
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       document.removeEventListener('keydown', escKey);
@@ -6116,8 +6547,9 @@ function renderAnalyticsP3() {
   el.querySelectorAll('[data-bechdel]').forEach(cb => cb.addEventListener('change', () => {
     pushUndo(true);
     const sceneId = cb.dataset.bechdel;
-    const row = bechdelRows().find(r => r.scene.id === sceneId);
-    const cur = { twoWomen: row.twoWomen, talk: row.talk, notAboutMan: row.notAboutMan };
+    // Save ONLY the toggled key: freezing all three suggested values
+    // stopped the other two tracking bible/dialogue changes forever.
+    const cur = Object.assign({}, state.bechdel[sceneId] || {});
     cur[cb.dataset.bechdelKey] = cb.checked;
     state.bechdel[sceneId] = cur;
     markDirty(); renderAnalyticsP3();
@@ -6194,6 +6626,9 @@ async function exportDocx(src, sceneNums) {
   if (typeof L.toDOCX !== 'function') { toast(PT('docxUnavailable'), true); return; }
   try {
     const bytes = L.toDOCX(src || state, { sceneNumbers: sceneNums == null ? showSceneNumbers : sceneNums, sceneLabels: sceneLabelsMap(),
+      watermark: src && src.settings && src.settings.watermarkOn
+        ? src.settings.watermarkText : '',
+      pageSize: src && src.settings ? src.settings.pageSize : settings().pageSize,
       includeComments: !!settings().includeCommentsPdf, showChanges: !!settings().showChangesPdf });
     const name = L.sanitizeFilename(state.title, 'screenplay') + '.docx';
     if (window.api && window.api.saveBinary) {
@@ -6212,22 +6647,43 @@ async function exportDocx(src, sceneNums) {
 function exportRtf(src, sceneNums) {
   if (typeof L.toRTF !== 'function') { toast(PT('rtfUnavailable'), true); return; }
   try { saveText(L.sanitizeFilename(state.title, 'screenplay') + '.rtf', L.toRTF(src || state, { sceneNumbers: sceneNums == null ? showSceneNumbers : sceneNums,
-      sceneLabels: sceneLabelsMap(), includeComments: !!settings().includeCommentsPdf,
+      sceneLabels: sceneLabelsMap(),
+      watermark: src && src.settings && src.settings.watermarkOn
+        ? src.settings.watermarkText : '',
+      pageSize: src && src.settings ? src.settings.pageSize : settings().pageSize,
+      includeComments: !!settings().includeCommentsPdf,
       showChanges: !!settings().showChangesPdf })); }
   catch (e) { toast(PT('errGeneric', { what: 'RTF', msg: e.message }), true); }
 }
 /* v2.4.0 custom Export dialog: title page editing + format + options */
 let exportChoice = { format: 'pdf', titlePage: true };
-function exportStateClone(includeTitle) {
-  if (includeTitle) return state;
+function exportStateClone(includeTitle, opts) {
+  // Always a clone: export options (page size, revision, watermark)
+  // must never mutate the live project.
   const c = JSON.parse(JSON.stringify(state));
-  c.title = ''; c.author = '';
-  c.titlePage = { contact: '', draftDate: '', copyright: '' };
+  if (!includeTitle) {
+    c.title = ''; c.author = '';
+    c.titlePage = { contact: '', draftDate: '', copyright: '' };
+  }
+  opts = opts || {};
+  if (!c.settings) c.settings = {};
+  if (opts.pageSize) c.settings.pageSize = opts.pageSize;
+  if (opts.watermark != null) {
+    c.settings.watermarkOn = !!opts.watermark;
+    if (opts.watermark) c.settings.watermarkText = opts.watermark;
+  }
+  if (opts.revision != null) {
+    if (!c.revision) c.revision = {};
+    c.revision.enabled = !!opts.revision;
+  }
   return c;
 }
-async function shareScenaristProject() {
+async function shareScenaristProject(src) {
   ensureProjectId(state);
-  const bundle = L.createScenaristBundle(state, { appVersion: APP_VERSION });
+  // Shared bundle: strip machine state (sync folder, collab identity,
+  // writer snippets, update feed, language) like the sync payload.
+  const shared = qaSyncPayload(src || state);
+  const bundle = L.createScenaristBundle(shared, { appVersion: APP_VERSION });
   const name = L.sanitizeFilename(state.title, 'screenplay') + '.scenarist';
   if (window.api && window.api.saveBinary) {
     const p = await window.api.saveBinary({ defaultName: name,
@@ -6338,28 +6794,36 @@ function openExportModal() {
     const watermark = $('#exWatermark').checked
       ? ($('#exWatermarkText').value || 'CONFIDENTIAL') : '';
     const pageSize = $('#exPageSize').value;
-    if (state.revision) state.revision.enabled = $('#exRevision').checked;
+    const revisionOn = $('#exRevision').checked;
     markDirty(); renderStats(); syncDocState();
     const kind = exportChoice.format;
     const base = L.sanitizeFilename(state.title, 'screenplay');
-    const src = exportStateClone(exportChoice.titlePage);
+    const src = exportStateClone(exportChoice.titlePage,
+      { pageSize, watermark, revision: revisionOn });
     closeDocModal();
     if (kind === 'pdf') exportPdf({ pageSize, print: {
       titlePage: exportChoice.titlePage, sceneNumbers: sceneNums,
       watermark, pageSize } });
-    else if (kind === 'fountain') saveText(base + '.fountain', L.toFountain(src));
-    else if (kind === 'fdx') saveText(base + '.fdx', L.toFDX(src));
+    else if (kind === 'fountain') saveText(base + '.fountain',
+      L.toFountain(src, { sceneNumbers: sceneNums,
+        sceneLabels: sceneLabelsMap(), watermark }));
+    else if (kind === 'fdx') saveText(base + '.fdx',
+      L.toFDX(src, { sceneNumbers: sceneNums,
+        sceneLabels: sceneLabelsMap(), watermark, pageSize }));
     else if (kind === 'docx') exportDocx(src, sceneNums);
     else if (kind === 'rtf') exportRtf(src, sceneNums);
-    else if (kind === 'txt') saveText(base + '.txt', L.toFountain(src));
+    else if (kind === 'txt') saveText(base + '.txt',
+      L.toFountain(src, { sceneNumbers: sceneNums,
+        sceneLabels: sceneLabelsMap() }));
     else if (kind === 'html') saveText(base + '.html',
       '<!DOCTYPE html><html lang="' + lang() + '"><head><meta charset="utf-8">'
       + '<title>' + esc(state.title || 'Screenplay') + '</title></head><body>'
       + printBody({ titlePage: exportChoice.titlePage,
           sceneNumbers: sceneNums, watermark, pageSize })
       + '</body></html>');
-    else if (kind === 'json') saveBackup();
-    else if (kind === 'scenarist') shareScenaristProject();
+    else if (kind === 'json')
+      saveText(base + '.json', JSON.stringify(src, null, 2));
+    else if (kind === 'scenarist') shareScenaristProject(src);
   });
 }
 
@@ -6369,14 +6833,25 @@ syncTrackBtn();
 window.addEventListener('dragover', e => { if (e.dataTransfer &&
   [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
 window.addEventListener('drop', async e => {
-  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  const files = e.dataTransfer && e.dataTransfer.files
+    ? [...e.dataTransfer.files] : [];
+  const f = files[0];
   if (!f || !/\.(scenarist|fountain|fdx|txt|json|highland|celtx|fadein|html)$/i.test(f.name)) return;
   e.preventDefault();
+  if (files.length > 1)
+    toast(lang() === 'ro'
+      ? 'Se deschide doar primul fișier; celelalte ' + (files.length - 1) + ' sunt ignorate.'
+      : 'Only the first file opens; the other ' + (files.length - 1) + ' are ignored.', true);
+  if (f.size > 64 * 1024 * 1024) {
+    toast(lang() === 'ro' ? 'Fișier prea mare pentru import (max 64 MB).'
+      : 'File too large to import (max 64 MB).', true);
+    return;
+  }
   if (!(await confirmDiscard())) return;
   const buf = new Uint8Array(await f.arrayBuffer());
   const binary = /\.(scenarist|highland|celtx|fadein|html)$/i.test(f.name);
-  openFrom({ path: f.name,
-    content: binary ? '' : new TextDecoder().decode(buf),
+  openFrom({ path: f.name, fromDrop: true,
+    content: binary ? '' : qaDecodeTextBytes(buf),
     base64: binary ? base64FromBytes(buf) : '' });
 });
 
@@ -6496,14 +6971,19 @@ function setLanguage(l) {
       }
     }
   } catch (e) {}
-  settings().language = l === 'ro' ? 'ro' : 'en';
+  const nextLang = l === 'ro' ? 'ro' : 'en';
+  if (settings().language === nextLang && !dirty) { /* still re-apply */ }
+  settings().language = nextLang;
   if (window.api && window.api.setLanguage) window.api.setLanguage(settings().language);
   try { localStorage.setItem('scenarist-lang', settings().language); } catch (e) {}
-  markDirty(); applyLanguage();
+  // Language is a machine preference, not a project edit: no dirty flag,
+  // no sync/share payload change. Autosave still records the mirror.
+  persist(); applyLanguage();
   toast(settings().language === 'ro' ? 'Limba interfeței: română.' : 'UI language: English.');
 }
 try { const savedLang = localStorage.getItem('scenarist-lang');
-  if (savedLang && !state.settings.language) state.settings.language = savedLang; } catch (e) {}
+  if (savedLang === 'ro' || savedLang === 'en')
+    state.settings.language = savedLang; } catch (e) {}
 
 /* ---- templates ---- */
 async function newFromTemplate(id) {
@@ -6516,10 +6996,11 @@ async function newFromTemplate(id) {
   stateRev++; // replacement: preserve/memo caches must not leak across
   state.writer = keepWriter;
   state.settings.language = keepLang; ensureP4(state); ensureWriter(state);
+  applyMachineLanguageToState();
   currentPath = null; selSceneId = null; dirty = false;
   setCurrentLibraryId(null);
   $('#titleInput').value = state.title;
-  switchView('editor'); renderEditor(); renderNavigator(); renderInspector(); syncDocState(); persist(); applyLanguage();
+  switchView('editor'); renderEditor(); renderNavigator(); renderInspector(); syncDocState(); persistNow(); applyLanguage();
   toast(T('newFromTemplate') + ': ' + T('tpl_' + id.replace('-','_')));
 }
 function openTemplatesModal() {
@@ -6645,12 +7126,29 @@ function harvestCallSheetForm() {
   const over = state.callSheets[callSheetDayId];
   if (!over) return false;
   const set = (key, id) => { const el = $('#' + id); if (el) over[key] = el.value; };
-  set('callTime', 'csCall'); set('location', 'csLocation');
+  set('callTime', 'csCall');
+  // Location shows the derived scene location when unset; harvesting
+  // that display value froze it against later scene/schedule changes.
+  let derived = null;
+  try { derived = L.callSheetData(state, callSheetDayId); } catch (e) {}
+  const locEl = $('#csLocation');
+  if (locEl) {
+    if (!over.location && derived && locEl.value === (derived.location || ''))
+      over.location = '';
+    else over.location = locEl.value;
+  }
   set('weather', 'csWeather'); set('hospital', 'csHospital');
   set('emergency', 'csEmergency'); set('notes', 'csNotes');
   if (!over.castCalls) over.castCalls = {};
   document.querySelectorAll('[data-cast-call]').forEach(inp => {
-    over.castCalls[inp.dataset.castCall] = inp.value;
+    const name = inp.dataset.castCall;
+    const derivedCall = derived && Array.isArray(derived.cast)
+      ? ((derived.cast.find(c => c.name === name) || {}).call || '') : null;
+    // Same freeze for cast defaults: untouched derived call stays derived.
+    if (!inp.value) delete over.castCalls[name];
+    else if (!(name in over.castCalls) && derivedCall !== null &&
+        inp.value === derivedCall) { /* keep derived */ }
+    else over.castCalls[name] = inp.value;
   });
   if (Array.isArray(over.crew)) over.crew = over.crew.map((c, i) => {
     const role = document.querySelector('[data-crew-role="' + i + '"]');
@@ -6714,13 +7212,16 @@ function renderCallSheets() {
     if (harvestCallSheetForm()) markDirty(); // typed form of the old day
     callSheetDayId = e.target.value; renderCallSheets(); });
   $('#csForm').addEventListener('submit', e => { e.preventDefault();
+    pushUndo(true); // before harvest folds typed values into state
     harvestCallSheetForm();
     markDirty(); renderCallSheets(); toast(T('saved')); });
   $('#csCrewAdd').addEventListener('click', () => {
+    pushUndo(true);
     harvestCallSheetForm();
     over.crew.push({ role:'', name:'', call: over.callTime || '' });
     markDirty(); renderCallSheets(); });
   document.querySelectorAll('[data-crew-del]').forEach(btn => btn.addEventListener('click', () => {
+    pushUndo(true);
     harvestCallSheetForm();
     over.crew.splice(+btn.dataset.crewDel, 1); markDirty(); renderCallSheets(); }));
   $('#csPdf').addEventListener('click', () => {
@@ -6946,6 +7447,8 @@ async function syncNowInner(manual) {
       if (confirm(lang() === 'ro' ? 'Există o versiune mai nouă în dosarul de sincronizare. O încarc?' :
           'A newer version exists in the sync folder. Load it?')) {
         if (changedDuringSync()) { abortChanged(); return; }
+        if (typeof preserveBeforeReplace === 'function' &&
+            !preserveBeforeReplace()) return;
         pushUndo(true);
         const keepCollab = state.collab;
         const keepWriter = state.writer;
@@ -6968,7 +7471,11 @@ async function syncNowInner(manual) {
         state.settings.showChangesPdf = keepFeed.showChangesPdf;
         state.settings.includeCommentsPdf = keepFeed.includeCommentsPdf;
         state.sync.lastHash = remoteHash; state.sync.lastSyncAt = new Date().toISOString();
-        dirty = false; renderEditor(); renderNavigator(); renderInspector(); syncDocState(); persist(); applyLanguage();
+        dirty = false; renderEditor(); renderNavigator(); renderInspector(); syncDocState();
+        if (typeof applyMachineLanguageToState === 'function')
+          applyMachineLanguageToState();
+        if (typeof persistNow === 'function') persistNow(); else persist();
+        applyLanguage();
         syncStatus(T('inSync')); toast(T('syncComplete')); return;
       }
       return;
@@ -7032,7 +7539,7 @@ function openSyncModal() {
 async function exportSyncPackage() {
   try {
     const files = [
-      { name: 'project.json', data: new TextEncoder().encode(projectJSON()) },
+      { name: 'project.json', data: new TextEncoder().encode(syncPayloadJSON()) },
       { name: 'screenplay.fountain', data: new TextEncoder().encode(L.toFountain(state)) },
       { name: 'README.txt', data: new TextEncoder().encode('Scenarist sync package\nImport via Production > Import Sync Package, or open project.json.\n') },
     ];
@@ -7055,16 +7562,20 @@ async function importSyncPackage() {
     const entries = zipResult.entries || zipResult;
     const proj = entries.find(e => /(^|\/)project\.json$/i.test(e.name));
     if (!proj) throw new Error('project.json not found in package');
-    const text = new TextDecoder().decode(proj.data || proj.bytes || proj.content);
+    const text = qaDecodeTextBytes(proj.data || proj.bytes || proj.content);
     const parsedPkg = JSON.parse(text);
-    if (!parsedPkg || typeof parsedPkg !== 'object' || !Array.isArray(parsedPkg.blocks))
+    if (!parsedPkg || typeof parsedPkg !== 'object' ||
+        !Array.isArray(parsedPkg.blocks) || !parsedPkg.blocks.length ||
+        !parsedPkg.blocks.some(b => b && String(b.text || '').trim()))
       throw new Error('not a Scenarist project file');
+    if (!preserveBeforeReplace()) return;
     clearUndoHistory(); // imported package replaces the open project
     state = ensureP4(L.normalizeState(parsedPkg));
     stateRev++; // replacement: preserve/memo caches must not leak across
     currentPath = null; dirty = true; closeDocModal();
     if (typeof setCurrentLibraryId === 'function') setCurrentLibraryId(null);
-    switchView('editor'); renderEditor(); renderNavigator(); renderInspector(); syncDocState(); persist(); applyLanguage();
+    switchView('editor'); renderEditor(); renderNavigator(); renderInspector(); syncDocState();
+    finishProjectSwitch();
     toast(T('syncComplete'));
   } catch (e) { toast(PT('errOpen', { msg: e.message }), true); }
 }
@@ -7084,17 +7595,35 @@ function collabSendMsg(obj) {
   };
   if (collab.mode === 'host' && window.api && window.api.collabSend) {
     const r = window.api.collabSend(obj);
-    if (r && r.then) r.then(res => { if (res && res.ok === false) noteFailure(); },
-      noteFailure);
+    if (r && r.then) r.then(res => {
+      if (res && res.ok === false) {
+        noteFailure();
+        if (obj.kind === 'ops') queueOfflineOps(obj.ops);
+      }
+    }, () => { noteFailure(); if (obj.kind === 'ops') queueOfflineOps(obj.ops); });
+    return true;
   } else if (collab.mode === 'client' && collab.ws && collab.ws.readyState === 1) {
     const text = JSON.stringify(obj);
-    if (text.length > 5 * 1024 * 1024) { noteFailure(); return; }
+    if (text.length > 5 * 1024 * 1024) { noteFailure(); return false; }
     collab.ws.send(text);
+    return true;
   }
+  return false; // dropped: caller queues instead of advancing prevBlocks
 }
-function collabBroadcastOps(ops) { if (ops.length) collabSendMsg({ kind: 'ops', from: collab.clientId, ops }); }
+function queueOfflineOps(ops) {
+  if (!ops || !ops.length) return false;
+  if (collab.offlineQueue.length + ops.length > 10000) return false;
+  collab.offlineQueue.push(...ops);
+  collab.offline = true;
+  return true;
+}
+function collabBroadcastOps(ops) {
+  if (!ops.length) return 'sent';
+  if (collabSendMsg({ kind: 'ops', from: collab.clientId, ops })) return 'sent';
+  return queueOfflineOps(ops) ? 'queued' : false;
+}
 function p4OnDirty() {
-  if (!collab.mode || collab.applying) return;
+  if ((!collab.mode && !collab.offline) || collab.applying) return;
   const prev = collab.prevBlocks || [];
   const prevById = Object.create(null); prev.forEach(b => { prevById[b.id] = b; });
   const nowIds = new Set(state.blocks.map(b => b.id));
@@ -7104,6 +7633,8 @@ function p4OnDirty() {
     if (!old) ops.push(L.makeCollabOp(collab.clientId, ++collab.lamport, 'insert',
       { block: b, afterId: i > 0 ? state.blocks[i - 1].id : null, index: i }));
     else if (old.text !== b.text || old.kind !== b.kind
+        || (old.sub || null) !== (b.sub || null)
+        || (old.sceneNumber || null) !== (b.sceneNumber || null)
         || (old.dual || null) !== (b.dual || null) || (old.rev || null) !== (b.rev || null)
         || !!old.autoContd !== !!b.autoContd || !!old.contdOptOut !== !!b.contdOptOut)
       // Full block payload carries dual/rev/contd for the receiver,
@@ -7113,6 +7644,7 @@ function p4OnDirty() {
       ops.push(L.makeCollabOp(collab.clientId, ++collab.lamport, 'update',
         { blockId: b.id, text: b.text, kind: b.kind,
           block: Object.assign({}, b, { dual: b.dual || null,
+            sub: b.sub || null, sceneNumber: b.sceneNumber || null,
             rev: b.rev || null, autoContd: !!b.autoContd,
             contdOptOut: !!b.contdOptOut }) }));
   });
@@ -7134,8 +7666,10 @@ function p4OnDirty() {
      revert a purely local insert/move position on this machine
      while peers keep it (order divergence). */
   if (ops.length) { try { L.applyCollabOps(state, ops); } catch (e) {} }
-  collab.prevBlocks = JSON.parse(JSON.stringify(state.blocks));
-  collabBroadcastOps(ops);
+  const delivered = collabBroadcastOps(ops);
+  // Advance the diff baseline only when ops were sent or queued; a
+  // dropped payload with an advanced baseline loses the edit forever.
+  if (delivered) collab.prevBlocks = JSON.parse(JSON.stringify(state.blocks));
 }
 function collabApplyRemote(msg) {
   if (!msg || msg.from === collab.clientId) return;
@@ -7143,7 +7677,17 @@ function collabApplyRemote(msg) {
     collab.peers[msg.from] = { name: msg.name || 'Writer', color: msg.color || '#38bdf8', lastSeen: Date.now() };
     collabStatus(Object.keys(collab.peers).length + ' ' + T('collaborators'));
     if (collab.mode === 'host') {
-      const reply = { kind: 'state', from: collab.clientId, state: JSON.parse(projectJSON()) };
+      // qaSyncPayload strips collab entirely (sync/shared bundles must
+      // not carry it), but a joiner needs the convergence meta —
+      // tombstones/stamps/origins/shadow/seen — or deleted blocks
+      // resurrect and its clock seeds behind every existing stamp.
+      const co = state.collab || {};
+      const collabMeta = {};
+      for (const k of ['seenOps','tombstones','stamps','moveStamps',
+          'shadow','pending','origins'])
+        if (co[k] != null) collabMeta[k] = co[k];
+      const reply = { kind: 'state', from: collab.clientId,
+        lamport: collab.lamport, state: qaSyncPayload(state), collabMeta };
       if (window.api && window.api.collabSend && msg.peerId) {
         const r = window.api.collabSend({ to: msg.peerId, data: reply });
         if (r && r.then) r.then(res => {
@@ -7161,6 +7705,7 @@ function collabApplyRemote(msg) {
         !Array.isArray(msg.state.blocks)) {
       collabStatus(T('error')); return; // malformed host state: keep local doc
     }
+    if (!preserveBeforeReplace()) { collabStatus(T('error')); return; }
     collab.applying = true;
     try {
     const keepName = state.collab;
@@ -7172,7 +7717,19 @@ function collabApplyRemote(msg) {
       showChangesPdf: settings().showChangesPdf,
       includeCommentsPdf: settings().includeCommentsPdf };
     const keepWriter = state.writer;
-    state = ensureP4(L.normalizeState(msg.state)); state.collab = keepName;
+    state = ensureP4(L.normalizeState(msg.state));
+    // Adopt host convergence meta (validated through normalizeState),
+    // keeping only our local collab identity (name/color).
+    const hostMeta = (msg.collabMeta && typeof msg.collabMeta === 'object')
+      ? msg.collabMeta
+      : (msg.state.collab && typeof msg.state.collab === 'object'
+        ? msg.state.collab : null);
+    state.collab = hostMeta
+      ? L.normalizeState({ blocks: state.blocks,
+          collab: Object.assign({}, hostMeta,
+            { name: keepName && keepName.name,
+              color: keepName && keepName.color }) }).collab
+      : keepName;
     if (keepWriter) state.writer = keepWriter;
     state.sync = keepSync;
     // The host document keeps its own project identity; our sync
@@ -7193,9 +7750,27 @@ function collabApplyRemote(msg) {
     currentPath = null;
     if (typeof setCurrentLibraryId === 'function') setCurrentLibraryId(null);
     clearUndoHistory();
+    // Seed past host stamps (state.collab is the adopted host meta
+    // now, not our local identity), clamped below the poison cap: a
+    // host clock at/above 1e12 must not lock every future op.
+    collab.lamport = Math.min(1e12 - 1, Math.max(collab.lamport,
+      qaLamportSeed(state.collab),
+      (typeof msg.lamport === 'number' && Number.isFinite(msg.lamport)
+        && msg.lamport < 1e12) ? Math.trunc(msg.lamport) : 0));
     collab.prevBlocks = JSON.parse(JSON.stringify(state.blocks));
-    dirty = true; stateRev++; renderEditor(); renderNavigator(); renderInspector(); persist(); applyLanguage();
+    dirty = true; stateRev++; renderEditor(); renderNavigator(); renderInspector();
+    applyMachineLanguageToState(); persistNow(); applyLanguage();
     syncDocState();
+    // Offline edits queued while disconnected: replay onto the adopted
+    // document and broadcast, instead of vanishing on rejoin.
+    if (collab.offlineQueue.length) {
+      const queued = collab.offlineQueue.splice(0);
+      collab.offline = false;
+      try { L.applyCollabOps(state, queued); } catch (e) {}
+      collab.prevBlocks = JSON.parse(JSON.stringify(state.blocks));
+      stateRev++; renderEditor(); persistNow();
+      collabBroadcastOps(queued);
+    }
     } finally { collab.applying = false; }
     toast(T('collab') + ': ' + T('online')); return;
   }
@@ -7243,10 +7818,22 @@ async function collabJoinStart(code) {
   const m = clean.match(/^([\w.-]+):(\d+)(?:#([A-Za-z0-9_-]+))?$/);
   const port = m ? Number(m[2]) : 0;
   if (!m || port < 1 || port > 65535) { toast(PT('collabCodeFormat'), true); return; }
+  // Joining replaces the open document with the host's: confirm and
+  // preserve first (also on rejoin with offline/dirty edits).
+  if (dirty || collab.offlineQueue.length) {
+    const okJoin = confirm(lang() === 'ro'
+      ? 'Alăturarea înlocuiește documentul deschis cu cel al gazdei. Proiectul curent va fi păstrat în bibliotecă. Continui?'
+      : 'Joining replaces the open document with the host document. Your current project will be preserved in the library. Continue?');
+    if (!okJoin) return;
+  }
+  if (!preserveBeforeReplace()) return;
   // Replacing a session must end the old one: a still-open previous
   // socket kept applying its ops, and its close handler nulled the
   // new session's mode.
+  const queuedBeforeLeave = collab.offlineQueue;
   if (collab.mode) await collabLeave(true);
+  collab.offlineQueue = queuedBeforeLeave;
+  collab.offline = queuedBeforeLeave.length > 0;
   let ws;
   try {
     ws = new WebSocket('ws://' + m[1] + ':' + port +
@@ -7265,14 +7852,17 @@ async function collabJoinStart(code) {
     try { collabApplyRemote(JSON.parse(e.data)); } catch (err) {} });
   ws.addEventListener('close', () => {
     if (collab.ws === ws && collab.mode === 'client') {
-      collab.mode = null; collab.ws = null; collabStatus(T('offline')); } });
+      collab.mode = null; collab.ws = null;
+      collab.offline = true; // edits keep diffing into the offline queue
+      collabStatus(T('offline')); } });
   ws.addEventListener('error', () => {
     if (collab.ws === ws) toast(PT('collabJoinFailed', { code: clean }), true); });
 }
 async function collabLeave(quiet) {
   if (window.api && window.api.collabStop) try { await window.api.collabStop(); } catch (e) {}
   if (collab.ws) try { collab.ws.close(); } catch (e) {}
-  collab.mode = null; collab.ws = null; collab.peers = Object.create(null); collabStatus('');
+  collab.mode = null; collab.ws = null; collab.peers = Object.create(null);
+  collab.offline = false; collab.offlineQueue = []; collabStatus('');
   if (!quiet) toast(T('leaveSession'));
 }
 if (window.api && window.api.onCollab) window.api.onCollab(ev => {
@@ -7374,9 +7964,13 @@ async function checkForUpdates(manual) {
       // Defer while tutorial or another dialog is open; focus/periodic
       // re-check will surface it after.
       const tut = document.querySelector('#tutorial');
-      const busyUi = (tut && !tut.hidden) ||
-        (!$('#docModal').hidden && !manual);
+      const busyUi = (tut && !tut.hidden) || !$('#docModal').hidden;
       if (!quiet && !busyUi) openUpdateModal(res);
+      else if (manual && busyUi && !$('#docModal').hidden &&
+          !document.querySelector('#updFeed'))
+        toast(lang() === 'ro'
+          ? 'Închide mai întâi dialogul curent, apoi verifică actualizările.'
+          : 'Close the current dialog first, then check for updates.', true);
     }
     else if (manual) toast(T('upToDate') + ' (' + (res.current || APP_VERSION) + ')');
   } catch (e) { if (manual) toast(PT('updateCheckFailed', { msg: e.message }), true); }
@@ -7395,6 +7989,8 @@ window.__scenaristUpdateHooks = { check: checkForUpdates,
   maybe: maybeAutoCheckUpdates };
 function openUpdateModal(res) {
   const st = settings();
+  const modalGen = ++updateModalGeneration;
+  updateModalVersion = res && res.latest ? res.latest : null;
   openDocModal('<h2>' + esc(T('updates')) + '</h2>' +
     '<p>' + esc(T('currentVersion')) + ': <b>' + APP_VERSION + '</b>' +
     (res ? '<br>' + esc(T('latestVersion')) + ': <b>' + esc(res.latest) + '</b>' : '') + '</p>' +
@@ -7426,17 +8022,30 @@ function openUpdateModal(res) {
     '<button id="updCancel" hidden>' + esc(T('updCancel')) + '</button>' +
     '<button id="updCheck">' + esc(T('checkForUpdates')) + '</button>' +
     '<button id="updClose">' + esc(res ? T('updPostpone') : T('close')) + '</button></div>');
-  const saveUpd = () => { st.updateFeedUrl = $('#updFeed').value.trim();
-    st.checkUpdatesOnStart = $('#updOnStart').checked;
-    // Explicitly typed here = app-level consent on this machine.
+  const initialFeed = appUpdateFeed() || '';
+  const initialOnStart = appCheckUpdatesOnStart();
+  const saveUpd = () => {
+    const feedEl = $('#updFeed'), onEl = $('#updOnStart');
+    if (!feedEl || !onEl) return;
+    let feed = feedEl.value.trim();
+    if (feed && !/^https:\/\//i.test(feed)) {
+      toast(lang() === 'ro' ? 'Fluxul de actualizare trebuie să fie https.'
+        : 'The update feed must be https.', true);
+      feed = initialFeed;
+    }
+    // Machine trust preferences: localStorage only, never project dirty.
+    st.updateFeedUrl = feed;
+    st.checkUpdatesOnStart = onEl.checked;
     try {
-      if (st.updateFeedUrl)
-        localStorage.setItem('scenarist-update-feed-url', st.updateFeedUrl);
-      else localStorage.removeItem('scenarist-update-feed-url');
-      localStorage.setItem('scenarist-update-check-on-start',
-        st.checkUpdatesOnStart ? '1' : '0');
+      if (feed !== initialFeed) {
+        if (feed) localStorage.setItem('scenarist-update-feed-url', feed);
+        else localStorage.removeItem('scenarist-update-feed-url');
+      }
+      if (onEl.checked !== initialOnStart)
+        localStorage.setItem('scenarist-update-check-on-start',
+          onEl.checked ? '1' : '0');
     } catch (e) {}
-    markDirty(); };
+  };
   $('#updClose').addEventListener('click', () => { saveUpd();
     if (res && res.latest) { try { localStorage.setItem(
       'scenarist-update-dismissed',
@@ -7462,6 +8071,7 @@ function openUpdateModal(res) {
   if (wizBtn) wizBtn.addEventListener('click', async () => {
     wizBtn.disabled = true;
     const r = await window.api.downloadUpdate(res.url, res.sha256);
+    if (modalGen !== updateModalGeneration) return;
     if (r && r.path) { const lr = await window.api.launchUpdate(r.path);
       if (lr && lr.error) toast(PT('downloadFailed', { msg: lr.error }), true); }
     else toast(PT('downloadFailed', { msg: (r && r.error) || 'unknown' }), true);
@@ -7471,13 +8081,19 @@ function openUpdateModal(res) {
   if (dl) dl.addEventListener('click', async () => {
     saveUpd();
     const phase = (key, pct) => {
-      $('#updProgress').hidden = false;
-      $('#updPhase').textContent = T(key);
-      if (pct != null) { $('#updBar').style.width = pct + '%';
-        $('#updPct').textContent = pct + '%'; }
+      if (modalGen !== updateModalGeneration) return;
+      const prog = $('#updProgress'), ph = $('#updPhase');
+      const bar = $('#updBar'), pctEl = $('#updPct');
+      if (!prog || !ph) return; // modal replaced/closed mid-download
+      prog.hidden = false;
+      ph.textContent = T(key);
+      if (pct != null && bar && pctEl) { bar.style.width = pct + '%';
+        pctEl.textContent = pct + '%'; }
     };
-    dl.disabled = true; $('#updCheck').disabled = true;
-    $('#updClose').disabled = true; $('#updCancel').hidden = false;
+    const setBtn = (id, prop, val) => { const el = $(id);
+      if (el) el[prop] = val; };
+    dl.disabled = true; setBtn('#updCheck', 'disabled', true);
+    setBtn('#updClose', 'disabled', true); setBtn('#updCancel', 'hidden', false);
     phase('updDownloading', 0);
     if (window.api.onUpdateProgress && !window.__updProgressWired) {
       window.__updProgressWired = true;
@@ -7487,12 +8103,13 @@ function openUpdateModal(res) {
         else if (d.percent != null) phase('updDownloading', d.percent);
       });
     }
-    $('#updCancel').onclick = async () => {
+    const cancelBtn = $('#updCancel');
+    if (cancelBtn) cancelBtn.onclick = async () => {
       if (window.api.cancelUpdate) await window.api.cancelUpdate(); };
     const r = await window.api.downloadUpdate(res.url, res.sha256);
     if (r && r.path) {
       phase('updInstalling', 100);
-      $('#updCancel').hidden = true;
+      setBtn('#updCancel', 'hidden', true);
       // Dirty-safe: flush autosave/session before silent install+restart.
       try { persistNow(); } catch (e) {}
       phase('updRestarting', 100);
@@ -7509,19 +8126,19 @@ function openUpdateModal(res) {
           '\n' + (lang() === 'ro'
             ? 'Folosește „Deschide installerul" sau descărcarea manuală.'
             : 'Use "Open installer wizard" or the manual download.');
-        dl.disabled = false; $('#updClose').disabled = false;
-        $('#updCheck').disabled = false;
+        dl.disabled = false; setBtn('#updClose', 'disabled', false);
+        setBtn('#updCheck', 'disabled', false);
       }
       // On success main quits and relaunches the new version silently.
     } else if (r && r.error === 'cancelled') {
       toast(T('updCancelled'));
-      $('#updProgress').hidden = true;
-      dl.disabled = false; $('#updCheck').disabled = false;
-      $('#updClose').disabled = false; $('#updCancel').hidden = true;
+      setBtn('#updProgress', 'hidden', true);
+      dl.disabled = false; setBtn('#updCheck', 'disabled', false);
+      setBtn('#updClose', 'disabled', false); setBtn('#updCancel', 'hidden', true);
     } else {
       toast(PT('downloadFailed', { msg: (r && r.error) || 'unknown' }), true);
-      dl.disabled = false; $('#updCheck').disabled = false;
-      $('#updClose').disabled = false; $('#updCancel').hidden = true;
+      dl.disabled = false; setBtn('#updCheck', 'disabled', false);
+      setBtn('#updClose', 'disabled', false); setBtn('#updCancel', 'hidden', true);
     }
   });
 }
@@ -7650,7 +8267,7 @@ function renderOverflowMenu() {
 function toggleOverflowMenu() {
   const menu = $('#overflowMenu');
   if (!menu.hidden) { closePopovers(true); return; }
-  popoverReturnFocus = document.activeElement;
+  if ($('#settingsPop').hidden) popoverReturnFocus = document.activeElement;
   closePopovers(); renderOverflowMenu(); menu.hidden = false;
   $('#menuBtn').setAttribute('aria-expanded', 'true');
   const first = menu.querySelector('button'); if (first) first.focus();
@@ -7790,9 +8407,18 @@ function renderSettingsPop() {
   pop.querySelectorAll('[data-doctor-th]').forEach(inp =>
     inp.addEventListener('change', () => {
       const d = ensureDirector(state);
+      pushUndo(true);
       const v = parseFloat(inp.value);
-      if (Number.isFinite(v) && v > 0) d.doctorThresholds[inp.dataset.doctorTh] = v;
-      else delete d.doctorThresholds[inp.dataset.doctorTh];
+      // Clamp to sane ranges: 0/negative/huge thresholds made the
+      // doctor flag everything or nothing with no way to see why.
+      const RANGES = { expositionRatio: [0.1, 100], longLineWords: [1, 500],
+        locationRun: [1, 200], absenceScenes: [1, 500] };
+      const range = RANGES[inp.dataset.doctorTh] || [0.01, 10000];
+      if (Number.isFinite(v) && v > 0) {
+        const clamped = Math.max(range[0], Math.min(range[1], v));
+        d.doctorThresholds[inp.dataset.doctorTh] = clamped;
+        inp.value = clamped;
+      } else delete d.doctorThresholds[inp.dataset.doctorTh];
       markDirty();
       if (currentView === 'doctor') renderDoctor();
     }));
@@ -7801,24 +8427,49 @@ function renderSettingsPop() {
 function toggleSettingsPop() {
   const pop = $('#settingsPop');
   if (!pop.hidden) { closePopovers(true); return; }
-  if (!popoverReturnFocus || !document.contains(popoverReturnFocus)
-      || popoverReturnFocus === document.body)
+  if ($('#overflowMenu').hidden &&
+      (!popoverReturnFocus || !document.contains(popoverReturnFocus) ||
+       popoverReturnFocus === document.body ||
+       popoverReturnFocus.closest('#overflowMenu,#settingsPop')))
     popoverReturnFocus = document.activeElement;
   closePopovers(); pop.hidden = false; renderSettingsPop();
   const first = pop.querySelector('button,input'); if (first) first.focus();
 }
 /* ---- command execution: one handler per COMMAND_DEFS id ---- */
+let elementsMenuCaret = null;
 function setElementKind(kind) {
   const b = state.blocks.find(x => x.id === focusId) || state.blocks[0];
   if (!b) return;
   const entry = L.elementMenuEntry(kind);
-  pushUndo(true);
+  // Preserve the caret (menu focus stole it): stored on menu open, else
+  // read from the live textarea for picker/palette paths.
+  let caret = elementsMenuCaret;
+  if (caret == null) {
+    const ta = document.querySelector('textarea.blk[data-id="' +
+      selAttr(b.id) + '"]');
+    if (ta && document.activeElement === ta) caret = fullCaret(ta);
+  }
+  elementsMenuCaret = null;
+  if (entry && entry.dual && !b.dual) {
+    // Validate BEFORE mutating/undo: dual needs a following character
+    // group; failing after the kind change left a broken half-pair.
+    const i = state.blocks.findIndex(x => x.id === b.id);
+    const [s1, e1] = groupRange(i);
+    const next = state.blocks[e1 + 1];
+    if (!next || next.kind !== 'character') {
+      toast(PT('dualNeedSecond'), true);
+      switchView('editor'); renderEditor(b.id, caret);
+      return;
+    }
+    void s1;
+  }
+  pushUndo(true); // exactly one undo for kind change + dual pairing
   if (entry) L.applyElementChoice(b, kind);
   else { b.kind = kind; delete b.sub; }
   markDirty();
   switchView('editor');
-  if (entry && entry.dual) { renderEditor(b.id); toggleDual(b); }
-  else renderEditor(b.id);
+  if (entry && entry.dual) toggleDual(b, { skipUndo: true, caret });
+  else { qaNormalizeDual(state.blocks); renderEditor(b.id, caret); }
   updateElementNote();
 }
 /* ---- v2.4.0 Elements menu (Final Draft-style, double-Space) ---- */
@@ -7829,6 +8480,7 @@ function openElementsMenu(b, ta) {
   if (!b) return;
   hideAc(); hideElementPicker();
   elementsMenuBlockId = b.id; focusId = b.id;
+  elementsMenuCaret = ta && document.contains(ta) ? fullCaret(ta) : null;
   const curId = L.currentElementId(b);
   elementsMenuIndex = Math.max(0,
     L.ELEMENT_MENU.findIndex(e => e.id === curId));
@@ -7886,7 +8538,7 @@ function chooseElement(id) {
   closeElementsMenu(false);
   if (!b) return;
   focusId = b.id;
-  if (!b.text.trim()) b.text = ''; // drop trigger spaces
+  if (!b.text.trim()) { b.text = ''; elementsMenuCaret = 0; } // drop trigger spaces
   setElementKind(id);
   focusEditorBlock();
 }
@@ -8147,8 +8799,9 @@ function renderCoverage() {
     + '<div class="dirScore"><b>' + esc(report.filmScore) + '</b><span>/100 · ' +
       esc(PT('coverageFilmScore')) + '</span></div>'
     + '<span class="dirMeta">' + esc(PT('coverageGaps', { count: visibleGaps.length,
-        high: report.gapsBySeverity.high, medium: report.gapsBySeverity.medium,
-        low: report.gapsBySeverity.low })) + '</span>'
+        high: visibleGaps.filter(g => g.severity === 'high').length,
+        medium: visibleGaps.filter(g => g.severity === 'medium').length,
+        low: visibleGaps.filter(g => g.severity === 'low').length })) + '</span>'
     + (visibleGaps.length ? '<button id="covAcceptAll" class="primary">' + icon('check', 15) +
         '<span class="btnLabel">' + esc(PT('coverageAcceptAll')) + '</span></button>' : '')
     + (dismissed.size ? '<button id="covRestore" class="quiet">' +
@@ -8209,15 +8862,20 @@ function renderCoverage() {
   const all = $('#covAcceptAll');
   if (all) all.addEventListener('click', () => {
     pushUndo(true);
-    // Accept one gap at a time against fresh analysis so numbers/order stay sane.
-    let guard = 0;
-    while (guard++ < 500) {
-      const fresh = coverageReportNow();
-      const next = fresh.gaps.find(g => !dismissed.has(g.key));
-      if (!next) break;
-      acceptGap(next);
-    }
-    markDirty(); renderCoverage(); toast(PT('coverageAllAdded'));
+    // One report, one pass: re-analyzing coverage after every accepted
+    // gap (and bumping stateRev per gap) froze large scripts.
+    const CAP = 500;
+    const candidates = visibleGaps;
+    let added = 0;
+    for (const gap of candidates.slice(0, CAP)) { acceptGap(gap); added++; }
+    markDirty(); renderCoverage();
+    if (candidates.length > CAP)
+      toast((lang() === 'ro'
+        ? 'Adăugate primele ' + added + ' din ' + candidates.length +
+          ' sugestii (limită ' + CAP + '); restul rămân în listă.'
+        : 'Added the first ' + added + ' of ' + candidates.length +
+          ' suggestions (cap ' + CAP + '); the rest remain listed.'), true);
+    else toast(PT('coverageAllAdded'));
   });
   const restore = $('#covRestore');
   if (restore) restore.addEventListener('click', () => {
@@ -8283,7 +8941,7 @@ function renderDoctor() {
 
 /* ---- Table Read (Analyze; palette from anywhere) ---- */
 const tablePlayer = { playing: false, paused: false, index: -1, timer: null,
-  queue: [], simulated: false };
+  queue: [], simulated: false, generation: 0 };
 function tableReadNow() {
   const d = ensureDirector(state);
   const voiceNames = (window.speechSynthesis && speechSynthesis.getVoices)
@@ -8291,6 +8949,7 @@ function tableReadNow() {
   return L.buildTableRead(state, d.voices, { voiceNames: [] });
 }
 function stopTableRead(silent) {
+  tablePlayer.generation++; // stale utterance callbacks must not advance
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
   clearTimeout(tablePlayer.timer); tablePlayer.timer = null;
   tablePlayer.playing = false; tablePlayer.paused = false; tablePlayer.index = -1;
@@ -8309,13 +8968,17 @@ function highlightCue(index) {
     now.textContent = cue ? cue.speaker + ': ' + cue.text : '';
   }
 }
-function speakCue(index) {
+function speakCue(index, generation) {
+  const gen = generation == null ? tablePlayer.generation : generation;
+  if (gen !== tablePlayer.generation) return;
   const cue = tablePlayer.queue[index];
   if (!cue) { stopTableRead(); toast(PT('tableReadDone')); return; }
   tablePlayer.index = index; highlightCue(index);
   const advance = () => {
+    if (gen !== tablePlayer.generation) return;
     if (!tablePlayer.playing || tablePlayer.paused) return;
-    tablePlayer.timer = setTimeout(() => speakCue(index + 1),
+    if (tablePlayer.index !== index) return;
+    tablePlayer.timer = setTimeout(() => speakCue(index + 1, gen),
       Math.max(0, cue.pauseAfterSec * 1000));
   };
   if (tablePlayer.simulated || !window.speechSynthesis ||
@@ -8343,17 +9006,20 @@ function playTableRead(fromIndex) {
   tablePlayer.queue = read.queue;
   tablePlayer.simulated = !(window.speechSynthesis &&
     typeof SpeechSynthesisUtterance !== 'undefined');
+  tablePlayer.generation++;
   tablePlayer.playing = true; tablePlayer.paused = false;
   if (currentView === 'tableread') renderTableRead();
-  speakCue(fromIndex || 0);
+  speakCue(fromIndex || 0, tablePlayer.generation);
 }
 function pauseTableRead() {
   if (!tablePlayer.playing) return;
   if (tablePlayer.paused) {
     tablePlayer.paused = false;
+    tablePlayer.generation++;
     if (!tablePlayer.simulated && window.speechSynthesis) speechSynthesis.resume();
-    else speakCue(Math.max(0, tablePlayer.index));
+    else speakCue(Math.max(0, tablePlayer.index), tablePlayer.generation);
   } else {
+    tablePlayer.generation++; // in-flight utterance chain is stale now
     tablePlayer.paused = true;
     clearTimeout(tablePlayer.timer);
     if (!tablePlayer.simulated && window.speechSynthesis) speechSynthesis.pause();
@@ -8426,6 +9092,11 @@ function renderTableRead() {
       : emptyHTML('emptyDialogue'))
     + '</div>';
   const setVoice = (name, patch) => {
+    pushUndo(false); // coalesced: slider drags = one undo step
+    if (patch.pitch != null) patch.pitch =
+      Math.max(0.5, Math.min(2, Number(patch.pitch) || 1));
+    if (patch.rate != null) patch.rate =
+      Math.max(0.5, Math.min(2, Number(patch.rate) || 1));
     const cur = read.assignments.find(a => a.character === name) || {};
     d.voices[name] = Object.assign({ voiceName: cur.voiceName || '',
       pitch: cur.pitch, rate: cur.rate }, d.voices[name] || {}, patch);
@@ -8551,7 +9222,31 @@ function renderContinuity() {
 }
 
 /* ---- Production Package (Produce) ---- */
+function harvestPackageForm() {
+  const form = $('#pkgForm');
+  if (!form) return false;
+  const f = ensureDirector(state).package;
+  const before = JSON.stringify(f);
+  const val = id => { const el = $('#' + id);
+    return el ? el.value.trim() : null; };
+  const set = (key, id) => { const v = val(id); if (v !== null) f[key] = v; };
+  set('director', 'pkgDirector'); set('contactEmail', 'pkgContact');
+  set('language', 'pkgLanguage'); set('country', 'pkgCountry');
+  set('logline', 'pkgLogline'); set('synopsis', 'pkgSynopsis');
+  set('treatment', 'pkgTreatment'); set('directorStatement', 'pkgStatement');
+  if ($('#pkgRuntime')) f.runtimeMin = Math.max(0, Math.min(10000,
+    parseFloat($('#pkgRuntime').value) || 0));
+  if ($('#pkgStills')) f.stillsCount = Math.max(0, Math.min(1000,
+    Math.trunc(parseFloat($('#pkgStills').value) || 0)));
+  if ($('#pkgSubtitles')) f.subtitles = $('#pkgSubtitles').value
+    .split(',').map(x => x.trim()).filter(Boolean).slice(0, 50);
+  if ($('#pkgPoster')) f.posterReady = !!$('#pkgPoster').checked;
+  const changed = JSON.stringify(f) !== before;
+  if (changed) markDirty();
+  return changed;
+}
 function packageInputNow() {
+  harvestPackageForm(); // unsaved typed fields count, exports stay fresh
   const d = ensureDirector(state);
   const f = d.package;
   const cast = [...new Set([...L.speakingCharacters(state),
@@ -8563,9 +9258,14 @@ function packageInputNow() {
   return { title: state.title, author: state.author, director: f.director,
     logline: f.logline, synopsis: f.synopsis, treatment: f.treatment,
     directorStatement: f.directorStatement,
-    scriptFormats: ['pdf', 'fountain', 'fdx'],
-    hasBreakdown: state.tags.length > 0,
-    hasSchedule: (state.schedule.days || []).some(day => day.sceneIds.length),
+    // Completeness reflects reality: PDF only when this build can
+    // render one; tags/days pointing at deleted scenes do not count.
+    scriptFormats: (window.api && window.api.renderPdf)
+      ? ['pdf', 'fountain', 'fdx'] : ['fountain', 'fdx'],
+    hasBreakdown: state.tags.some(t =>
+      scenes().some(sc => sc.id === t.sceneId)),
+    hasSchedule: (state.schedule.days || []).some(day =>
+      (day.sceneIds || []).some(id => scenes().some(sc => sc.id === id))),
     hasBudget: !!(state.budget && state.budget.items.length),
     budgetTotal, currency: state.budget && state.budget.currency,
     cast, locations,
@@ -8635,8 +9335,8 @@ async function exportPackageZip() {
     try {
       const st = settings();
       const b64 = await window.api.renderPdf({ html: printBody(),
-        pageSize: st.pageSize, headerText: st.headerText,
-        pageNumStyle: st.pageNumStyle, printBackground: true });
+        pageSize: st.pageSize, headerText: '', pageNumStyle: 'none',
+        printBackground: true });
       if (b64) entries.splice(2, 0,
         { name: base + '.pdf', data: bytesFromBase64(b64) });
       else pdfNote = PT('packagePdfSkipped');
@@ -8738,23 +9438,13 @@ function renderPackage() {
     + '</tbody></table>';
   el.querySelectorAll('[data-pkg-profile]').forEach(b =>
     b.addEventListener('click', () => {
-      pushUndo(true); f.profile = b.dataset.pkgProfile; markDirty(); renderPackage();
+      pushUndo(true);
+      harvestPackageForm(); // profile switch must not drop typed text
+      f.profile = b.dataset.pkgProfile; markDirty(); renderPackage();
     }));
   $('#pkgForm').addEventListener('submit', e => {
     e.preventDefault(); pushUndo(true);
-    f.director = $('#pkgDirector').value.trim();
-    f.contactEmail = $('#pkgContact').value.trim();
-    f.language = $('#pkgLanguage').value.trim();
-    f.country = $('#pkgCountry').value.trim();
-    f.logline = $('#pkgLogline').value.trim();
-    f.synopsis = $('#pkgSynopsis').value.trim();
-    f.treatment = $('#pkgTreatment').value.trim();
-    f.directorStatement = $('#pkgStatement').value.trim();
-    f.runtimeMin = Math.max(0, parseFloat($('#pkgRuntime').value) || 0);
-    f.stillsCount = Math.max(0, Math.trunc(parseFloat($('#pkgStills').value) || 0));
-    f.subtitles = $('#pkgSubtitles').value.split(',')
-      .map(x => x.trim()).filter(Boolean);
-    f.posterReady = $('#pkgPoster').checked;
+    harvestPackageForm();
     markDirty(); renderPackage(); toast(PT('packageFieldsSaved'));
   });
   $('#pkgZip').addEventListener('click', exportPackageZip);
@@ -8764,10 +9454,16 @@ function renderPackage() {
 }
 
 /* ---- workflow bar: stage purpose + progress + one quiet next step ---- */
-function workflowProgressNow(withFlags) {
+function workflowProgressNow(withFlags, stage) {
   let flags = 0, coverageScore = null, doctorFindings = null;
-  try { coverageScore = coverageReportNow().filmScore; } catch (e) {}
-  try { doctorFindings = doctorReportNow().summary.total; } catch (e) {}
+  // Write stage shows scenes/pages only: running coverage+doctor on
+  // every typing-driven chrome refresh was pure waste.
+  if (stage !== 'write' && stage !== 'plan') {
+    try { coverageScore = coverageReportNow().filmScore; } catch (e) {}
+  }
+  if (stage === 'analyze' || stage == null) {
+    try { doctorFindings = doctorReportNow().summary.total; } catch (e) {}
+  }
   if (withFlags) try {
     const r = L.readabilityReport(state.blocks);
     flags = ((r.longDialogue || []).length) + ((r.repeatedWords || []).length) +
@@ -8783,7 +9479,7 @@ function renderWorkflow(force) {
   const def = STAGE_DEFS.find(d => d.id === stage) || STAGE_DEFS[0];
   const purpose = $('#stagePurpose');
   if (purpose) { purpose.textContent = PT(def.purposeKey); purpose.title = PT(def.purposeKey); }
-  const p = workflowProgressNow(stage === 'analyze');
+  const p = workflowProgressNow(stage === 'analyze', stage);
   const prog = $('#stageProgress');
   if (prog) {
     const budget = p.budgetItems
@@ -8846,6 +9542,10 @@ let projectLibrary = null;
 let currentLibraryId = null;
 try { currentLibraryId = localStorage.getItem('scenarist-current-library-id') || null; }
 catch (e) { currentLibraryId = null; }
+// The session envelope binds the recovered project to its library
+// entry; it wins over the separately stored id after a crash switch.
+if (window.__scenaristSessionLibraryId)
+  currentLibraryId = window.__scenaristSessionLibraryId;
 let launcherQuery = '', launcherSort = 'recent', launcherView = 'grid';
 let launcherShowTemplates = false, launcherInfoId = null, launcherSelectedId = null;
 try {
@@ -8863,8 +9563,9 @@ function recentProjects() {
 function loadLibrary() {
   if (projectLibrary) return projectLibrary;
   let list = [], identityMinted = false;
+  const rawLibrary = localStorage.getItem('scenarist-library');
   try {
-    const raw = JSON.parse(localStorage.getItem('scenarist-library') || '[]');
+    const raw = JSON.parse(rawLibrary || '[]');
     // Normalization mints a projectId for pre-identity entries and
     // reidentifies duplicate identities: persist those decisions now,
     // or the next launch mints/derives again and sync files fork.
@@ -8880,7 +9581,20 @@ function loadLibrary() {
     }
     list = L.normalizeLibrary(raw);
   }
-  catch (e) { list = []; } // corrupt library repairs to empty, never bricks launch
+  catch (e) {
+    list = []; // corrupt library repairs to empty, never bricks launch
+    // Quarantine the corrupt raw value before any save overwrites it,
+    // so the library stays recoverable by hand/support.
+    try {
+      if (rawLibrary &&
+          localStorage.getItem('scenarist-library-corrupt') !== rawLibrary) {
+        localStorage.setItem('scenarist-library-corrupt', rawLibrary);
+        toast(lang() === 'ro'
+          ? 'Biblioteca era coruptă; copia originală a fost păstrată separat pentru recuperare.'
+          : 'The project library was corrupt; the original copy was quarantined for recovery.', true);
+      }
+    } catch (e2) {}
+  }
   // Migrate legacy recents (path-only) into the library once.
   let migrated = false;
   for (const r of recentProjects()) {
@@ -8907,8 +9621,15 @@ function saveLibrary() {
     // script + card metadata kept) rather than losing the library.
     try {
       const slim = projectLibrary.map(en => en.state
-        ? Object.assign({}, en, { state: qaSlimStateForAutosave(en.state) }) : en);
+        ? Object.assign({}, en, { thumbnail: '',
+            state: qaSlimStateForAutosave(en.state) })
+        : Object.assign({}, en, { thumbnail: '' }));
       localStorage.setItem('scenarist-library', JSON.stringify(slim));
+      const now = Date.now();
+      if (now - slimWarnedAt > 60000) { slimWarnedAt = now;
+        toast(lang() === 'ro'
+          ? 'Biblioteca a fost salvată redusă din lipsă de spațiu: snapshot-urile și imaginile cadrelor NU sunt în copiile din bibliotecă.'
+          : 'Library saved slimmed for space: snapshots and frame images are NOT in the library copies.', true); }
       return true;
     } catch (e2) { return false; }
   }
@@ -8961,6 +9682,16 @@ function preserveCurrentToLibrary(force) {
   if (!force && preserveCacheHit(lastPreserveFailKey) &&
       Date.now() - lastPreserveFailAt < 5000) return false;
   if (!force && preserveCacheHit(preserveTombstoneKey)) return null; // just deleted: stay deleted
+  if (!force) {
+    // Persisted tombstone: deleting the current entry must survive a
+    // restart, or the recovered project resurrects it on first render.
+    try {
+      const tomb = JSON.parse(localStorage.getItem(
+        'scenarist-library-tombstone') || 'null');
+      if (tomb && tomb.projectId === state.projectId &&
+          tomb.hash === qaSyncHashInput(state)) return null;
+    } catch (e) {}
+  }
   if (!force && preserveCacheHit(lastPreservedKey) && currentLibraryId) return null; // render/search: no rewrite
   if (state.exampleProject && !dirty) return null;
   if (!force && !currentLibraryId && !currentPath && !dirty) return null;
@@ -8974,7 +9705,16 @@ function preserveCurrentToLibrary(force) {
     dirty,
   });
   if (entry.state) entry.state.exampleProject = false;
+  const idsBefore = new Set(list.map(e => e.id));
   projectLibrary = L.libraryUpsert(list, entry);
+  const evicted = list.filter(e => idsBefore.has(e.id) &&
+    !projectLibrary.some(x => x.id === e.id) && e.id !== entry.id);
+  if (evicted.length)
+    toast((lang() === 'ro'
+      ? 'Biblioteca e plină: proiectul vechi „' + evicted[0].name +
+        '” a fost scos din bibliotecă (fișierul salvat, dacă există, rămâne).'
+      : 'Library full: oldest project "' + evicted[0].name +
+        '" was evicted from the library (its saved file, if any, remains).'), true);
   setCurrentLibraryId(entry.id);
   // Upsert reidentifies a distinct entry that carried another entry's
   // projectId (same project file imported twice): adopt that identity
@@ -9285,7 +10025,8 @@ function activateLibraryState(entry) {
   switchView('editor');
   renderEditor(state.blocks[0] && state.blocks[0].id, 0);
   renderProduction(); renderSchedule(); renderCorkboard(); renderBeats();
-  syncDocState(); persist(); applyLanguage();
+  applyMachineLanguageToState();
+  syncDocState(); persistNow(); applyLanguage();
 }
 async function openLibraryProject(id) {
   const entry = launcherEntryById(id);
@@ -9345,8 +10086,9 @@ async function launcherNewProject(kind) {
     setCurrentLibraryId(null);
     const ti = $('#titleInput'); if (ti) ti.value = state.title;
     closeStartScreen(false);
+    applyMachineLanguageToState();
     switchView('editor'); renderEditor(state.blocks[0].id);
-    syncDocState(); persist();
+    syncDocState(); persistNow();
     preserveCurrentToLibrary(true);
     return;
   }
@@ -9370,11 +10112,25 @@ function launcherCardAction(id, act) {
   }
   if (entry.example) return;
   if (act === 'duplicate') {
+    if (!entry.state) {
+      // File-only entry: duplicating would alias the same filePath.
+      toast(lang() === 'ro'
+        ? 'Deschide mai întâi proiectul, apoi duplică-l (intrarea din bibliotecă nu are conținut salvat).'
+        : 'Open the project first, then duplicate it (this library entry has no saved content).', true);
+      return;
+    }
     const beforeDup = projectLibrary;
+    const idsBeforeDup = new Set(loadLibrary().map(e => e.id));
     projectLibrary = L.libraryDuplicate(loadLibrary(), id,
       { suffix: PT('launcherCopySuffix') });
     if (!saveLibrary()) { projectLibrary = beforeDup;
       librarySaveFailedToast(); renderStartScreen(); return; }
+    const evictedDup = [...idsBeforeDup].filter(x =>
+      !projectLibrary.some(e => e.id === x));
+    if (evictedDup.length)
+      toast(lang() === 'ro'
+        ? 'Biblioteca e plină: un proiect vechi a fost scos din bibliotecă.'
+        : 'Library full: an old project was evicted from the library.', true);
     const copy = projectLibrary[0];
     toast(PT('launcherDuplicated', { name: copy ? copy.name : entry.name }));
     renderStartScreen(); return;
@@ -9419,13 +10175,22 @@ function launcherCardAction(id, act) {
       librarySaveFailedToast(); renderStartScreen(); return; }
     if (id === currentLibraryId) { setCurrentLibraryId(null);
       preserveTombstoneRev = stateRev;
-      preserveTombstoneKey = preserveCacheKey(); }
+      preserveTombstoneKey = preserveCacheKey();
+      try { localStorage.setItem('scenarist-library-tombstone',
+        JSON.stringify({ projectId: state.projectId,
+          hash: qaSyncHashInput(state) })); } catch (e) {} }
     toast(PT('launcherDeleted'));
     renderStartScreen();
   }
 }
 function openStartScreen() {
-  const el = $('#startScreen'); if (!el) return;
+  const el = $('#startScreen'); if (!el || !el.hidden) return;
+  // Launcher must not stack over modal/palette/snippet/elements layers.
+  if (typeof closeDocModal === 'function') closeDocModal();
+  if (typeof closeHelpModal === 'function') closeHelpModal();
+  if (typeof closePalette === 'function') closePalette();
+  if (typeof closeSnippetPicker === 'function') closeSnippetPicker(false);
+  const em = $('#elementsMenu'); if (em) em.hidden = true;
   closePopovers();
   startReturnFocus = document.activeElement;
   renderStartScreen();
@@ -9743,7 +10508,8 @@ async function openExampleProject() {
   closeStartScreen(false);
   switchView('editor'); renderEditor(state.blocks[0] && state.blocks[0].id, 0);
   renderProduction(); renderSchedule(); renderCorkboard(); renderBeats();
-  syncDocState(); persist(); applyLanguage();
+  applyMachineLanguageToState();
+  syncDocState(); persistNow(); applyLanguage();
   toast(PT('exampleOpened'));
 }
 async function resetExampleProject() {
@@ -9772,7 +10538,8 @@ async function resetExampleProject() {
   closeStartScreen(false);
   switchView('editor'); renderEditor(state.blocks[0] && state.blocks[0].id, 0);
   renderProduction(); renderSchedule(); renderCorkboard(); renderBeats();
-  syncDocState(); persist(); applyLanguage();
+  applyMachineLanguageToState();
+  syncDocState(); persistNow(); applyLanguage();
   toast(PT('exampleResetDone'));
 }
 /* ---- advanced shot list + templates ---- */
@@ -9898,10 +10665,37 @@ function shotFieldInput(sh, field, label, type, extra) {
     '" aria-label="' + esc(label) + '"' + (extra || '') + '></label>';
 }
 function shotLinkOptions(sh, field) {
-  return '<option value="">—</option>' + state.shots
+  // Lazy: building every shot as an option in every row is O(n^2) DOM.
+  // Render only the current link; wireShotRows fills the full list on
+  // focus/mousedown.
+  const cur = state.shots.find(x => x.id === sh[field]);
+  return '<option value="">—</option>' + (cur
+    ? '<option value="' + esc(cur.id) + '" selected>' +
+      esc(shotNumber(cur)) + ' ' + esc(cur.desc.slice(0, 28)) + '</option>'
+    : '');
+}
+function fillShotLinkOptions(sel) {
+  if (sel.dataset.lazyFilled) return;
+  sel.dataset.lazyFilled = '1';
+  const sh = state.shots.find(x => x.id === sel.dataset.shotId);
+  if (!sh) return;
+  const field = sel.dataset.shotField;
+  const numbers = shotNumberMap();
+  sel.innerHTML = '<option value="">—</option>' + state.shots
     .filter(x => x.id !== sh.id).map(x =>
       '<option value="' + esc(x.id) + '"' + (sh[field] === x.id ? ' selected' : '') +
-      '>' + esc(shotNumber(x)) + ' ' + esc(x.desc.slice(0, 28)) + '</option>').join('');
+      '>' + esc(numbers.get(x.id) || '?') + ' ' + esc(x.desc.slice(0, 28)) + '</option>').join('');
+  sel.value = sh[field] || '';
+}
+function fillShotSceneOptions(sel) {
+  if (sel.dataset.lazyFilled) return;
+  sel.dataset.lazyFilled = '1';
+  const sh = state.shots.find(x => x.id === sel.dataset.shotScene);
+  const cur = sh ? sh.sceneId : sel.value;
+  sel.innerHTML = scenes().map(x => '<option value="' + esc(x.id) + '"' +
+    (x.id === cur ? ' selected' : '') + '>' +
+    esc(sceneLabelOf(x.id)) + '. ' + esc(x.heading) + '</option>').join('');
+  if (cur) sel.value = cur;
 }
 function shotRowHTML(sh, codes) {
   const statusOpts = L.SHOT_STATUSES.map(s =>
@@ -9946,11 +10740,11 @@ function shotRowHTML(sh, codes) {
     '<label class="shotField"><span>' + esc(PT('sceneWord')) + '</span>' +
     '<select data-shot-scene="' + esc(sh.id) + '" aria-label="' +
     esc(PT('sceneWord')) + '">' +
-    (scenes().some(x => x.id === sh.sceneId) ? ''
-      : '<option value="" selected>—</option>') +
-    scenes().map(x => '<option value="' + esc(x.id) + '"' +
-      (x.id === sh.sceneId ? ' selected' : '') + '>' +
-      esc(sceneLabelOf(x.id)) + '. ' + esc(x.heading) + '</option>').join('') +
+    (() => { const sc = scenes().some(x => x.id === sh.sceneId)
+        ? scenes().find(x => x.id === sh.sceneId) : null;
+      return sc ? '<option value="' + esc(sc.id) + '" selected>' +
+          esc(sceneLabelOf(sc.id)) + '. ' + esc(sc.heading) + '</option>'
+        : '<option value="" selected>—</option>'; })() +
     '</select></label>' +
     '<label class="shotField"><span>' + esc(PT('shotPrevLabel')) + '</span>' +
     '<select data-shot-field="prevShotId" data-shot-id="' + esc(sh.id) + '">' +
@@ -10015,6 +10809,15 @@ function renderProductionPreservingFocus() {
   }
 }
 function wireShotRows() {
+  document.querySelectorAll('select[data-shot-field="prevShotId"],' +
+    'select[data-shot-field="nextShotId"]').forEach(sel => {
+    sel.addEventListener('focus', () => fillShotLinkOptions(sel));
+    sel.addEventListener('mousedown', () => fillShotLinkOptions(sel));
+  });
+  document.querySelectorAll('select[data-shot-scene]').forEach(sel => {
+    sel.addEventListener('focus', () => fillShotSceneOptions(sel));
+    sel.addEventListener('mousedown', () => fillShotSceneOptions(sel));
+  });
   document.querySelectorAll('[data-shot-select]').forEach(cb =>
     cb.addEventListener('change', () => {
       if (cb.checked) shotSelected.add(cb.dataset.shotSelect);
@@ -10075,7 +10878,9 @@ function wireShotRows() {
   document.querySelectorAll('[data-shot-img-del]').forEach(b =>
     b.addEventListener('click', () => {
       const sh = state.shots.find(x => x.id === b.dataset.shotImgDel); if (!sh) return;
-      pushUndo(true); delete sh.image; markDirty(); renderProduction(); }));
+      pushUndo(true); delete sh.image; boardSyncLinked();
+      markDirty(); renderProduction(); renderWriteStrip(true);
+      if (currentView === 'storyboard') renderStoryboard(); }));
 }
 /* snippet picker wiring */
 (function initSnippetPicker() {
@@ -10257,8 +11062,11 @@ function maybeStartTutorial() {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStartScreen(); } }); }
   const startEl = $('#startScreen');
   if (startEl) startEl.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeStartScreen(true); }
+    if (e.key === 'Escape') {
+      if (!$('#docModal').hidden || !$('#helpModal').hidden) return; // modal is topmost
+      e.preventDefault(); e.stopPropagation(); closeStartScreen(true); }
     else if (e.key === 'Tab') {
+      if (!$('#docModal').hidden || !$('#helpModal').hidden) return;
       const btns = [...startEl.querySelectorAll('button,input,select,.projCard')]
         .filter(el => !el.disabled && el.offsetParent !== null);
       if (!btns.length) return;

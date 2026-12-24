@@ -98,8 +98,8 @@ export interface LockedPagination {
 export function lockSceneNumbers(nodes: ScriptNode[]): Record<string, string> {
   const out: Record<string, string> = {};
   scenesOf(nodes).forEach((scene, i) => {
-    const heading = scene.nodes[0];
-    const explicit = heading.kind === 'sceneHeading' ? heading.sceneNumber : undefined;
+    const heading = scene.nodes.find(n => n.kind === 'sceneHeading');
+    const explicit = heading?.kind === 'sceneHeading' ? heading.sceneNumber : undefined;
     Object.defineProperty(out, scene.sceneId, {
       value: explicit && explicit !== 'OMITTED' ? explicit : String(i + 1),
       writable: true, enumerable: true, configurable: true });
@@ -198,7 +198,7 @@ export function lockPages(nodes: ScriptNode[], opts: LockPagesOptions = {}): Pag
     sceneOrder: scenes.map(s => s.sceneId),
     sceneSluglines: Object.fromEntries(scenes.map(s => [s.sceneId, s.slugline])),
     omittedSceneIds: scenes
-      .filter(s => s.nodes[0].kind === 'sceneHeading' && s.nodes[0].omitted)
+      .filter(s => s.omitted)
       .map(s => s.sceneId),
   };
 }

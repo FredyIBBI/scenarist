@@ -64,7 +64,7 @@ export function shortcutKind(key: string): FlowKind | 'dualDialogue' | null {
 const SLUGLINE_PREFIX = String.raw`(?:INT\.?\/EXT\.?|EXT\.?\/INT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)`;
 const SLUGLINE_RE = new RegExp(`^${SLUGLINE_PREFIX}(?=[\\s.])`, 'i');
 export function isSceneHeadingText(text: string): boolean {
-  const t = text.trim();
+  const t = canonText(text).trim();
   // "INT." alone (still typing) counts, so the block converts as you type.
   return /^(INT\.|EXT\.|EST\.|INT\.\/EXT\.|EXT\.\/INT\.|I\/E\.)$/i.test(t) || SLUGLINE_RE.test(t);
 }
@@ -89,6 +89,16 @@ export function parseSlugline(text: string): SluglineParts | null {
   return { intExt, location: rest };
 }
 
+/* Canonical text: NFC + Romanian legacy cedilla (Ş/Ţ) folded to
+   comma-below (Ș/Ț), so the same name typed two ways is one name.
+   foldText additionally strips diacritics for matching. */
+export const canonText = (v: string): string => String(v ?? '')
+  .normalize('NFC')
+  .replace(/\u015E/g, '\u0218').replace(/\u015F/g, '\u0219')
+  .replace(/\u0162/g, '\u021A').replace(/\u0163/g, '\u021B');
+export const foldText = (v: string): string => canonText(v)
+  .normalize('NFD').replace(/[\u0300-\u036F]/g, '').toLowerCase();
+
 // --- Character extensions & Auto-(CONT'D) ------------------------------------
 export const EXTENSIONS = ["(V.O.)", "(O.S.)", "(O.C.)", "(CONT'D)", '(PRE-LAP)', '(ON SCREEN)'] as const;
 export function splitCharacterName(text: string): { name: string; extension?: string } {
@@ -96,7 +106,7 @@ export function splitCharacterName(text: string): { name: string; extension?: st
   // the earliest '(' after the last ')' before the final one, through
   // the closing ')'. The regex backtracks quadratically on a cue like
   // "ANA (((((…" (100k parens took ~11s).
-  const t = text.trim();
+  const t = canonText(text).trim();
   if (t.endsWith(')')) {
     const prevClose = t.lastIndexOf(')', t.length - 2);
     const open = t.indexOf('(', prevClose + 1);
@@ -158,7 +168,8 @@ export function applyAutoContd(nodes: ScriptNode[]): ScriptNode[] {
 
 // --- SmartType autocomplete (pure ranking; UI renders the list) --------------
 export function characterSuggestions(nodes: ScriptNode[], beforeIndex: number, prefix = ''): string[] {
-  const recent: string[] = [], freq = new Map<string, number>();
+  const recent: string[] = [], recentSet = new Set<string>();
+  const freq = new Map<string, number>();
   let scenesBack = 0;
   for (let i = Math.min(beforeIndex, nodes.length) - 1; i >= 0; i--) {
     const n = nodes[i];
@@ -166,19 +177,27 @@ export function characterSuggestions(nodes: ScriptNode[], beforeIndex: number, p
     if (n.kind !== 'character') continue;
     const { name } = splitCharacterName(n.text);
     freq.set(name, (freq.get(name) ?? 0) + 1);
-    if (scenesBack < 3 && !recent.includes(name)) recent.push(name);
+    if (scenesBack < 3 && !recentSet.has(name)) {
+      recentSet.add(name); recent.push(name);
+    }
   }
-  const rest = [...freq.keys()].filter(n => !recent.includes(n))
+  const rest = [...freq.keys()].filter(n => !recentSet.has(n))
     .sort((a, b) => (freq.get(b)! - freq.get(a)!) || a.localeCompare(b));
-  return [...recent, ...rest].filter(n => n.startsWith(prefix.toUpperCase()));
+  const foldedPrefix = foldText(prefix);
+  return [...recent, ...rest]
+    .filter(n => foldText(n).startsWith(foldedPrefix));
 }
 export function locationSuggestions(nodes: ScriptNode[], prefix = ''): string[] {
-  const seen: string[] = [];
+  const seen: string[] = [], seenFolded = new Set<string>();
   for (const n of nodes) {
     if (n.kind !== 'sceneHeading') continue;
     const p = parseSlugline(n.text);
-    if (p?.location && !seen.includes(p.location)) seen.push(p.location);
+    if (!p?.location) continue;
+    const loc = canonText(p.location);
+    const key = foldText(loc);
+    if (!seenFolded.has(key)) { seenFolded.add(key); seen.push(loc); }
   }
-  return seen.filter(l => l.toUpperCase().startsWith(prefix.toUpperCase()));
+  const foldedPrefix = foldText(prefix);
+  return seen.filter(l => foldText(l).startsWith(foldedPrefix));
 }
 export const TIME_OF_DAY_SUGGESTIONS = TIMES;
