@@ -7,6 +7,57 @@ const { spawn } = require('child_process');
 app.setName('Scenarist');
 let win = null, docDirty = false, allowClose = false;
 const approvedPaths = new Set();
+/* Approvals expire and are mode/extension-bound: a path the user picked
+   for one export must not stay renderer-writable (in any format) for
+   the whole session, and a Recent entry restored at startup is
+   read-only until the user actually opens it. Modes: 'read' (Recent /
+   menu), 'write' (opened or Save-As project), 'export' (dialog export
+   destination: no file:write/read-back grant), 'sync' (sync-folder
+   file). Write/read grants slide on use (see handlers). */
+const approvedPathMeta = new Map(); // resolved path -> {expiresAt, mode, ext}
+const APPROVAL_TTL_MS = { read: 30 * 24 * 3600 * 1000,
+  write: 12 * 3600 * 1000, export: 15 * 60 * 1000, sync: 3600 * 1000 };
+const TEXT_WRITE_EXTS = new Set(['fountain', 'fdx', 'txt', 'json', 'csv',
+  'html', 'htm', 'md', 'rtf', 'highland', 'celtx', 'fadein']);
+const BINARY_WRITE_EXTS = new Set(['scenarist', 'png', 'jpg', 'jpeg',
+  'docx', 'zip', 'pdf']);
+function pruneApprovedPaths(now = Date.now()) {
+  for (const [resolved, meta] of approvedPathMeta)
+    if (!meta || meta.expiresAt <= now) {
+      approvedPathMeta.delete(resolved);
+      approvedPaths.delete(resolved);
+    }
+}
+function approvePath(p, mode = 'write') {
+  if (typeof p !== 'string' || !p) return p;
+  pruneApprovedPaths();
+  const resolved = path.resolve(p);
+  approvedPaths.add(p); approvedPaths.add(resolved);
+  approvedPathMeta.delete(resolved); // refresh insertion order for the cap
+  approvedPathMeta.set(resolved, { mode,
+    ext: path.extname(resolved).slice(1).toLowerCase(),
+    expiresAt: Date.now() + (APPROVAL_TTL_MS[mode] || APPROVAL_TTL_MS.write) });
+  while (approvedPathMeta.size > 256) { // bounded: evict oldest grant
+    const oldest = approvedPathMeta.keys().next().value;
+    approvedPathMeta.delete(oldest); approvedPaths.delete(oldest);
+  }
+  return p;
+}
+function approvalFor(p) {
+  if (typeof p !== 'string' || !p) return null;
+  pruneApprovedPaths();
+  return approvedPathMeta.get(path.resolve(p)) || null;
+}
+function hasApprovedPath(p, modes) {
+  const meta = approvalFor(p);
+  return !!meta && (!modes || modes.includes(meta.mode));
+}
+function revokeApprovedPath(p) {
+  if (typeof p !== 'string' || !p) return;
+  approvedPaths.delete(p);
+  try { const r = path.resolve(p);
+    approvedPaths.delete(r); approvedPathMeta.delete(r); } catch { /* raw done */ }
+}
 const storeFile = name => path.join(app.getPath('userData'), name);
 // Drop __proto__/constructor/prototype keys at parse time: these files are
 // userData-local, but a tampered settings/recent/sync/window.json must never
@@ -203,7 +254,7 @@ let recent = readJSON('recent.json', []); if (!Array.isArray(recent)) recent = [
 // with NUL-bearing or unbounded paths.
 recent = recent.filter(p => typeof p === 'string' && p && p.length <= MAX_PATH_CHARS
   && !p.includes('\0') && isProjectRecentPath(p)).slice(0, 10);
-recent.forEach(p => approvedPaths.add(p));
+recent.forEach(p => approvePath(p, 'read')); // read-only until opened
 // P4 sync folder: approved via pickFolder, persisted in userData/sync.json
 // so the approval (and only that folder) survives a restart.
 const approvedFolders = new Set();
@@ -224,7 +275,11 @@ function approveSyncFolder(folder, persist) {
     // switched away from for the rest of the session. (Files the user
     // individually picked keep their own approval via recent/dialogs.)
     for (const old of approvedFolders)
-      if (old !== resolved && !recent.includes(old)) approvedPaths.delete(old);
+      if (old !== resolved && !recent.includes(old)) {
+        approvedPaths.delete(old);
+        if (typeof approvedPathMeta !== 'undefined')
+          try { approvedPathMeta.delete(path.resolve(old)); } catch { /* raw done */ }
+      }
     // Revoke file approvals granted through the old folder too: without
     // this, every file sync:write ever touched stayed renderer-writable
     // via file:write after the user switched sync folders. Files inside
@@ -233,12 +288,14 @@ function approveSyncFolder(folder, persist) {
     for (const f of [...syncApprovedPaths]) {
       if (isInsideFolder(f, resolved) || recent.includes(f)) continue;
       approvedPaths.delete(f);
-      try { approvedPaths.delete(path.resolve(f)); } catch { /* raw delete done */ }
+      try { approvedPaths.delete(path.resolve(f));
+        if (typeof approvedPathMeta !== 'undefined')
+          approvedPathMeta.delete(path.resolve(f)); } catch { /* raw delete done */ }
       syncApprovedPaths.delete(f);
     }
     approvedFolders.clear();
   }
-  approvedFolders.add(resolved); approvedPaths.add(resolved);
+  approvedFolders.add(resolved); approvedPaths.add(resolved); // folder grant, not a file approval
   if (persist) { savedSyncFolder = resolved; writeJSON('sync.json', { folder: resolved }); }
   return resolved;
 }
@@ -279,18 +336,27 @@ function isApprovedFile(p) {
   // were individually approved earlier — the file may since have been
   // swapped for a symlink pointing outside).
   if (inFolder) return containedInApprovedFolder(resolved);
-  return approvedPaths.has(p) || approvedPaths.has(resolved);
+  return hasApprovedPath(p, ['read', 'write', 'sync']);
 }
 // For file:write/writeBinary: individually approved paths keep working
 // (including a symlink the user picked themselves), but a path inside an
 // approved folder may not escape it through a symlink.
-function isWritableApprovedPath(p) {
+function isWritableApprovedPath(p, kind = 'text') {
   if (typeof p !== 'string' || !p) return false;
-  if (!approvedPaths.has(p) && !approvedPaths.has(path.resolve(p))) return false;
+  const meta = approvalFor(p);
+  if (!meta || !['write', 'sync'].includes(meta.mode)) return false;
+  const ext = path.extname(p).slice(1).toLowerCase();
+  if (meta.ext !== ext) return false; // grant is bound to its extension
+  if (!(kind === 'binary' ? BINARY_WRITE_EXTS : TEXT_WRITE_EXTS).has(ext))
+    return false;
   return containedInApprovedFolder(path.resolve(p));
 }
 function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
-function addRecent(p) { if (!p) return; approvedPaths.add(p);
+function addRecent(p) { const mode = arguments[1]; if (!p) return;
+  // Default: projects are writable, export destinations are not.
+  const grant = mode || (isProjectRecentPath(p) ? 'write' : 'export');
+  if (typeof approvePath === 'function') approvePath(p, grant);
+  else approvedPaths.add(p);
   // Individually picked/saved: no longer merely a sync-folder grant.
   syncApprovedPaths.delete(p);
   if (!isProjectRecentPath(p)) return; // export: approved, not Recent
@@ -302,7 +368,8 @@ function clearRecent() {
   for (const p of recent) {
     syncApprovedPaths.delete(p);
     approvedPaths.delete(p);
-    try { approvedPaths.delete(path.resolve(p)); } catch { /* keep raw delete */ }
+    try { approvedPaths.delete(path.resolve(p));
+      approvedPathMeta.delete(path.resolve(p)); } catch { /* keep raw delete */ }
   }
   recent = []; writeJSON('recent.json', recent); buildMenu();
 }
@@ -324,7 +391,7 @@ function queueOpenFile(p, cwd) {
     const resolved = path.resolve(base, p);
     const ext = path.extname(resolved).slice(1).toLowerCase();
     if (!OPENABLE_EXTS.has(ext) || !fs.existsSync(resolved)) return;
-    addRecent(resolved);
+    addRecent(resolved, 'read');
     if (!pendingOpenQueue.includes(resolved) && pendingOpenQueue.length < 32)
       pendingOpenQueue.push(resolved);
     flushPendingOpenFiles();
@@ -399,7 +466,8 @@ const MENU_STRINGS = {
 function buildMenu() {
   const t = MENU_STRINGS[appLanguage] || MENU_STRINGS.en;
   const recentSub = recent.length
-    ? [...recent.map(p => ({ label: path.basename(p), sublabel: p, click: () => send('openPath:' + p) })),
+    ? [...recent.map(p => ({ label: path.basename(p), sublabel: p,
+        click: () => { approvePath(p, 'read'); send('openPath:' + p); } })),
        { type: 'separator' },
        { label: t.clearRecent, click: () => clearRecent() }]
     : [{ label: t.noRecent, enabled: false }];
@@ -544,9 +612,22 @@ function createWindow() {
   ses.setPermissionCheckHandler((wc, permission) => permissionAllowed(wc, permission));
   if (ses.setDevicePermissionHandler) ses.setDevicePermissionHandler(() => false);
   let t = null;
-  const saveBounds = () => { clearTimeout(t); t = setTimeout(() => {
-    if (win && !win.isDestroyed()) writeJSON('window.json', { ...win.getBounds(), maximized: win.isMaximized() }); }, 400); };
+  const thisWin = win;
+  const flushBounds = () => { clearTimeout(t); t = null;
+    if (!thisWin.isDestroyed()) {
+      // Normal (unmaximized) bounds: getBounds() while maximized would
+      // persist the full-screen size as the restore size.
+      const b = thisWin.isMaximized() && thisWin.getNormalBounds
+        ? thisWin.getNormalBounds() : thisWin.getBounds();
+      writeJSON('window.json', { ...b, maximized: thisWin.isMaximized() });
+    } };
+  const saveBounds = () => { clearTimeout(t); t = setTimeout(flushBounds, 400); };
   win.on('resize', saveBounds); win.on('move', saveBounds);
+  win.on('maximize', flushBounds); win.on('unmaximize', flushBounds);
+  // Flush synchronously on close/quit: closing within the 400 ms
+  // debounce used to lose the final position/size entirely.
+  win.on('close', flushBounds);
+  app.once('before-quit', flushBounds);
   win.on('close', e => {
     if (allowClose || !docDirty) return;
     e.preventDefault();
@@ -557,6 +638,7 @@ function createWindow() {
     else if (choice === 0) send('saveAndClose');
   });
   win.on('closed', () => { win = null; allowClose = false; docDirty = false;
+    clearTimeout(t); t = null;
     // No host renderer = no collaboration session: do not leave the LAN
     // server (and its approval prompts) running behind a closed window
     // (macOS keeps the app alive after the last window closes).
@@ -584,19 +666,93 @@ function readFilePayload(p) {
     ? { path: p, content: '', base64: buf.toString('base64') }
     : { path: p, content: buf.toString('utf8'), base64: '' };
 }
+
+/* Save-As extension validation: the chosen filename must carry an
+   extension the dialog actually offered (and that this app writes in
+   that kind) — typing "evil.exe"/"script.bat" into an export dialog,
+   or a .scenarist name for fountain text, must not produce that file.
+   A missing extension gets the first offered one appended (macOS
+   dialogs do not always append it); a wrong one re-prompts. */
+function allowedSaveExts(filters, kind) {
+  const global = kind === 'binary' ? BINARY_WRITE_EXTS : TEXT_WRITE_EXTS;
+  const offered = new Set();
+  for (const f of filters || [])
+    for (const ext of f.extensions || [])
+      if (ext !== '*' && global.has(ext.toLowerCase())) offered.add(ext.toLowerCase());
+  return offered.size ? offered : new Set(global);
+}
+async function showValidatedSaveDialog({ title, defaultName, filters, kind,
+  showOverwriteConfirmation = true }) {
+  const allowed = allowedSaveExts(filters, kind);
+  let name = defaultName;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await dialog.showSaveDialog(win, { title, defaultPath: name,
+      filters, showOverwriteConfirmation });
+    if (r.canceled || !r.filePath) return null;
+    const ext = path.extname(r.filePath).slice(1).toLowerCase();
+    if (allowed.has(ext)) return { filePath: r.filePath };
+    if (!ext) return { filePath: r.filePath.replace(/[. ]+$/, '') + '.' + [...allowed][0] };
+    const ro = appLanguage === 'ro';
+    await dialog.showMessageBox(win, { type: 'warning',
+      title: ro ? 'Extensie nepermisă' : 'Extension not allowed',
+      message: ro
+        ? 'Fișierul trebuie să aibă una dintre extensiile: ' + [...allowed].join(', ') + '.'
+        : 'The file must use one of these extensions: ' + [...allowed].join(', ') + '.',
+      buttons: ['OK'], defaultId: 0, noLink: true });
+    name = checkDefaultName(path.basename(r.filePath)) || name;
+  }
+  return null;
+}
 ipcMain.handle('dialog:open', async e => { assertSender(e);
   const r = await dialog.showOpenDialog(win, { title: 'Open Screenplay', properties: ['openFile'], filters: FILTERS });
   if (r.canceled || !r.filePaths[0]) return null;
-  const p = r.filePaths[0]; const payload = readFilePayload(p); addRecent(p);
+  const p = r.filePaths[0];
+  const ext = path.extname(p).slice(1).toLowerCase();
+  if (!OPENABLE_EXTS.has(ext) && ext !== 'docx')
+    throw new Error('Unsupported file type: .' + (ext || '(none)'));
+  const payload = readFilePayload(p); addRecent(p, 'write');
   return payload;
 });
 ipcMain.handle('file:openPath', async (e, p) => { assertSender(e); checkPathArg(p);
-  // Recent, or individually approved (e.g. an .html import queued from
-  // argv: approved by queueOpenFile but, as a non-project, not Recent).
-  if (!recent.includes(p) && !approvedPaths.has(p)
-      && !approvedPaths.has(path.resolve(p)))
+  // Unexpired read/write grant required (Recent restored at startup is
+  // read-granted; an .html import queued from argv likewise). A bare
+  // Recent listing whose grant expired is not enough.
+  if (!approvedPaths.has(p) || !hasApprovedPath(p, ['read', 'write', 'sync']))
     throw new Error('File is not in Recent.');
-  return readFilePayload(p);
+  const resolved = path.resolve(p);
+  const ext = path.extname(resolved).slice(1).toLowerCase();
+  if (!OPENABLE_EXTS.has(ext) && ext !== 'docx')
+    throw new Error('Unsupported file type: .' + (ext || '(none)'));
+  // Symlink containment: a Recent/approved path swapped for a symlink
+  // must not silently read outside its folder (or into a file type
+  // this app never opens). Same-folder targets and individually
+  // approved targets pass; anything else needs a native confirm
+  // naming the real target. Inside an approved sync folder the
+  // containment check is absolute (no confirm override).
+  if (!containedInApprovedFolder(resolved))
+    throw new Error('File resolves outside its approved folder.');
+  let real = null;
+  try { real = fs.realpathSync(resolved); } catch { /* read below errors */ }
+  if (real && real !== resolved) {
+    const realExt = path.extname(real).slice(1).toLowerCase();
+    if (!OPENABLE_EXTS.has(realExt) && realExt !== 'docx')
+      throw new Error('Unsupported file type: .' + (realExt || '(none)'));
+    if (!isInsideFolder(real, path.dirname(resolved))
+        && !hasApprovedPath(real, ['read', 'write', 'sync'])) {
+      const ro = appLanguage === 'ro';
+      const r = await dialog.showMessageBox(win, { type: 'warning',
+        title: ro ? 'Deschide fișierul legat?' : 'Open linked file?',
+        message: ro ? 'Acest fișier este o legătură către alt folder.'
+                    : 'This file is a link to another folder.',
+        detail: resolved + '\n-> ' + real,
+        buttons: ro ? ['Deschide', 'Anulează'] : ['Open', 'Cancel'],
+        defaultId: 1, cancelId: 1, noLink: true });
+      if (r.response !== 0) throw new Error('Open cancelled.');
+    }
+  }
+  const payload = readFilePayload(p);
+  approvePath(p, 'write'); // opened by the user: writable, sliding TTL
+  return payload;
 });
 ipcMain.handle('dialog:save', async (e, opts = {}) => { assertSender(e);
   const { defaultName, content, contentByExt, filters } = opts || {};
@@ -606,10 +762,11 @@ ipcMain.handle('dialog:save', async (e, opts = {}) => { assertSender(e);
     if (entries.length > 32) throw new Error('Too many content variants.');
     for (const [, v] of entries) checkText(v);
   }
-  const r = await dialog.showSaveDialog(win, { title: 'Save', defaultPath: name, filters: flt,
-    showOverwriteConfirmation: true });
-  if (r.canceled || !r.filePath) return null;
-  const ext = (r.filePath.split('.').pop() || '').toLowerCase();
+  const r = await showValidatedSaveDialog(
+    { title: 'Save', defaultName: name, filters: flt, kind: 'text',
+      showOverwriteConfirmation: true });
+  if (!r || !r.filePath) return null;
+  const ext = path.extname(r.filePath).slice(1).toLowerCase();
   const body = contentByExt && typeof contentByExt[ext] === 'string' ? contentByExt[ext] : content;
   atomicWriteFileSync(r.filePath, body); addRecent(r.filePath);
   return r.filePath;
@@ -617,25 +774,53 @@ ipcMain.handle('dialog:save', async (e, opts = {}) => { assertSender(e);
 ipcMain.handle('file:write', async (e, opts = {}) => { assertSender(e);
   const { filePath, content } = opts || {};
   checkPathArg(filePath); checkText(content);
-  if (!isWritableApprovedPath(filePath)) throw new Error('Path was not chosen by the user.');
-  atomicWriteFileSync(filePath, content); addRecent(filePath);
-  return filePath;
+  if (isWritableApprovedPath(filePath, 'text')) {
+    atomicWriteFileSync(filePath, content); addRecent(filePath, 'write');
+    return filePath;
+  }
+  // Unapproved/expired path (grant lapsed, file moved, currentPath
+  // restored from a previous session): fall back to a native Save-As
+  // instead of failing the save outright. The returned path is the
+  // one actually written; cancelling returns null.
+  const ext = path.extname(filePath).slice(1).toLowerCase();
+  const filters = TEXT_WRITE_EXTS.has(ext)
+    ? [{ name: ext.toUpperCase() + ' file', extensions: [ext] }]
+    : [{ name: 'Fountain screenplay', extensions: ['fountain'] }];
+  const r = await showValidatedSaveDialog({ title: 'Save As',
+    defaultName: checkDefaultName(path.basename(filePath)), filters, kind: 'text' });
+  if (!r || !r.filePath) return null;
+  const dest = r.filePath;
+  atomicWriteFileSync(dest, content); addRecent(dest, 'write');
+  return dest;
 });
 ipcMain.handle('dialog:saveBinary', async (e, opts = {}) => { assertSender(e);
   const { defaultName, base64, filters } = opts || {};
   checkBase64(base64); const name = checkDefaultName(defaultName); const flt = checkFilters(filters);
-  const r = await dialog.showSaveDialog(win, { title: 'Save', defaultPath: name, filters: flt,
-    showOverwriteConfirmation: true });
-  if (r.canceled || !r.filePath) return null;
+  const r = await showValidatedSaveDialog(
+    { title: 'Save', defaultName: name, filters: flt, kind: 'binary' });
+  if (!r || !r.filePath) return null;
   atomicWriteFileSync(r.filePath, Buffer.from(base64, 'base64')); addRecent(r.filePath);
   return r.filePath;
 });
 ipcMain.handle('file:writeBinary', async (e, opts = {}) => { assertSender(e);
   const { filePath, base64 } = opts || {};
   checkPathArg(filePath); checkBase64(base64);
-  if (!isWritableApprovedPath(filePath)) throw new Error('Path was not chosen by the user.');
-  atomicWriteFileSync(filePath, Buffer.from(base64, 'base64')); addRecent(filePath);
-  return filePath;
+  if (isWritableApprovedPath(filePath, 'binary')) {
+    atomicWriteFileSync(filePath, Buffer.from(base64, 'base64'));
+    addRecent(filePath, 'write');
+    return filePath;
+  }
+  // Same Save-As fallback as file:write (see above).
+  const ext = path.extname(filePath).slice(1).toLowerCase();
+  const filters = BINARY_WRITE_EXTS.has(ext)
+    ? [{ name: ext.toUpperCase() + ' file', extensions: [ext] }]
+    : [{ name: 'Scenarist project', extensions: ['scenarist'] }];
+  const r = await showValidatedSaveDialog({ title: 'Save As',
+    defaultName: checkDefaultName(path.basename(filePath)), filters, kind: 'binary' });
+  if (!r || !r.filePath) return null;
+  const dest = r.filePath;
+  atomicWriteFileSync(dest, Buffer.from(base64, 'base64')); addRecent(dest, 'write');
+  return dest;
 });
 const IMAGE_MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
@@ -745,7 +930,7 @@ ipcMain.handle('sync:write', async (e, opts = {}) => { assertSender(e);
       throw new Error('Existing sync file is too large; refusing to overwrite it.');
   } catch (err) { if (err && /too large/.test(err.message)) throw err; }
   const buf = Buffer.from(content, 'utf8');
-  atomicWriteFileSync(dest, buf, { followSymlink: false }); approvedPaths.add(dest);
+  atomicWriteFileSync(dest, buf, { followSymlink: false }); approvePath(dest, 'sync');
   syncApprovedPaths.add(dest);
   return { path: dest, hash: sha256(buf), mtimeMs: fs.statSync(dest).mtimeMs };
 });
@@ -761,11 +946,14 @@ ipcMain.handle('sync:write', async (e, opts = {}) => { assertSender(e);
 // renderer may also pass it explicitly: downloadUpdate(url, sha256)).
 // Downloads are capped at 300 MB and aborted (partial file deleted) past it.
 const UPDATE_MAX_BYTES = 300 * 1024 * 1024;
-let lastUpdateFeed = null; // { url, sha256 } from the last update:check
+let lastUpdateFeed = null; // { url, sha256, version, feedUrl, expiresAt }
 let lastDownloadedUpdate = null; // sha256-verified installer path
 let lastDownloadedUpdateSha256 = null; // its verified digest, for re-hash
-let activeUpdateDownload = null; // { res, out, cancelled } for cancel/progress
+let activeUpdateDownload = null; // download token {cancelled, req, res, out, partPath}
 let updateDownloadInFlight = false; // parallel-download guard (set pre-await)
+let updateCheckInFlight = false; // parallel checks race lastUpdateFeed
+let updateInstallInFlight = false; // launch/install-silent double-click guard
+const UPDATE_FEED_TTL_MS = 30 * 60 * 1000; // download must follow its check
 // The verified installer sits in Downloads, mutable by anything with
 // filesystem access (and formerly renderer-writable via approvedPaths).
 // Re-hash immediately before launch/spawn; a mismatch revokes it.
@@ -796,7 +984,7 @@ function verifyDownloadedUpdate(p) {
   }
   return 'ok';
 }
-function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5 } = {}) {
+function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5, onRequest = null } = {}) {
   return new Promise((resolve, reject) => {
     const attempt = (u, left) => {
       let parsed; try { parsed = new URL(u); } catch { reject(new Error('bad-url')); return; }
@@ -816,6 +1004,7 @@ function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5 } = {})
         }
         resolve(res);
       });
+      if (onRequest) onRequest(req);
       req.setTimeout(timeoutMs, () => req.destroy(new Error('timeout')));
       req.on('error', reject);
     };
@@ -825,6 +1014,16 @@ function fetchFollowing(urlString, { timeoutMs = 10000, maxRedirects = 5 } = {})
 const isSha256Hex = v => typeof v === 'string' && /^[0-9a-fA-F]{64}$/.test(v.trim());
 ipcMain.handle('update:check', async (e, feedUrl) => { assertSender(e);
   const current = app.getVersion();
+  if (updateCheckInFlight) return { ok: false, error: 'check-in-progress', current };
+  updateCheckInFlight = true;
+  try { return await checkUpdateFeed(feedUrl, current); }
+  finally { updateCheckInFlight = false; }
+});
+async function checkUpdateFeed(feedUrl, current) {
+  // A new check invalidates the previous feed binding immediately:
+  // if this check fails (bad/hostile/changed feed URL), the old feed
+  // must not stay downloadable for the rest of its TTL.
+  lastUpdateFeed = null;
   if (typeof feedUrl !== 'string' || feedUrl.length > MAX_URL_CHARS || !feedUrl.trim())
     return { ok: false, error: feedUrl ? 'bad-feed' : 'no-feed', current };
   let feedParsed; try { feedParsed = new URL(String(feedUrl).trim()); }
@@ -865,85 +1064,157 @@ ipcMain.handle('update:check', async (e, feedUrl) => { assertSender(e);
   if (feed.sha256 !== undefined && !isSha256Hex(feed.sha256))
     return { ok: false, error: 'bad-feed', current };
   const sha = isSha256Hex(feed.sha256) ? feed.sha256.trim().toLowerCase() : null;
-  lastUpdateFeed = { url: feed.url, sha256: sha };
-  return { ok: true, current, latest: feed.version, url: feed.url, sha256: sha,
-           notes: typeof feed.notes === 'string' ? feed.notes.slice(0, 10000) : '' };
-});
+  const notes = typeof feed.notes === 'string' ? feed.notes.slice(0, 10000) : '';
+  // Platform gate (main side): never offer an installer this OS cannot
+  // run. The version is still reported (manual-download link in the
+  // renderer), but with no download URL/hash to act on, and the feed
+  // is NOT remembered as downloadable.
+  let dlExt = '';
+  try { dlExt = path.posix.extname(new URL(feed.url).pathname).toLowerCase(); }
+  catch { dlExt = ''; }
+  if (!installerExtForPlatform(dlExt)) {
+    lastUpdateFeed = null;
+    return { ok: true, current, latest: feed.version, url: '', sha256: null,
+             notes, unsupportedPlatform: true };
+  }
+  lastUpdateFeed = { url: feed.url, sha256: sha, version: feed.version,
+    feedUrl: feedParsed.toString(), expiresAt: Date.now() + UPDATE_FEED_TTL_MS };
+  return { ok: true, current, latest: feed.version, url: feed.url, sha256: sha, notes };
+}
 ipcMain.handle('update:download', async (e, url, expectedSha256) => { assertSender(e);
   // One download at a time: parallel calls used to race dest selection,
-  // activeUpdateDownload/cancel, and lastDownloadedUpdate. The flag is
-  // set synchronously, before any await inside downloadUpdate.
+  // activeUpdateDownload/cancel, and lastDownloadedUpdate. The flag and
+  // the cancel token are set synchronously, before any await, so
+  // update:cancel works from the first moment (even before the fetch
+  // or the native confirm below has produced a response to destroy).
   if (updateDownloadInFlight) return { error: 'download-in-progress' };
   updateDownloadInFlight = true;
-  try { return await downloadUpdate(e, url, expectedSha256); }
-  finally { updateDownloadInFlight = false; activeUpdateDownload = null; }
+  const token = { cancelled: false, req: null, res: null, out: null,
+    partPath: null, dest: null };
+  activeUpdateDownload = token;
+  try { return await downloadUpdate(e, url, expectedSha256, token); }
+  finally { updateDownloadInFlight = false;
+    if (activeUpdateDownload === token) activeUpdateDownload = null;
+    cleanupUpdatePart(token);
+  }
 });
-async function downloadUpdate(e, url, expectedSha256) {
-  // Accept downloadUpdate(url), downloadUpdate(url, sha256) and
-  // downloadUpdate({ url, sha256 }).
+// Installer types this platform can actually use. A Windows .exe feed
+// must never be offered (let alone downloaded) on macOS/Linux, and a
+// .dmg/.deb must never be offered on Windows.
+const INSTALLER_EXTS = ['.exe', '.msi', '.dmg', '.pkg', '.appimage', '.deb', '.rpm'];
+const PLATFORM_INSTALLER_EXTS = { win32: INSTALLER_EXTS.slice(0, 2),
+  darwin: INSTALLER_EXTS.slice(2, 4), linux: INSTALLER_EXTS.slice(4) };
+function installerExtForPlatform(ext) {
+  return (PLATFORM_INSTALLER_EXTS[process.platform] || []).includes(ext);
+}
+/* Delete a partial (.part) download; never the verified final file. */
+function cleanupUpdatePart(token) {
+  if (!token || !token.partPath) return;
+  const part = token.partPath; token.partPath = null;
+  try { fs.unlinkSync(part); } catch { /* already renamed/gone */ }
+}
+async function downloadUpdate(e, url, expectedSha256, token) {
   if (url && typeof url === 'object') {
     expectedSha256 = expectedSha256 || url.sha256; url = url.url;
   }
   if (typeof url !== 'string' || !url || url.length > MAX_URL_CHARS) return { error: 'bad-url' };
   let parsed; try { parsed = new URL(url); } catch { return { error: 'bad-url' }; }
   if (parsed.protocol !== 'https:') return { error: 'https-required' };
-  if (expectedSha256 !== undefined && expectedSha256 !== null && !isSha256Hex(expectedSha256))
-    return { error: 'bad-sha256' };
-  const feedSha = (lastUpdateFeed && lastUpdateFeed.url === url)
-    ? lastUpdateFeed.sha256 : null;
-  const expected = isSha256Hex(expectedSha256)
-    ? expectedSha256.trim().toLowerCase() : feedSha;
+  if (parsed.username || parsed.password) return { error: 'bad-url' };
+  /* Feed-bound hash ONLY: a renderer-supplied sha256 is rejected
+     outright (preload no longer forwards one). The expected digest
+     must come from main's own last update:check of a feed, for this
+     exact URL, and that check must still be fresh. A compromised
+     renderer therefore cannot point the downloader at an arbitrary
+     HTTPS file with a hash it computed itself. */
+  if (expectedSha256 !== undefined && expectedSha256 !== null && expectedSha256 !== '')
+    return { error: 'renderer-sha256-rejected' };
+  const feed = lastUpdateFeed;
+  if (!feed || feed.url !== url) return { error: 'feed-check-required' };
+  if (Date.now() > feed.expiresAt) { lastUpdateFeed = null;
+    return { error: 'feed-check-expired' }; }
+  const expected = feed.sha256;
   if (!expected) return { error: 'sha256-required' };
-  if (feedSha && expected !== feedSha) return { error: 'sha256-mismatch' };
   let base = '';
   try {
     base = decodeURIComponent(path.posix.basename(parsed.pathname))
       .replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '');
   } catch { base = ''; }
-  // Installer types only: never land a .bat/.ps1/.js/.html/.bin payload in
-  // Downloads under an update's clothing.
   const ext = path.extname(base).toLowerCase();
-  const INSTALLER_EXTS = ['.exe', '.msi', '.dmg', '.pkg', '.appimage', '.deb', '.rpm'];
-  if (!base || !INSTALLER_EXTS.includes(ext))
+  if (!base || !installerExtForPlatform(ext))
     return { error: 'bad-installer-type' };
   const stem = base.slice(0, -ext.length);
   if (!stem) return { error: 'bad-installer-type' };
+  if (token.cancelled) return { error: 'cancelled' };
+  /* Native confirm, bound to the feed main actually fetched: the feed
+     URL itself comes from renderer settings, so feed-binding alone
+     does not prove the user wanted THIS host/version. Default is
+     Cancel; the dialog names version, host and digest prefix. */
+  const ro = appLanguage === 'ro';
+  const confirm = await dialog.showMessageBox(win, { type: 'question',
+    title: ro ? 'Descarcă actualizarea?' : 'Download update?',
+    message: (ro ? 'Scenarist ' : 'Scenarist ') + feed.version
+      + (ro ? ' de la ' : ' from ') + parsed.host,
+    detail: (ro ? 'Fișier: ' : 'File: ') + base
+      + '\nsha256: ' + expected.slice(0, 16) + '…'
+      + (ro ? '\nDescărcarea este verificată cu această amprentă înainte de instalare.'
+            : '\nThe download is verified against this fingerprint before installing.'),
+    buttons: ro ? ['Descarcă', 'Anulează'] : ['Download', 'Cancel'],
+    defaultId: 1, cancelId: 1, noLink: true });
+  if (confirm.response !== 0 || token.cancelled) return { error: 'cancelled' };
+  // The feed may have been replaced/expired while the dialog was up.
+  if (lastUpdateFeed !== feed || Date.now() > feed.expiresAt)
+    return { error: 'feed-check-expired' };
   const dir = app.getPath('downloads');
   try { fs.mkdirSync(dir, { recursive: true }); } catch { /* write below will surface it */ }
-  let dest = null;
+  // Clean stale partials of this installer from a crashed download.
+  try {
+    for (const name of fs.readdirSync(dir))
+      if (name.startsWith(stem) && name.endsWith(ext + '.part'))
+        try { fs.unlinkSync(path.join(dir, name)); } catch { /* in use */ }
+  } catch { /* Downloads unreadable: O_EXCL below surfaces it */ }
   let res;
-  try { res = await fetchFollowing(url, { timeoutMs: 120000 }); }
-  catch (e) { return { error: String((e && e.message) || e) }; }
+  try {
+    res = await fetchFollowing(url, { timeoutMs: 120000,
+      onRequest: req => { token.req = req;
+        if (token.cancelled) req.destroy(new Error('cancelled')); } });
+  } catch (err) {
+    return { error: token.cancelled ? 'cancelled'
+      : String((err && err.message) || err) };
+  }
+  token.res = res;
+  if (token.cancelled) { res.destroy(); return { error: 'cancelled' }; }
   if (res.statusCode !== 200) { res.resume(); return { error: 'http-' + res.statusCode }; }
   const declared = Number(res.headers['content-length']);
   if (Number.isFinite(declared) && declared > UPDATE_MAX_BYTES) {
     res.destroy(); return { error: 'too-large' };
   }
-  // O_EXCL fresh filename: an existing file — or a symlink planted in
-  // Downloads pointing elsewhere — is never truncated/followed; the
-  // download lands in stem-1/stem-2/... instead.
+  /* Download to <final>.part (O_EXCL fresh name, symlink-safe), verify
+     the hash, then rename to the final installer name. A partial or
+     unverified payload never sits in Downloads under an executable
+     name, and cleanup only ever unlinks the .part. */
   let outFd = null;
   for (let i = 0; i < 1000 && outFd === null; i++) {
-    const candidate = path.join(dir, (i ? stem + '-' + i : stem) + ext);
-    try { outFd = fs.openSync(candidate, 'wx', 0o600); dest = candidate; }
-    catch (e) { if (e.code !== 'EEXIST') { res.destroy(); return { error: String(e.message || e) }; } }
+    const candidate = path.join(dir, (i ? stem + '-' + i : stem) + ext + '.part');
+    try { outFd = fs.openSync(candidate, 'wx', 0o600); token.partPath = candidate; }
+    catch (err) { if (err.code !== 'EEXIST') { res.destroy();
+      return { error: String(err.message || err) }; } }
   }
-  if (outFd === null || !dest) { res.destroy(); return { error: 'no-fresh-filename' }; }
+  if (outFd === null) { res.destroy(); return { error: 'no-fresh-filename' }; }
   let received = 0;
   const hash = crypto.createHash('sha256');
   try {
     await new Promise((resolve, reject) => {
-      const out = fs.createWriteStream(dest, { fd: outFd, autoClose: true });
+      const out = fs.createWriteStream(token.partPath, { fd: outFd, autoClose: true });
+      token.out = out;
       let settled = false;
       const fail = err => { if (settled) return; settled = true;
         try { res.destroy(); } catch { /* already gone */ }
-        // Wait for the file handle to close so the caller can unlink the
-        // partial file (Windows refuses to delete an open file).
         if (out.closed) reject(err);
         else { out.once('close', () => reject(err)); try { out.destroy(); } catch { reject(err); } } };
       let lastProgressAt = 0;
-      activeUpdateDownload = { res, out, cancelled: false };
       res.on('data', chunk => {
+        if (token.cancelled) { fail(new Error('cancelled')); return; }
         received += chunk.length;
         if (received > UPDATE_MAX_BYTES) { fail(new Error('too-large')); return; }
         hash.update(chunk);
@@ -961,20 +1232,36 @@ async function downloadUpdate(e, url, expectedSha256) {
       out.on('finish', () => { if (!settled) { settled = true; resolve(); } });
       res.pipe(out);
     });
-  } catch (e) {
-    const wasCancelled = activeUpdateDownload && activeUpdateDownload.cancelled;
-    activeUpdateDownload = null;
-    try { fs.unlinkSync(dest); } catch { /* partial file may not exist */ }
-    return { error: wasCancelled ? 'cancelled' : String((e && e.message) || e) };
+  } catch (err) {
+    cleanupUpdatePart(token);
+    return { error: token.cancelled ? 'cancelled'
+      : String((err && err.message) || err) };
   }
-  activeUpdateDownload = null;
+  if (token.cancelled) { cleanupUpdatePart(token); return { error: 'cancelled' }; }
   try { e.sender.send('update:progress', { phase: 'verifying',
     received, total: received, percent: 100 }); } catch { /* gone */ }
   const digest = hash.digest('hex');
   if (digest !== expected) {
-    try { fs.unlinkSync(dest); } catch { /* already gone */ }
+    cleanupUpdatePart(token);
     return { error: 'sha256-mismatch' };
   }
+  // Claim a fresh final name with linkSync (fails if it exists, unlike
+  // rename which would replace): an existing file or planted symlink
+  // in Downloads is never overwritten/followed.
+  let dest = null;
+  for (let i = 0; i < 1000 && !dest; i++) {
+    const candidate = path.join(dir, (i ? stem + '-' + i : stem) + ext);
+    try { fs.linkSync(token.partPath, candidate); dest = candidate; }
+    catch (err) { if (err.code !== 'EEXIST') { cleanupUpdatePart(token);
+      return { error: String((err && err.message) || err) }; } }
+  }
+  if (!dest) { cleanupUpdatePart(token); return { error: 'no-fresh-filename' }; }
+  token.dest = dest;
+  cleanupUpdatePart(token); // removes the .part name; dest keeps the inode
+  // Superseded verified installer from an earlier download: remove it
+  // so Downloads does not accumulate stale installers.
+  if (lastDownloadedUpdate && lastDownloadedUpdate !== dest)
+    try { fs.unlinkSync(lastDownloadedUpdate); } catch { /* already gone */ }
   // Do NOT approvedPaths.add(dest): that made the verified installer
   // renderer-writable via file:write between download and launch.
   lastDownloadedUpdate = dest;
@@ -983,12 +1270,16 @@ async function downloadUpdate(e, url, expectedSha256) {
 }
 
 ipcMain.handle('update:launch', async (e, p) => { assertSender(e);
-  // Only the sha256-verified installer from update:download may launch,
-  // re-hashed now in case the file changed since verification.
-  const verdict = verifyDownloadedUpdate(p);
-  if (verdict !== 'ok') return { error: verdict };
-  const err = await shell.openPath(lastDownloadedUpdate);
-  return err ? { error: err } : { ok: true };
+  if (updateInstallInFlight) return { error: 'install-in-progress' };
+  updateInstallInFlight = true;
+  try {
+    // Only the sha256-verified installer from update:download may launch,
+    // re-hashed now in case the file changed since verification.
+    const verdict = verifyDownloadedUpdate(p);
+    if (verdict !== 'ok') return { error: verdict };
+    const err = await shell.openPath(lastDownloadedUpdate);
+    return err ? { error: err } : { ok: true };
+  } finally { updateInstallInFlight = false; }
 });
 
 ipcMain.handle('app:openExternal', async (e, url) => { assertSender(e);
@@ -997,9 +1288,15 @@ ipcMain.handle('app:openExternal', async (e, url) => { assertSender(e);
   await shell.openExternal(url); return { ok: true };
 });
 ipcMain.handle('update:cancel', async (e) => { assertSender(e);
-  if (!activeUpdateDownload) return { ok: false };
-  activeUpdateDownload.cancelled = true;
-  try { activeUpdateDownload.res.destroy(new Error('cancelled')); } catch { /* gone */ }
+  // Works from the moment the download IPC started (token exists
+  // before confirm/fetch), not only once bytes are flowing.
+  if (!activeUpdateDownload && !updateDownloadInFlight) return { ok: false };
+  const token = activeUpdateDownload;
+  if (token) {
+    token.cancelled = true;
+    try { if (token.req) token.req.destroy(new Error('cancelled')); } catch { /* gone */ }
+    try { if (token.res) token.res.destroy(new Error('cancelled')); } catch { /* gone */ }
+  }
   return { ok: true };
 });
 
@@ -1036,6 +1333,13 @@ ipcMain.handle('update:diagnostics', async (e) => { assertSender(e);
     version: app.getVersion(), platform: process.platform };
 });
 ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
+  if (updateInstallInFlight)
+    return { error: 'install-in-progress', logPath: updateLogPath() };
+  updateInstallInFlight = true;
+  try { return await installUpdateSilent(p); }
+  finally { updateInstallInFlight = false; }
+});
+async function installUpdateSilent(p) {
   const verdict = verifyDownloadedUpdate(p);
   if (verdict !== 'ok') return { error: verdict, logPath: updateLogPath() };
   if (process.platform !== 'win32') {
@@ -1089,7 +1393,7 @@ ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
   setTimeout(() => app.quit(), 300);
   return { ok: true, silent: true, logPath: updateLogPath(),
     targetDir, installer: lastDownloadedUpdate };
-});
+}
 
 // ---- P4: LAN collaboration (RFC 6455 server, no deps) ----------------------
 // Pure frame helpers (exported at the bottom for the standalone test).
@@ -1173,6 +1477,25 @@ const COLLAB_RATE_WINDOW_MS = 10 * 1000;
 const COLLAB_RATE_MAX_MSGS = 300;
 const COLLAB_RATE_MAX_BYTES = 8 * 1024 * 1024;
 const COLLAB_PING_MAX_PER_WINDOW = 30; // pings / COLLAB_RATE_WINDOW_MS / peer
+const COLLAB_JOIN_MAX_PER_IP = 12; // upgrade attempts / minute / source IP
+const COLLAB_JOIN_WINDOW_MS = 60 * 1000;
+const COLLAB_PENDING_MAX_PER_IP = 3; // unadmitted peers / source IP
+const COLLAB_MAX_FRAGMENTS = 128; // fragments per message (bytes capped too)
+const COLLAB_SOCKET_BUFFER_MAX = WS_MAX_PAYLOAD + 16 * 1024; // inbound
+const COLLAB_OUT_BUFFER_MAX = 1024 * 1024; // slow-consumer outbound cap
+const COLLAB_HEARTBEAT_MS = 30 * 1000; // server ping; no pong -> drop
+const collabJoinAttempts = new Map(); // ip -> [timestamps]
+let collabHeartbeat = null;
+function collabJoinAllowed(ip) {
+  const now = Date.now(), cutoff = now - COLLAB_JOIN_WINDOW_MS;
+  let list = (collabJoinAttempts.get(ip) || []).filter(t => t > cutoff);
+  list.push(now);
+  collabJoinAttempts.set(ip, list);
+  if (collabJoinAttempts.size > 512) // bound the map itself
+    for (const [k, v] of collabJoinAttempts)
+      if (!v.some(t => t > cutoff)) collabJoinAttempts.delete(k);
+  return list.length <= COLLAB_JOIN_MAX_PER_IP;
+}
 let collabServer = null, collabInfo = null, collabSeq = 0, collabToken = null;
 let collabStarting = null; // in-flight host start (double-click race)
 // peerId -> { socket, approved, helloSeen, name, remote, queue, queueBytes,
@@ -1196,6 +1519,12 @@ function collabTokenMatches(candidate) {
 }
 function collabWrite(socket, payload, opcode = 1) {
   if (socket.destroyed || !socket.writable) return false;
+  // Slow-consumer cap: a peer that stops reading must not buffer
+  // unbounded broadcast data in main-process memory.
+  if (socket.writableLength > COLLAB_OUT_BUFFER_MAX) {
+    try { socket.destroy(); } catch { /* already gone */ }
+    return false;
+  }
   try { socket.write(encodeFrame(payload, opcode)); return true; } catch { return false; }
 }
 function collabBroadcast(text, exceptPeerId) {
@@ -1270,6 +1599,17 @@ function collabRateOk(client, bytes) {
     && client.byteSum <= COLLAB_RATE_MAX_BYTES;
 }
 function onCollabUpgrade(req, socket, head) {
+  const remoteIp = socket.remoteAddress || 'unknown';
+  if (!collabJoinAllowed(remoteIp)) {
+    socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
+    socket.destroy(); return;
+  }
+  const pendingFromIp = [...collabClients.values()]
+    .filter(c => !c.approved && c.remoteIp === remoteIp).length;
+  if (pendingFromIp >= COLLAB_PENDING_MAX_PER_IP) {
+    socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
+    socket.destroy(); return;
+  }
   const key = req.headers['sec-websocket-key'];
   if (!key) {
     socket.write('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); socket.destroy(); return;
@@ -1296,6 +1636,7 @@ function onCollabUpgrade(req, socket, head) {
   socket.setNoDelay(true); socket.setKeepAlive(true);
   const peerId = 'peer-' + (++collabSeq);
   const client = { socket, approved: false, helloSeen: false, name: '',
+    remoteIp, alive: true,
     remote: (socket.remoteAddress || '') + (socket.remotePort ? ':' + socket.remotePort : ''),
     queue: [], queueBytes: 0, msgTimes: [], byteEvents: [], byteSum: 0,
     pingTimes: [], pendingTimer: null };
@@ -1304,7 +1645,7 @@ function onCollabUpgrade(req, socket, head) {
   // every arrival (a 5 MB frame dribbled in small chunks was O(n^2)
   // copying). One concat happens only once a whole frame is present.
   let inChunks = [], inBytes = 0;
-  let fragOpcode = null, fragChunks = [], fragBytes = 0, left = false;
+  let fragOpcode = null, fragChunks = [], fragBytes = 0, fragCount = 0, left = false;
   const peekByte = i => {
     for (const c of inChunks) { if (i < c.length) return c[i]; i -= c.length; }
     return -1;
@@ -1380,6 +1721,10 @@ function onCollabUpgrade(req, socket, head) {
   };
   const onData = chunk => {
     inChunks.push(chunk); inBytes += chunk.length;
+    // Hard inbound buffer cap, independent of frame-header parsing:
+    // pipelined/incomplete data can never accumulate past one max
+    // frame plus header slack.
+    if (inBytes > COLLAB_SOCKET_BUFFER_MAX) { closeCollabClient(peerId, 1009); return; }
     let frameLen;
     try { frameLen = firstFrameLength(); }
     catch { closeCollabClient(peerId, 1009); return; }
@@ -1411,13 +1756,16 @@ function onCollabUpgrade(req, socket, head) {
         }
         collabWrite(socket, frame.payload, 10); continue;
       }
-      if (frame.opcode === 10) continue;
+      if (frame.opcode === 10) { client.alive = true; continue; }
       if (frame.opcode === 2) { closeCollabClient(peerId, 1003); return; }
       if (frame.opcode === 1 || frame.opcode === 0) {
         if (frame.opcode === 1) {
           if (fragOpcode !== null) { closeCollabClient(peerId, 1002); return; }
-          fragOpcode = 1; fragChunks = []; fragBytes = 0;
+          fragOpcode = 1; fragChunks = []; fragBytes = 0; fragCount = 0;
         } else if (fragOpcode === null) { closeCollabClient(peerId, 1002); return; }
+        // Fragment-count cap: many tiny fragments must not churn the
+        // decoder/Buffer.concat even under the byte cap.
+        if (++fragCount > COLLAB_MAX_FRAGMENTS) { closeCollabClient(peerId, 1009); return; }
         fragChunks.push(frame.payload); fragBytes += frame.payload.length;
         if (fragBytes > WS_MAX_PAYLOAD) { closeCollabClient(peerId, 1009); return; }
         if (frame.fin) {
@@ -1426,7 +1774,7 @@ function onCollabUpgrade(req, socket, head) {
             .decode(Buffer.concat(fragChunks)); }
           catch { closeCollabClient(peerId, 1007); return; }
           const bytes = fragBytes;
-          fragOpcode = null; fragChunks = []; fragBytes = 0;
+          fragOpcode = null; fragChunks = []; fragBytes = 0; fragCount = 0;
           if (!collabRateOk(client, bytes)) {
             sendCollab({ type: 'error', peerId, data: 'rate-limited' });
             closeCollabClient(peerId, 1008); return;
@@ -1475,6 +1823,8 @@ function startCollabServer() {
   });
 }
 async function stopCollab() {
+  if (collabHeartbeat) { clearInterval(collabHeartbeat); collabHeartbeat = null; }
+  collabJoinAttempts.clear();
   if (collabStarting) { try { await collabStarting; } catch { /* start failed */ } }
   for (const peerId of [...collabClients.keys()]) closeCollabClient(peerId, 1001);
   for (const client of collabClients.values())
@@ -1497,6 +1847,19 @@ ipcMain.handle('collab:host', async (e, opts = {}) => { assertSender(e);
   collabStarting = (async () => {
   collabToken = crypto.randomBytes(16).toString('base64url'); // 128-bit; join code stays copy-paste short (22 chars)
   collabServer = await startCollabServer();
+  // Server heartbeat: ping every peer; one that misses a whole cycle
+  // (dead laptop, dropped Wi-Fi, half-open socket) is dropped instead
+  // of holding one of the 8 peer slots forever.
+  if (collabHeartbeat) clearInterval(collabHeartbeat);
+  collabHeartbeat = setInterval(() => {
+    for (const [peerId, client] of collabClients) {
+      if (!client.alive) { closeCollabClient(peerId, 1001);
+        try { client.socket.destroy(); } catch { /* gone */ } continue; }
+      client.alive = false;
+      collabWrite(client.socket, Buffer.alloc(0), 9);
+    }
+  }, COLLAB_HEARTBEAT_MS);
+  if (collabHeartbeat.unref) collabHeartbeat.unref();
   const address = collabServer.address();
   const port = address && typeof address === 'object' ? address.port : 0;
   const ip = localIPv4();
@@ -1534,18 +1897,26 @@ ipcMain.handle('collab:send', async (e, obj) => { assertSender(e);
   }
   return { ok: true, sent: collabBroadcast(text, null) };
 });
-app.on('before-quit', () => { stopCollab(); });
+app.on('before-quit', () => { stopCollab();
+  if (activeUpdateDownload) { activeUpdateDownload.cancelled = true;
+    try { if (activeUpdateDownload.res) activeUpdateDownload.res.destroy(); } catch { /* gone */ }
+    try { if (activeUpdateDownload.out) activeUpdateDownload.out.destroy(); } catch { /* gone */ }
+    cleanupUpdatePart(activeUpdateDownload); } });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (_e, argv, workingDirectory) => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); }
     else if (app.isReady()) createWindow();
     openFileFromArgv(argv, workingDirectory); });
   app.on('open-file', (e, p) => { e.preventDefault(); queueOpenFile(p); });
   openFileFromArgv(process.argv, process.cwd());
   app.whenReady().then(() => { createWindow();
-    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
+    // Only the MAIN window counts: the hidden PDF-export window is a
+    // BrowserWindow too, and counting it left macOS with no window to
+    // show when the user clicked the Dock icon during/after an export.
+    app.on('activate', () => { if (!win || win.isDestroyed()) createWindow();
+      else { if (win.isMinimized()) win.restore(); win.focus(); } }); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
 
@@ -1650,13 +2021,12 @@ ipcMain.handle('pdf:export', async (e, opts = {}) => { assertSender(e);
   if (!opts || typeof opts.html !== 'string')
     throw new Error('PDF HTML must be a string.');
   checkText(opts.html, 'PDF HTML'); // fail before the dialog
-  const r = await dialog.showSaveDialog(win, { title: 'Export PDF',
-    defaultPath: checkDefaultName(opts && opts.defaultName),
-    showOverwriteConfirmation: true,
-    filters: [{ name: 'PDF', extensions: ['pdf'] }] });
-  if (r.canceled || !r.filePath) return null;
+  const r = await showValidatedSaveDialog({ title: 'Export PDF',
+    defaultName: checkDefaultName(opts && opts.defaultName),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }], kind: 'binary' });
+  if (!r || !r.filePath) return null;
   const data = await renderPdfBytes(opts || {});
-  atomicWriteFileSync(r.filePath, data); addRecent(r.filePath);
+  atomicWriteFileSync(r.filePath, data); addRecent(r.filePath, 'export');
   return r.filePath;
 });
 // Render PDF to bytes (base64) without a save dialog — production-package zip.

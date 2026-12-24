@@ -79,15 +79,35 @@ export function recordReplace(
 
 // --- Diff -----------------------------------------------------------------------
 
-const stableStringify = (v: unknown): string => {
-  if (Array.isArray(v)) return `[${v.map(stableStringify).join(',')}]`;
-  if (v && typeof v === 'object')
-    return `{${Object.entries(v as Record<string, unknown>)
-      .filter(([, val]) => val !== undefined)
-      .sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([k, val]) => `${JSON.stringify(k)}:${stableStringify(val)}`)
-      .join(',')}}`;
-  return JSON.stringify(v) ?? 'undefined';
+const stableStringify = (root: unknown): string => {
+  // Iterative: deeply nested node fields must not overflow the stack.
+  const parts: string[] = [];
+  const stack: { v?: unknown; raw?: string }[] = [{ v: root }];
+  while (stack.length) {
+    const item = stack.pop()!;
+    if (item.raw !== undefined) { parts.push(item.raw); continue; }
+    const v = item.v;
+    if (Array.isArray(v)) {
+      stack.push({ raw: ']' });
+      for (let i = v.length - 1; i >= 0; i--) {
+        stack.push({ v: v[i] });
+        if (i > 0) stack.push({ raw: ',' });
+      }
+      stack.push({ raw: '[' });
+    } else if (v && typeof v === 'object') {
+      const entries = Object.entries(v as Record<string, unknown>)
+        .filter(([, val]) => val !== undefined)
+        .sort(([a], [b]) => a < b ? -1 : 1);
+      stack.push({ raw: '}' });
+      for (let i = entries.length - 1; i >= 0; i--) {
+        stack.push({ v: entries[i][1] });
+        stack.push({ raw: `${JSON.stringify(entries[i][0])}:` });
+        if (i > 0) stack.push({ raw: ',' });
+      }
+      stack.push({ raw: '{' });
+    } else parts.push(JSON.stringify(v) ?? 'undefined');
+  }
+  return parts.join('');
 };
 /** Deep compare every field except id: sceneNumber/extension/omitted/
  *  depth/notes/tagIds/revisionId/dual sides all count as changes. */

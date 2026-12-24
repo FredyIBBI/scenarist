@@ -6,7 +6,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 // Event subscriptions are registered once: a second onMenu/onCollab call
 // would double-fire every menu action / collab event (and leak a listener
 // per call). Later calls replace the handler instead of stacking.
-let menuHandler = null, collabHandler = null;
+let menuHandler = null, collabHandler = null, updateProgressHandler = null;
 contextBridge.exposeInMainWorld('api', {
   // openFile/openPath -> { path, content (utf8 best-effort), base64 } | null
   openFile: () => ipcRenderer.invoke('dialog:open'),
@@ -52,15 +52,22 @@ contextBridge.exposeInMainWorld('api', {
   //   { ok:true, current, latest, url, notes, sha256 } |
   //   { ok:false, error:'no-feed'|'fetch-failed'|'bad-feed'|'https-required', current }
   checkUpdate: (feedUrl) => ipcRenderer.invoke('update:check', feedUrl),
-  // downloadUpdate(url[, sha256]) -> { path, sha256, size } | { error }
-  // (saved to Downloads, 300 MB cap; sha256 verified when the feed gave
-  // one, even if the renderer does not pass it back)
-  downloadUpdate: (url, sha256) => ipcRenderer.invoke('update:download', url, sha256),
+  // downloadUpdate(url) -> { path, sha256, size } | { error }
+  // (saved to Downloads, 300 MB cap). The expected sha256 is NEVER
+  // taken from the renderer: main uses only the digest from its own
+  // last feed check for this exact URL, after a native confirm. A
+  // second argument is accepted for call-site compatibility and
+  // deliberately not forwarded.
+  downloadUpdate: (url) => ipcRenderer.invoke('update:download', url),
   launchUpdate: (p) => ipcRenderer.invoke('update:launch', p),
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
   // Silent in-app update: progress events + cancel + /S install + restart.
-  onUpdateProgress: (cb) => { if (typeof cb === 'function')
-    ipcRenderer.on('update:progress', (_e, d) => cb(d)); },
+  // Registered once, like onMenu/onCollab: repeat calls replace the
+  // handler instead of stacking listeners that double-fire progress.
+  onUpdateProgress: (cb) => { if (typeof cb !== 'function') return;
+    if (!updateProgressHandler)
+      ipcRenderer.on('update:progress', (_e, d) => updateProgressHandler(d));
+    updateProgressHandler = cb; },
   cancelUpdate: () => ipcRenderer.invoke('update:cancel'),
   installUpdateSilent: (p) => ipcRenderer.invoke('update:install-silent', p),
   updateDiagnostics: () => ipcRenderer.invoke('update:diagnostics'),

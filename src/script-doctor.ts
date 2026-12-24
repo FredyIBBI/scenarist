@@ -215,7 +215,8 @@ export function analyzeScript(
   nodes: ScriptNode[], opts: DoctorOptions = {},
 ): DoctorReport {
   const th = { ...DEFAULT_THRESHOLDS, ...opts.thresholds };
-  const scenes = scenesOf(nodes);
+  // Omitted scenes are out of the film: no findings or stats.
+  const scenes = scenesOf(nodes).filter(s => !s.omitted);
   const lines = dialogueLines(nodes);
   const actions = actionText(nodes);
   const dStats = dialogueStats(nodes, { longLineWords: th.longLineWords });
@@ -263,8 +264,9 @@ export function analyzeScript(
   linesByScene.forEach((bucket, i) => bucket.forEach(l => lineSceneIndex.set(l, i)));
   const actionsByScene = bucketByScene(actions);
   const sceneIndexOfLine = (line: object) => lineSceneIndex.get(line) ?? -1;
+  const sceneIndexById = new Map(scenes.map((s, i) => [s.sceneId, i]));
   const sceneIndexOf = (sceneId: string) =>
-    scenes.findIndex(s => s.sceneId === sceneId);
+    sceneIndexById.get(sceneId) ?? -1;
   const sceneText = (i: number) => fold([
     ...actionsByScene[i].map(a => a.text),
     ...linesByScene[i].map(l => l.text),
@@ -354,9 +356,16 @@ export function analyzeScript(
   const absenceThreshold = opts.thresholds?.absenceScenes
     ?? Math.min(8, Math.max(1, Math.ceil(scenes.length * 0.25)));
   const speakers = [...new Set(lines.map(l => l.speaker))];
+  const speakerScenes = new Map<string, Set<number>>();
+  linesByScene.forEach((bucket, i) => {
+    for (const l of bucket) {
+      if (!speakerScenes.has(l.speaker)) speakerScenes.set(l.speaker, new Set());
+      speakerScenes.get(l.speaker)!.add(i);
+    }
+  });
   for (const speaker of speakers) {
-    const present = scenes.map((s, i) =>
-      linesByScene[i].some(l => l.speaker === speaker));
+    const presentSet = speakerScenes.get(speaker) ?? new Set<number>();
+    const present = scenes.map((s, i) => presentSet.has(i));
     const idx = present.map((p, i) => p ? i : -1).filter(i => i >= 0);
     if (idx.length < 2) continue;
     let runStart = -1;
@@ -393,12 +402,13 @@ export function analyzeScript(
       }
     }
   }
-  const contentLines = (s: SceneSlice) =>
-    s.nodes.filter(n => n.kind !== 'sceneHeading' && stripMarkup(n.text).trim()).length;
+  const contentCounts = scenes.map(s =>
+    s.nodes.filter(n => n.kind !== 'sceneHeading' && n.kind !== 'section' &&
+      stripMarkup(n.text).trim()).length);
   for (let i = 0; i < scenes.length;) {
-    if (contentLines(scenes[i]) > 1) { i++; continue; }
+    if (contentCounts[i] > 1) { i++; continue; }
     let j = i;
-    while (j < scenes.length && contentLines(scenes[j]) <= 1) j++;
+    while (j < scenes.length && contentCounts[j] <= 1) j++;
     if (j - i >= th.tinyCluster) {
       add('scene-length', 'low', 'tiny-cluster', i,
         `${j - i} tiny scenes in a row (from scene ${scenes[i].number})`,
@@ -445,8 +455,9 @@ export function analyzeScript(
   if (scenes.length >= th.structureMinScenes) {
     const sectionFractions: number[] = [];
     let seen = 0;
+    const activeIds = new Set(scenes.map(s => s.sceneId));
     for (const n of nodes) {
-      if (n.kind === 'sceneHeading') seen++;
+      if (n.kind === 'sceneHeading' && activeIds.has(n.id)) seen++;
       else if (n.kind === 'section') sectionFractions.push(seen / scenes.length);
     }
     const midTarget = template

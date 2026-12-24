@@ -107,6 +107,37 @@ const graphemeLen = (text: string): number =>
   /[\uD800-\uDFFF\u0300-\u036F\u200D\uFE0F]/.test(text)
     ? graphemes(text).length : text.length;
 
+const WIDE_RE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1FAFF}\u{20000}-\u{3FFFD}]/u;
+/** Display width in Courier cells: CJK/wide/emoji graphemes = 2,
+ *  combining marks/ZWJ/variation selectors = 0, else 1. */
+export function graphemeWidth(g: string): number {
+  if (!g) return 0;
+  if (/^[\p{M}\u200D\uFE0E\uFE0F]+$/u.test(g)) return 0;
+  if (g.includes('\u200D') || g.includes('\uFE0F')) return 2;
+  let w = 0;
+  for (const ch of g) {
+    if (/[\p{M}\u200D\uFE0E\uFE0F]/u.test(ch)) continue;
+    w += WIDE_RE.test(ch) ? 2 : 1;
+  }
+  return Math.max(1, w);
+}
+const emphasisZeroIdx = (para: string): Set<number> => {
+  const zero = new Set<number>();
+  const re = /\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*\s][^*]*?\*|(?<![\p{L}\p{N}])_[^_\s][^_]*?_(?![\p{L}\p{N}])/gu;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(para))) {
+    const delim = m[0].startsWith('***') ? 3 : m[0].startsWith('**') ? 2 : 1;
+    for (let k = 0; k < delim; k++) {
+      zero.add(m.index + k);
+      zero.add(m.index + m[0].length - delim + k);
+    }
+  }
+  for (let i = 0; i + 1 < para.length; i++)
+    if (para[i] === '\\' && (para[i + 1] === '*' || para[i + 1] === '_'))
+      zero.add(i);
+  return zero;
+};
+
 export function wrapText(text: string, width: number, firstWidth = width): string[] {
   const clampW = (n: number) =>
     Number.isFinite(n) ? Math.min(10000, Math.max(1, Math.floor(n))) : 60;
@@ -115,26 +146,39 @@ export function wrapText(text: string, width: number, firstWidth = width): strin
   const w = () => (out.length === 0 ? firstWidth : width);
   for (const para of text.split('\n')) {
     if (para === '') { out.push(''); continue; }
-    let line = '', lineLen = 0;
-    for (let word of para.split(/\s+/).filter(Boolean)) {
-      // A word only gets the first-line measure if it actually starts
-      // the first line; a long word after other first-line words lands
-      // on line 2+ and must chunk at the ordinary width (it used to
-      // slip through whole, wider than the measure).
-      const startsFirstLine = out.length === 0 && !line;
-      if (graphemeLen(word) > (startsFirstLine ? firstWidth : width)) {
-        // Segment once and chunk by index: re-segmenting the remainder
-        // per chunk was O(n^2/width) — a 500k-char word took ~70s.
-        if (line) { out.push(line); line = ''; lineLen = 0; }
-        const g = graphemes(word);
-        let at = 0, cap = startsFirstLine ? firstWidth : width;
-        while (g.length - at > cap) {
-          out.push(g.slice(at, at + cap).join(''));
-          at += cap; cap = width;
-        }
-        word = g.slice(at).join('');
+    const simple = /^[\x00-\x7F]*$/.test(para) && !/[*_\\]/.test(para);
+    const zero = simple ? null : emphasisZeroIdx(para);
+    const wordWidth = (word: string, at: number): number => {
+      if (simple) return word.length;
+      let sum = 0, pos = at;
+      for (const g of graphemes(word)) {
+        sum += zero!.has(pos) ? 0 : graphemeWidth(g);
+        pos += g.length;
       }
-      const wl = graphemeLen(word);
+      return sum;
+    };
+    let line = '', lineLen = 0;
+    for (const m of para.matchAll(/\S+/g)) {
+      let word = m[0];
+      const startsFirstLine = out.length === 0 && !line;
+      const cap0 = startsFirstLine ? firstWidth : width;
+      if (wordWidth(word, m.index) > cap0) {
+        if (line) { out.push(line); line = ''; lineLen = 0; }
+        // Hard-split by grapheme display width (never lone surrogates,
+        // CJK chars take two cells, emphasis markers none).
+        let chunk = '', chunkW = 0, cap = cap0, pos = m.index;
+        for (const g of graphemes(word)) {
+          const gw = simple ? 1 : zero!.has(pos) ? 0 : graphemeWidth(g);
+          if (chunk && chunkW + gw > cap && chunkW > 0) {
+            out.push(chunk); chunk = ''; chunkW = 0; cap = width;
+          }
+          chunk += g; chunkW += gw; pos += g.length;
+        }
+        word = chunk;
+        line = word; lineLen = chunkW;
+        continue;
+      }
+      const wl = wordWidth(word, m.index);
       if (!line) { line = word; lineLen = wl; }
       else if (lineLen + 1 + wl <= w()) { line += ' ' + word; lineLen += 1 + wl; }
       else { out.push(line); line = word; lineLen = wl; }
@@ -161,6 +205,7 @@ interface Block {
   node: ScriptNode; lines: string[]; rightLines?: string[];
   subKinds?: DualSubKind[]; rightSubKinds?: DualSubKind[];
   spaceBefore: number; speaker?: string; // for dialogue MORE/CONT'D
+  leftSpeaker?: string; rightSpeaker?: string; // dual MORE/CONT'D
 }
 
 function toBlocks(nodes: ScriptNode[], page: 'us-letter' | 'a4', includeNonPrinting: boolean,
@@ -168,10 +213,18 @@ function toBlocks(nodes: ScriptNode[], page: 'us-letter' | 'a4', includeNonPrint
   const blocks: Block[] = []; let speaker: string | undefined;
   for (const node of nodes) {
     if (NON_PRINTING.includes(node.kind) && !includeNonPrinting) continue;
-    if (node.kind === 'character')
-      speaker = splitCharacterName(
-        node.extension && !node.text.toUpperCase().endsWith(node.extension.toUpperCase())
-          ? `${node.text} ${node.extension}` : node.text).name;
+    if (node.kind === 'character') {
+      const cueText = node.extension &&
+          !node.text.toUpperCase().endsWith(node.extension.toUpperCase())
+        ? `${node.text} ${node.extension}` : node.text;
+      const { name, extension } = splitCharacterName(cueText);
+      // Keep a voice extension: split speech continues as
+      // "ANA (V.O.) (CONT'D)", not plain ANA.
+      const voiceExt = extension &&
+        ['(V.O.)', '(O.S.)', '(O.C.)', '(PRE-LAP)', '(ON SCREEN)']
+          .includes(extension) ? extension : '';
+      speaker = voiceExt ? `${name} ${voiceExt}` : name;
+    }
     // Any other block ends the speech: a later orphan dialogue must not
     // inherit a stale speaker for its (CONT'D) header.
     else if (node.kind !== 'parenthetical' && node.kind !== 'dialogue')
@@ -189,8 +242,18 @@ function toBlocks(nodes: ScriptNode[], page: 'us-letter' | 'a4', includeNonPrint
       };
       const emptySide = { character: '', dialogue: '' };
       const L = side(node.left ?? emptySide), R = side(node.right ?? emptySide);
+      const sideSpeaker = (b: typeof node.left) => {
+        const { name, extension } = splitCharacterName(
+          cueWithExtension(b?.character ?? '', b?.extension));
+        const voiceExt = extension &&
+          ['(V.O.)', '(O.S.)', '(O.C.)', '(PRE-LAP)', '(ON SCREEN)']
+            .includes(extension) ? extension : '';
+        return voiceExt ? `${name} ${voiceExt}` : name;
+      };
       blocks.push({ node, lines: L.lines, rightLines: R.lines,
-        subKinds: L.kinds, rightSubKinds: R.kinds, spaceBefore: 1 });
+        subKinds: L.kinds, rightSubKinds: R.kinds, spaceBefore: 1,
+        leftSpeaker: sideSpeaker(node.left),
+        rightSpeaker: sideSpeaker(node.right) });
       continue;
     }
     const s = settings && Object.prototype.hasOwnProperty.call(settings, node.kind)
@@ -216,11 +279,25 @@ function toBlocks(nodes: ScriptNode[], page: 'us-letter' | 'a4', includeNonPrint
 const blockHeight = (b: Block) => Math.max(b.lines.length, b.rightLines?.length ?? 0);
 
 /** Index (exclusive) to split dialogue lines at a sentence end <= limit, else limit. */
+const SENTENCE_ABBREV = new Set(['mr', 'mrs', 'ms', 'dr', 'st', 'prof',
+  'sr', 'jr', 'vs', 'eg', 'ie', 'vo', 'os', 'oc', 'approx', 'dept', 'fig',
+  'no', 'vol', 'pp', 'etc']);
+export function isSentenceEndLine(text: string): boolean {
+  const t = String(text ?? '').trim().replace(/["'”’)]+$/, '');
+  if (/[!?…]$/.test(t)) return true;
+  if (!/\.$/.test(t)) return false;
+  if (/\.{3}$/.test(t)) return true;
+  const last = (t.match(/([\p{L}]+(?:\.[\p{L}]+)*)\.$/u) ?? [])[1] ?? '';
+  const folded = last.normalize('NFD').replace(/\p{M}/gu, '')
+    .toLowerCase().replace(/\./g, '');
+  if (folded.length <= 1) return false; // initial
+  return !SENTENCE_ABBREV.has(folded);
+}
 export function sentenceSplit(lines: string[], limit: number): number {
   if (!Number.isFinite(limit)) limit = lines.length;
   limit = Math.floor(limit);
   for (let i = Math.min(limit, lines.length); i >= 1; i--) {
-    if (/[.!?…]["'”’)]?\s*$/.test(lines[i - 1])) return i;
+    if (isSentenceEndLine(lines[i - 1])) return i;
   }
   return Math.max(1, Math.min(limit, lines.length));
 }
@@ -317,6 +394,31 @@ export function paginate(
     // columns stay in sync) rather than overflowing the page.
     if (cur.length) newPage();
     for (let i = 0; i < h; i++) {
+      if (cur.length >= LPP) newPage();
+      // Dual dialogue split: a column whose dialogue continues gets
+      // (MORE) at the page bottom and NAME (CONT'D) at the next top,
+      // like ordinary dialogue. Reserve the MORE row by breaking one
+      // row early when the next row is continuing dialogue.
+      if (b.node.kind === 'dualDialogue' && i > 0 &&
+          cur.length >= LPP - 1 && i < h) {
+        const leftCont = b.subKinds?.[i] === 'dialogue' &&
+          b.subKinds?.[i - 1] === 'dialogue';
+        const rightCont = b.rightSubKinds?.[i] === 'dialogue' &&
+          b.rightSubKinds?.[i - 1] === 'dialogue';
+        if (leftCont || rightCont) {
+          if (cur.length < LPP)
+            cur.push({ nodeId: b.node.id, kind: 'more',
+              text: leftCont ? '(MORE)' : '',
+              rightText: rightCont ? '(MORE)' : '',
+              subKind: 'dialogue', rightSubKind: 'dialogue' });
+          newPage();
+          cur.push({ nodeId: b.node.id, kind: 'contdHeader',
+            text: leftCont && b.leftSpeaker ? `${b.leftSpeaker} (CONT'D)` : '',
+            rightText: rightCont && b.rightSpeaker
+              ? `${b.rightSpeaker} (CONT'D)` : '',
+            subKind: 'character', rightSubKind: 'character' });
+        }
+      }
       if (cur.length >= LPP) newPage();
       cur.push({ nodeId: b.node.id, kind: b.node.kind, text: b.lines[i] ?? '',
         rightText: b.rightLines?.[i], subKind: b.subKinds?.[i], rightSubKind: b.rightSubKinds?.[i],

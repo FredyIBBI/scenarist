@@ -16,6 +16,10 @@ export interface BoardCard {
 export interface BoardArrow {
   id: string; from: string; to: string;
   label: string; style: ArrowStyle; color: string;
+  auto?: boolean; transitionId?: string;
+  /** Last computed transition style; a manual style differing from
+   *  it sticks until the transition kind category changes. */
+  transitionStyle?: ArrowStyle;
 }
 export interface StoryboardBoard {
   id: string; name: string; cards: BoardCard[]; arrows: BoardArrow[];
@@ -89,7 +93,12 @@ function normalizeArrow(raw: unknown, cardIds: Set<string>): BoardArrow | null {
   const a = raw as Record<string, unknown>;
   const from = txt(a.from), to = txt(a.to);
   if (!cardIds.has(from) || !cardIds.has(to) || from === to) return null;
-  return { id: safeId(a.id), from, to, label: txt(a.label).slice(0, 80),
+  return { id: safeId(a.id), from, to,
+    label: txt(a.label).trim().slice(0, 80),
+    ...(a.auto ? { auto: true } : {}),
+    ...(txt(a.transitionId) ? { transitionId: txt(a.transitionId) } : {}),
+    ...(a.transitionStyle === 'dashed' || a.transitionStyle === 'solid'
+      ? { transitionStyle: a.transitionStyle } : {}),
     style: a.style === 'dashed' ? 'dashed' : 'solid',
     color: safeArrowColor(a.color) };
 }
@@ -111,8 +120,20 @@ export function normalizeBoards(raw: unknown): BoardsState {
       .map(normalizeCard).filter((c): c is BoardCard => !!c));
     for (const c of cards) if (!c.code.trim()) c.code = nextCardCode(cards);
     const ids = new Set(cards.map(c => c.id));
+    const seenArrows = new Set<string>(), seenTransitions = new Set<string>();
     const arrows = dedupe((Array.isArray(bb.arrows) ? bb.arrows.slice(0, 5000) : [])
-      .map(a => normalizeArrow(a, ids)).filter((a): a is BoardArrow => !!a));
+      .map(a => normalizeArrow(a, ids)).filter((a): a is BoardArrow => !!a)
+      .filter(a => {
+        // Duplicate arrows (same ends+label, or same transition)
+        // are one arrow.
+        const key = `${a.from}\0${a.to}\0${a.label}`;
+        if (seenArrows.has(key) ||
+            (a.transitionId && seenTransitions.has(a.transitionId)))
+          return false;
+        seenArrows.add(key);
+        if (a.transitionId) seenTransitions.add(a.transitionId);
+        return true;
+      }));
     boards.push({ id: safeId(bb.id),
       name: txt(bb.name, 'Storyboard') || 'Storyboard', cards, arrows });
   }
@@ -163,10 +184,17 @@ export function addArrow(board: StoryboardBoard, from: string, to: string,
   if (from === to) return null;
   const ids = new Set(board.cards.map(c => c.id));
   if (!ids.has(from) || !ids.has(to)) return null;
-  if (board.arrows.some(a => a.from === from && a.to === to &&
-      a.label === txt(partial.label))) return null;
-  const arrow: BoardArrow = { id: uid(), from, to,
-    label: txt(partial.label).slice(0, 80),
+  const label = txt(partial.label).trim().slice(0, 80);
+  const tid = txt(partial.transitionId);
+  if (board.arrows.some(a => (tid && a.transitionId === tid) ||
+      (a.from === from && a.to === to &&
+       txt(a.label).trim().slice(0, 80) === label))) return null;
+  const arrow: BoardArrow = { id: uid(), from, to, label,
+    ...(partial.auto ? { auto: true } : {}),
+    ...(tid ? { transitionId: tid } : {}),
+    ...(partial.transitionStyle === 'dashed' ||
+        partial.transitionStyle === 'solid'
+      ? { transitionStyle: partial.transitionStyle } : {}),
     style: partial.style === 'dashed' ? 'dashed' : 'solid',
     color: safeArrowColor(partial.color) };
   board.arrows.push(arrow);
@@ -188,7 +216,8 @@ export function layoutChain(board: StoryboardBoard, orderedIds: string[],
     perRow = 4): number {
   const byId = new Map(board.cards.map(c => [c.id, c]));
   const ordered = orderedIds.map(id => byId.get(id)).filter(Boolean) as BoardCard[];
-  const rest = board.cards.filter(c => !ordered.includes(c));
+  const orderedSet = new Set(ordered);
+  const rest = board.cards.filter(c => !orderedSet.has(c));
   const all = [...ordered, ...rest];
   const cols = Math.max(1, Math.trunc(perRow) || 4);
   all.forEach((card, i) => {

@@ -8,28 +8,58 @@ import { parseSlugline, splitCharacterName } from './keymap.ts';
 export interface SceneSlice {
   sceneId: string; number: string; slugline: string;
   intExt?: string; location?: string; timeOfDay?: string;
+  omitted?: boolean;
+  /** Structural section(s) introducing this scene (act breaks). */
+  prefix: ScriptNode[];
   nodes: ScriptNode[]; characters: string[];
 }
-/** Split a script into scenes; scene numbers: explicit or sequential 1,2,3… */
+/** Speaking characters of a node list: cue + non-empty dialogue.
+ *  A cue alone (or a dual side with no dialogue) is not a speaker. */
+export function speakersInNodes(nodes: ScriptNode[]): string[] {
+  const out: string[] = [], seen = new Set<string>();
+  let pending = '';
+  const add = (name: string) => {
+    if (name && !seen.has(name)) { seen.add(name); out.push(name); }
+  };
+  for (const n of nodes) {
+    if (n.kind === 'character') pending = splitCharacterName(n.text).name;
+    else if ((n.kind === 'dialogue' || n.kind === 'lyric') && pending) {
+      if (n.text.trim()) add(pending);
+    } else if (n.kind === 'dualDialogue') {
+      for (const side of [n.left, n.right])
+        if (side?.dialogue?.trim())
+          add(splitCharacterName(side.character ?? '').name);
+      pending = '';
+    } else if (n.kind !== 'parenthetical') pending = '';
+  }
+  return out;
+}
+/** Split a script into scenes; scene numbers: explicit or sequential 1,2,3…
+ *  A structural section (act break) introduces the FOLLOWING scene:
+ *  it travels with that scene on reorder instead of stranding on the
+ *  previous one. characters = speaking characters only. */
 export function scenesOf(nodes: ScriptNode[]): SceneSlice[] {
   const scenes: SceneSlice[] = []; let n = 0;
+  let prefix: ScriptNode[] = [];
   for (const node of nodes) {
     if (node.kind === 'sceneHeading') {
       n++;
       const p = parseSlugline(node.text);
       scenes.push({ sceneId: node.id, number: node.sceneNumber ?? String(n),
         slugline: node.text, intExt: p?.intExt, location: p?.location,
-        timeOfDay: p?.timeOfDay, nodes: [node], characters: [] });
+        timeOfDay: p?.timeOfDay, omitted: !!node.omitted,
+        prefix, nodes: [...prefix, node], characters: [] });
+      prefix = [];
       continue;
     }
+    if (node.kind === 'section') { prefix.push(node); continue; }
+    if (prefix.length) { prefix.push(node); continue; }
     const cur = scenes[scenes.length - 1]; if (!cur) continue;
     cur.nodes.push(node);
-    const names = node.kind === 'character' ? [splitCharacterName(node.text).name]
-      : node.kind === 'dualDialogue'
-        ? [splitCharacterName(node.left?.character ?? '').name,
-           splitCharacterName(node.right?.character ?? '').name].filter(Boolean) : [];
-    for (const name of names) if (!cur.characters.includes(name)) cur.characters.push(name);
   }
+  if (prefix.length && scenes.length)
+    scenes[scenes.length - 1].nodes.push(...prefix);
+  for (const scene of scenes) scene.characters = speakersInNodes(scene.nodes);
   return scenes;
 }
 
@@ -85,8 +115,15 @@ export function generateShotList(nodes: ScriptNode[], explicit: Shot[] = []): Sh
   }
   return out;
 }
-export const groupShotsByScene = (shots: Shot[], nodes: ScriptNode[]) =>
-  scenesOf(nodes).map(scene => ({ scene, shots: shots.filter(s => s.sceneId === scene.sceneId) }));
+export const groupShotsByScene = (shots: Shot[], nodes: ScriptNode[]) => {
+  const byScene = new Map<string, Shot[]>();
+  for (const s of shots) {
+    if (!byScene.has(s.sceneId)) byScene.set(s.sceneId, []);
+    byScene.get(s.sceneId)!.push(s);
+  }
+  return scenesOf(nodes).map(scene =>
+    ({ scene, shots: byScene.get(scene.sceneId) ?? [] }));
+};
 
 // --- Breakdown sheets ---------------------------------------------------------
 export interface BreakdownSheet {
@@ -97,12 +134,17 @@ export interface BreakdownSheet {
 export function breakdownSheets(nodes: ScriptNode[], tags: BreakdownTag[],
                                 pageSize: 'us-letter' | 'a4' = 'us-letter'): BreakdownSheet[] {
   const eighths = new Map(paginate(nodes, { pageSize }).sceneEighths.map(e => [e.sceneId, e.label]));
+  const tagsByScene = new Map<string, BreakdownTag[]>();
+  for (const t of tags) {
+    if (!tagsByScene.has(t.sceneId)) tagsByScene.set(t.sceneId, []);
+    tagsByScene.get(t.sceneId)!.push(t);
+  }
+  const CATEGORIES = new Set(['cast','extras','props','wardrobe','makeupHair','vfx',
+    'sfx','soundMusic','vehicles','animals','setDressing','stunts']);
   return scenesOf(nodes).map(scene => {
     const byCategory: BreakdownSheet['byCategory'] = Object.create(null);
-    const CATEGORIES = ['cast','extras','props','wardrobe','makeupHair','vfx',
-      'sfx','soundMusic','vehicles','animals','setDressing','stunts'];
-    for (const t of tags.filter(t => t.sceneId === scene.sceneId))
-      if (CATEGORIES.includes(t.category))
+    for (const t of tagsByScene.get(scene.sceneId) ?? [])
+      if (CATEGORIES.has(t.category))
         (byCategory[t.category] ??= []).push(t);
     return { scene, eighthsLabel: eighths.get(scene.sceneId) ?? '1/8',
              byCategory, cast: scene.characters };
@@ -112,25 +154,27 @@ export function breakdownSheets(nodes: ScriptNode[], tags: BreakdownTag[],
 // --- Reports ------------------------------------------------------------------
 export function castReport(nodes: ScriptNode[]) {
   const map = new Map<string, { name: string; scenes: string[]; lines: number; words: number }>();
+  const sceneSets = new Map<string, Set<string>>();
   for (const scene of scenesOf(nodes)) {
+    if (scene.omitted) continue;
     let speaker: string | null = null;
+    const addLine = (name: string, text: string) => {
+      if (!name || !text.trim()) return;
+      const r = map.get(name) ?? { name, scenes: [], lines: 0, words: 0 };
+      if (!sceneSets.has(name)) sceneSets.set(name, new Set());
+      if (!sceneSets.get(name)!.has(scene.number)) {
+        sceneSets.get(name)!.add(scene.number); r.scenes.push(scene.number);
+      }
+      r.lines++; r.words += text.split(/\s+/).filter(Boolean).length;
+      map.set(name, r);
+    };
     for (const n of scene.nodes) {
       if (n.kind === 'character') speaker = splitCharacterName(n.text).name;
-      else if (n.kind === 'dialogue' && speaker) {
-        const r = map.get(speaker) ?? { name: speaker, scenes: [], lines: 0, words: 0 };
-        if (!r.scenes.includes(scene.number)) r.scenes.push(scene.number);
-        r.lines++; r.words += n.text.split(/\s+/).filter(Boolean).length;
-        map.set(speaker, r);
-      } else if (n.kind === 'dualDialogue') {
-        for (const side of [n.left, n.right]) {
-          const name = splitCharacterName(side?.character ?? '').name;
-          if (!name) continue;
-          const r = map.get(name) ?? { name, scenes: [], lines: 0, words: 0 };
-          if (!r.scenes.includes(scene.number)) r.scenes.push(scene.number);
-          r.lines++; r.words += (side.dialogue ?? '').split(/\s+/).filter(Boolean).length;
-          map.set(name, r);
-        }
-      }
+      else if (n.kind === 'dialogue' && speaker) addLine(speaker, n.text);
+      else if (n.kind === 'dualDialogue')
+        for (const side of [n.left, n.right])
+          addLine(splitCharacterName(side?.character ?? '').name,
+            side?.dialogue ?? '');
     }
   }
   return [...map.values()].sort((a, b) => b.words - a.words);

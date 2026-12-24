@@ -483,7 +483,8 @@ test('16: pagination speaker reset, page breaks, grapheme wrap, pageSize', () =>
     n('pageBreak', ''), n('action', 'b'), n('pageBreak', '')]);
   assert.equal(breaks.pages.length, 4);
   const wrapped = wrapText('😀'.repeat(10), 5);
-  assert.deepEqual(wrapped.map(x => [...x].length), [5, 5]);
+  // Emoji graphemes are two Courier cells wide: 2 per 5-cell line.
+  assert.deepEqual(wrapped.map(x => [...x].length), [2, 2, 2, 2, 2]);
   for (const line of wrapped)
     assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(line));
   assert.throws(() => paginate([n('action', 'x')],

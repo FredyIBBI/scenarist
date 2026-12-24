@@ -23,7 +23,7 @@ const SEMVER_RE = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*
 
 /** Parse a semver string (optional leading "v"). Null when invalid. */
 export function parseSemver(v: string): SemVer | null {
-  if (typeof v !== 'string') return null;
+  if (typeof v !== 'string' || v.length > 256) return null;
   const m = SEMVER_RE.exec(v.trim());
   if (!m) return null;
   // Absurd digit counts would parse to Infinity / lose integer precision

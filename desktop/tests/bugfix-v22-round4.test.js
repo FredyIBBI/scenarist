@@ -60,11 +60,11 @@ test('fountain: dialogue context wins on raw import, markers outside speech unch
   assert.deepEqual(parse('ANA\n= spoken\n'),
     [['character', 'ANA'], ['dialogue', '= spoken']]);
   // Outside a speech the same markers keep their element meaning:
-  // boneyard dropped; synopsis kept as Summary section (v2.4.1).
+  // boneyard preserved as a non-printing block; '=' is a synopsis.
   assert.deepEqual(
     parse('/* cut\nmore */\n\n= synopsis\n\n# Act One\n\nCUT TO:\n\n' +
       'INT. HOUSE - DAY\n'),
-    [['section', 'synopsis'], ['section', 'Act One'], ['transition', 'CUT TO:'],
+    [['action', 'cut more'], ['section', 'synopsis'], ['section', 'Act One'], ['transition', 'CUT TO:'],
      ['sceneHeading', 'INT. HOUSE - DAY']]);
   // Ambiguous raw caps line before a slugline is still action +
   // heading (only the serializer knows it was a cue, and @-forces it).

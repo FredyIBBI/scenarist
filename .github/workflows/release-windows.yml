@@ -15,7 +15,29 @@ permissions:
   actions: read
 
 jobs:
+  # Release gate: the full unit suite (core + desktop) must pass
+  # before any installer is built, uploaded or signed.
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Core unit tests
+        run: npm test
+      - name: Desktop unit tests
+        working-directory: desktop
+        run: npm test
+      - name: Syntax-check main/preload/UI harness
+        run: |
+          node --check desktop/app/main.js
+          node --check desktop/app/preload.js
+          node --check desktop/qa/windows-ui-ci.cjs
+
   build-windows:
+    needs: unit-tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

@@ -57,17 +57,22 @@ export const unescapeXml = (s: string) => String(s ?? '').replace(
       : entityChar(parseInt(body.slice(1), 10));
   });
 
+/* Non-printing kinds map to FD outline types, never printing
+   'General': section -> Outline 1/2/3 by depth, synopsis -> Summary,
+   note/boneyard -> Note. Centered prints, so General+Center. */
 const KIND_TO_FDX: Record<string, string> = {
   sceneHeading: 'Scene Heading', action: 'Action', character: 'Character',
   parenthetical: 'Parenthetical', dialogue: 'Dialogue', transition: 'Transition',
-  shot: 'Shot', centered: 'General', lyric: 'General', section: 'General',
-  synopsis: 'General', note: 'General', boneyard: 'General',
+  shot: 'Shot', centered: 'General', lyric: 'Lyric', section: 'Outline 1',
+  synopsis: 'Summary', note: 'Note', boneyard: 'Note',
 };
 const FDX_TO_KIND: Record<string, ScriptNode['kind']> = {
   'Scene Heading': 'sceneHeading', Action: 'action', Character: 'character',
   Parenthetical: 'parenthetical', Dialogue: 'dialogue', Transition: 'transition',
   Shot: 'shot', General: 'action', 'Cast List': 'action',
   'New Act': 'centered', 'End of Act': 'centered', Sequence: 'section',
+  'Outline 1': 'section', 'Outline 2': 'section', 'Outline 3': 'section',
+  Summary: 'synopsis', Note: 'boneyard',
   Lyric: 'lyric', Lyrics: 'lyric',
 };
 /** FD/WGA cycle incl. Tan + second cycle (FD KB, SPEC-SOURCES §1). */
@@ -173,7 +178,12 @@ function para(type: string | null, text: string, attrs = '', opts: ParaOpts = {}
   return `<Paragraph${typeAttr}${attrs}${revPara}>${runs || `<Text${textAttrs('')}></Text>`}${notes}</Paragraph>`;
 }
 
-export interface FdxOptions { revisions?: Revision[]; }
+export interface FdxOptions {
+  revisions?: Revision[];
+  /** false -> SceneNumberOptions ShowNumbersOnLeft/Right = No. */
+  sceneNumbers?: boolean;
+  sceneNumbersInExport?: boolean;
+}
 export function serializeFdx(doc: ScriptDocument, opts: FdxOptions = {}): string {
   const revisions = opts.revisions ?? doc.revisions ?? [];
   const revColor = new Map(revisions.map(r => [r.id, r.color]));
@@ -204,8 +214,12 @@ export function serializeFdx(doc: ScriptDocument, opts: FdxOptions = {}): string
     const displayText = n.kind === 'character' && n.extension
         && !n.text.toUpperCase().endsWith(n.extension.toUpperCase())
       ? `${n.text} ${n.extension}` : n.text;
-    body.push(para(Object.prototype.hasOwnProperty.call(KIND_TO_FDX, n.kind)
-      ? KIND_TO_FDX[n.kind] : 'Action', displayText, num + custom + charId + depth, po));
+    const fdxType = n.kind === 'section'
+      ? `Outline ${Math.min(3, Math.max(1,
+          Number.isFinite(n.depth) ? Math.floor(n.depth) : 1))}`
+      : Object.prototype.hasOwnProperty.call(KIND_TO_FDX, n.kind)
+        ? KIND_TO_FDX[n.kind] : 'Action';
+    body.push(para(fdxType, displayText, num + custom + charId + depth, po));
   }
 
   // --- HeaderAndFooter (FD shape: Header/Footer > Paragraph, page label) ---
@@ -324,8 +338,11 @@ export function serializeFdx(doc: ScriptDocument, opts: FdxOptions = {}): string
       (r.createdAt ? ` CreatedAt="${escapeXml(r.createdAt)}"` : '') + '/>').join('') +
     `</Revisions>`;
 
+  const sceneNumsOn = opts.sceneNumbers !== false &&
+    opts.sceneNumbersInExport !== false;
   const sceneNums = `<SceneNumberOptions LeftLocation="0.75" NumberScheme="1A" ` +
-    `RightLocation="7.38" ShowNumbersOnLeft="Yes" ShowNumbersOnRight="Yes"/>`;
+    `RightLocation="7.38" ShowNumbersOnLeft="${sceneNumsOn ? 'Yes' : 'No'}" ` +
+    `ShowNumbersOnRight="${sceneNumsOn ? 'Yes' : 'No'}"/>`;
 
   // FD element order (genuine samples): Content first, TitlePage later.
   return `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n` +
@@ -791,7 +808,9 @@ export function parseFdx(input: string): ScriptDocument {
         const depth = parseInt(p.attrs.CustomDepth ?? '', 10);
         nodes.push({ id: id(), kind,
           depth: Number.isFinite(depth) && depth > 0
-            ? Math.min(99, depth) : (p.type === 'Sequence' ? 2 : 1),
+            ? Math.min(99, depth)
+            : p.type === 'Sequence' || p.type === 'Outline 2' ? 2
+            : p.type === 'Outline 3' ? 3 : 1,
           text: p.text, ...extra });
       } else if (kind === 'sceneHeading')
         nodes.push({ id: id(), kind, text: p.text, sceneNumber, ...extra });
