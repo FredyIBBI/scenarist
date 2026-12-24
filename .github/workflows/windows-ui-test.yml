@@ -31,20 +31,20 @@ jobs:
         shell: pwsh
         run: npm install --no-save electron@35.7.5
 
-      - name: UI test 100% DPI 1280x800
+      - name: UI test 100% DPI 1024x700
         shell: pwsh
         continue-on-error: true
-        run: npx electron desktop/qa/windows-ui-ci.cjs 1 1280 800 windows-ui-shots
+        run: npx electron desktop/qa/windows-ui-ci.cjs 1 1024 700 windows-ui-shots
 
-      - name: UI test 125% DPI 1280x800
+      - name: UI test 125% DPI 820x560
         shell: pwsh
         continue-on-error: true
-        run: npx electron desktop/qa/windows-ui-ci.cjs 1.25 1280 800 windows-ui-shots
+        run: npx electron desktop/qa/windows-ui-ci.cjs 1.25 820 560 windows-ui-shots
 
-      - name: UI test 150% DPI 1280x800
+      - name: UI test 150% DPI 680x470
         shell: pwsh
         continue-on-error: true
-        run: npx electron desktop/qa/windows-ui-ci.cjs 1.5 1280 800 windows-ui-shots
+        run: npx electron desktop/qa/windows-ui-ci.cjs 1.5 680 470 windows-ui-shots
 
       - name: Summarize reports
         if: always()
