@@ -21,6 +21,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const fails = []; const checks = [];
 const check = (n, ok, x) => { checks.push({ name: n, ok: !!ok, detail: x || '' });
   console.log((ok ? 'PASS ' : 'FAIL ') + n + (x ? ' — ' + x : '')); ok ? pass++ : (fail++, fails.push(n)); };
+/* Watchdog: a hung harness must FAIL the job, not sit until the
+   workflow timeout (which reads as infra flake, not a UI failure). */
+const watchdog = setTimeout(() => {
+  console.error('HARNESS TIMEOUT after 10 minutes');
+  try { fs.writeFileSync(path.join(OUT, `${tag}-report.json`),
+    JSON.stringify({ tag, platform: process.platform, pass, fail: fail + 1,
+      fails: [...fails, 'harness-timeout'], checks, errors: ['timeout'] }, null, 2)); }
+  catch { /* out dir gone */ }
+  app.exit(2);
+}, 10 * 60 * 1000);
 const VIEWS = ['editor','corkboard','beats','outline','bible','scratchpad',
   'production','storyboard','coverage','continuity','schedule','budget',
   'callsheets','package','analytics','doctor','tableread'];
@@ -143,10 +153,37 @@ app.whenReady().then(async () => {
   }
   await js(`setTheme('dark'); true`); await sleep(300);
 
+  /* RO chrome at this width: Romanian labels are the long ones that
+     overflowed the topbar/subnav at the 900px minimum window. */
+  await js(`setLanguage('ro'); switchView('production'); true`); await sleep(700);
+  await shot('ro-production');
+  probe = await overflowProbe();
+  check('RO production no horizontal overflow', !probe.docOverflowX,
+    JSON.stringify(probe.bad));
+  const topbar = await js(`(() => { const t = document.querySelector('#topbar');
+    const s = document.querySelector('#stageBar');
+    return { topbarScroll: t ? t.scrollWidth - t.clientWidth : 0,
+      stageScroll: s ? s.scrollWidth - s.clientWidth : 0 }; })()`);
+  check('RO topbar/stageBar do not clip', topbar.topbarScroll <= 2 && topbar.stageScroll <= 2,
+    JSON.stringify(topbar));
+  await js(`setLanguage('en'); true`); await sleep(300);
+
   check('zero console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  /* A run that somehow executed almost no checks is a failure, not a
+     pass: guard against early-return regressions in this harness. */
+  check('harness ran the full check suite', pass + fail >= 40,
+    (pass + fail) + ' checks');
   const report = { tag, platform: process.platform, osRelease: os.release(),
     display: disp.size, displayScaleFactor: disp.scaleFactor, pass, fail, fails, checks, errors };
   fs.writeFileSync(path.join(OUT, `${tag}-report.json`), JSON.stringify(report, null, 2));
   console.log(`RESULT ${tag}: ${pass} pass, ${fail} fail` + (fails.length ? ' FAILS=' + fails.join(';') : ''));
+  clearTimeout(watchdog);
   app.exit(fail ? 1 : 0);
-}).catch(e => { console.error('HARNESS ERROR', e); app.exit(2); });
+}).catch(e => { clearTimeout(watchdog);
+  console.error('HARNESS ERROR', e);
+  try { fs.writeFileSync(path.join(OUT, `${tag}-report.json`),
+    JSON.stringify({ tag, platform: process.platform, pass, fail: fail + 1,
+      fails: [...fails, 'harness-error'], checks,
+      errors: [String((e && e.stack) || e)] }, null, 2)); }
+  catch { /* out dir gone */ }
+  app.exit(2); });

@@ -36,7 +36,7 @@ export function parseFountain(src: string): ScriptDocument {
   const keyBlock = lines.slice(0, 8).filter(l => keyOf(l)).length;
   if (firstKey && (TITLE_KEY_MAP[firstKey] || keyBlock >= 2)) {
     let key = '';
-    while (i < lines.length && (lines[i].trim() !== '' || /^ {3}/.test(lines[i]))) {
+    while (i < lines.length && (lines[i].trim() !== '' || /^(?: {3}|\t)/.test(lines[i]))) {
       const m = keyOf(lines[i]);
       if (m) {
         const raw = m[1].trim().toLowerCase().replace(/ /g, '');
@@ -65,7 +65,15 @@ export function parseFountain(src: string): ScriptDocument {
     if (line.startsWith('/*')) {                       // boneyard block
       let text = line; i++;
       while (!text.includes('*/') && i < lines.length) text += '\n' + lines[i++];
-      push({ id: id(), kind: 'boneyard', text: text.replace(/^\/\*|\*\/$/g, '').trim() });
+      const closeAt = text.indexOf('*/');
+      if (closeAt >= 0) {
+        push({ id: id(), kind: 'boneyard',
+          text: text.slice(2, closeAt).trim() });
+        // Content after the closer on the same line is script, not
+        // boneyard — reprocess it instead of swallowing it.
+        const rest = text.slice(closeAt + 2).trim();
+        if (rest) lines.splice(i, 0, rest);
+      } else push({ id: id(), kind: 'boneyard', text: text.slice(2).trim() });
       continue;
     }
     if (line.startsWith('[[')) {                          // standalone note

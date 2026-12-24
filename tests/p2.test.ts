@@ -197,7 +197,11 @@ test('dual dialogue taller than a page splits row-wise, never overflows', () => 
   const { pages } = paginate([dual]);
   assert.ok(pages.length >= 2);
   for (const p of pages) assert.ok(p.lines.length <= 54);
-  assert.equal(pages.flatMap(p => p.lines).filter(l => l.nodeId === 'dd').length, 61);
+  // 61 content rows + (MORE) + (CONT'D) header rows for the split.
+  const ddLines = pages.flatMap(p => p.lines).filter(l => l.nodeId === 'dd');
+  assert.equal(ddLines.length, 63);
+  assert.ok(ddLines.some(l => l.kind === 'more'));
+  assert.ok(ddLines.some(l => l.kind === 'contdHeader'));
 });
 
 test('revision asterisk: right margin, clear of right scene number, same baseline', () => {

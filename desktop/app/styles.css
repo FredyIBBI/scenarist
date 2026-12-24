@@ -2022,3 +2022,103 @@ body.nav-collapsed #addScene .btnLabel,body.nav-rail #addScene .btnLabel{display
 /* 3. Blocks-mode live preview: section/centered rendered as action. */
 .sbPrev.kind-section{font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .sbPrev.kind-centered{text-align:center}
+
+/* ================= bugfix-total: chrome at real window sizes =====
+   Electron minWidth is 900px, so the old max-width:760px wrap rules
+   never fired on desktop: at 900-1100px (RO labels especially) the
+   topbar/stageBar clipped and the subnav collided with the stats.
+   Reflow at the widths that actually occur. */
+@media (max-width:1180px){
+  #saveState{display:none}
+  #titleInput{width:150px;min-width:0}
+  #modes button{padding:5px 7px;gap:4px}
+  #topbar{gap:10px;padding:0 12px}
+  #stagePurpose{display:none}
+}
+@media (max-width:1020px){
+  #topbar{flex-wrap:wrap;height:auto;min-height:48px;padding:6px 10px;row-gap:4px}
+  #titleInput{flex:1 1 110px;width:auto;min-width:0}
+  #dirtyDot{margin-left:0}
+  #modes{order:3;flex:1 1 100%;margin:0;overflow-x:auto;scrollbar-width:none}
+  #modes::-webkit-scrollbar{display:none}
+  #modes button{flex:none;white-space:nowrap}
+  .topRight{flex:none;margin-left:auto}
+  #stageBar{flex-wrap:wrap;height:auto;min-height:34px;padding:4px 10px;row-gap:2px}
+  #subnav{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+  #subnav::-webkit-scrollbar{display:none}
+  #subnav button{flex:none;white-space:nowrap}
+  #stageProgress{flex:0 1 auto;min-width:0;max-width:42vw;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .stageSpacer{display:none}
+  #statusbar{flex-wrap:wrap;height:auto;min-height:28px;padding:4px 10px;row-gap:2px}
+}
+/* Subnav/stats collision at every width: nav scrolls, stats ellipsize,
+   neither paints over the other. */
+#stageBar{min-width:0}
+#subnav{min-width:0}
+#stageProgress{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* Production thumbs: the v2.4.0 table rule put a light panel2 ground
+   under near-white thumb text (unreadable in light/sepia). Generated
+   thumbs are dark in every theme, with bright-on-charcoal codes. */
+.shotThumbGen,.stripFrame .stripGen,.wsFrame .wsGen{
+  background:linear-gradient(160deg,#26262b,#141416 70%);color:#f4f4f5}
+.shotThumbGen span,.stripFrame .stripGen span,.wsFrame .wsGen span{color:#ffb37a}
+.shotThumbGen b,.stripFrame .stripGen b,.wsFrame .wsGen b{color:#ffffff}
+
+/* Board chrome overlays: zoom pill + minimap are translucent until
+   hover/focus and never intercept card drags outside themselves;
+   tools/hint bars wrap instead of overlaying the canvas. */
+.boardZoomFloat{opacity:.82}
+.boardZoomFloat:hover,.boardZoomFloat:focus-within{opacity:1}
+#boardMinimap{opacity:.18;pointer-events:none}
+#boardMinimap:hover{opacity:.18}
+.boardTools{flex-wrap:wrap;row-gap:6px;max-height:38vh;overflow-y:auto}
+.boardHintBar{flex-wrap:wrap;row-gap:4px}
+.boardHintBar span{min-width:0;overflow-wrap:anywhere}
+
+/* RO dialogs + findbar: long Romanian labels wrap/ellipsize inside the
+   viewport instead of clipping buttons off the card/bar edge. */
+#docModal{padding:12px}
+#docCard{width:min(560px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden}
+#docCard:has(.exportGrid){width:min(880px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px)}
+.docBtns{flex-wrap:wrap}
+.docBtns button{flex:1 1 auto;min-width:0;white-space:normal;
+  justify-content:center;text-align:center}
+#docCard label,#docCard h2,#docCard p{overflow-wrap:anywhere}
+.helpCard{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+#findbar{flex-wrap:wrap;row-gap:6px}
+#findbar input[type="text"],#findbar input:not([type="checkbox"]){
+  flex:1 1 140px;min-width:0}
+#findbar button{flex:none;white-space:nowrap}
+#findbar label{display:inline-flex;align-items:center;gap:5px;flex:none}
+#findNote{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+
+/* Arrow-label pill + arc dots contrast: pill is near-opaque with
+   full-strength text; arc cells get a real target and focus ring,
+   and the light/sepia brightness filter no longer dims the dot
+   below visibility on sepia. */
+.boardArrowPill{fill:var(--panel);fill-opacity:.98;stroke:var(--muted)}
+.boardArrowLabel{fill:var(--text);font-weight:650}
+.arcCell{min-width:26px;height:26px;font-size:15px}
+.arcCell:focus-visible{outline:2px solid var(--accentText);outline-offset:-2px}
+body[data-theme=light] .arcCell.on,body[data-theme=sepia] .arcCell.on{
+  filter:brightness(.62)}
+body[data-theme=light] .arcCell:not(.on),body[data-theme=sepia] .arcCell:not(.on){
+  filter:none}
+
+/* navResize: visible keyboard focus ring (was outline:none). */
+#navResize:focus-visible{outline:2px solid var(--accentText);outline-offset:-2px;
+  background:color-mix(in srgb,var(--accent) 35%,transparent)}
+#navResize:focus{outline:2px solid var(--accentText);outline-offset:-2px}
+
+/* Hint/icon target sizes >= 24px (WCAG 2.5.8), incl. board hint
+   dismiss, shot thumb image buttons and strip chevrons. */
+.boardHintBar button,.shotImgBtn,.shotImgDel,.wsChevron,.boardMini,
+#nextStepDismiss,#findClose{min-width:24px;min-height:24px;
+  justify-content:center}
+.shotImgBtn,.shotImgDel{width:24px;height:24px}
+.shotImgDel{right:32px}

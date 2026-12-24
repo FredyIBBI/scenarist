@@ -1125,8 +1125,10 @@ test('fountain intentional losses are exactly the documented ones', () => {
   // but a boneyard whose text closes early on its own line splits.
   assert.deepEqual(kinds(doc([{ id: '1', kind: 'note', text: 'a ]] b' }])),
     ['note:a ]] b']);
+  // A boneyard text containing '*/' closes early; the remainder is
+  // reprocessed as script (never swallowed).
   assert.deepEqual(kinds(doc([{ id: '1', kind: 'boneyard', text: 'a */ b' }])),
-    ['boneyard:a */ b']);
+    ['boneyard:a', 'action:b */']);
   assert.deepEqual(kinds(doc([{ id: '1', kind: 'boneyard', text: 'a */\nb' }])),
     ['boneyard:a', 'action:b */']);
   // Out-of-range section depth clamps into 1..6 instead of degrading

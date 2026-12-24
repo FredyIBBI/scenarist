@@ -43,8 +43,14 @@ export function readZip(bytes: Uint8Array): { entries: ZipEntry[]; warnings: str
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   // Find End Of Central Directory record (scan last 64KB for signature).
   let eocd = -1;
+  // A zip comment may contain the EOCD signature: accept a candidate
+  // only when its comment length lands exactly at EOF and its
+  // central directory ends where the record starts.
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
-    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (dv.getUint32(i, true) !== 0x06054b50) continue;
+    if (i + 22 + dv.getUint16(i + 20, true) !== bytes.length) continue;
+    if (dv.getUint32(i + 16, true) + dv.getUint32(i + 12, true) > i) continue;
+    eocd = i; break;
   }
   if (eocd < 0) return { entries: [], warnings: ['not a ZIP file (no end-of-central-directory)'] };
   const count = dv.getUint16(eocd + 10, true);

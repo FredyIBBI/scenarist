@@ -47,7 +47,9 @@ test('dual dialogue round-trips through Fountain ^', () => {
 });
 test('sections, forced elements, notes, boneyard', () => {
   const s = L.parseFountain('# ACT I\n\n.FORCED SLUG\n\nAction [[secret note]] here.\n\n/* boneyard\nstuff */\n\n@weird name\nLine.\n');
-  assert.deepEqual(s.blocks.map(b => b.kind), ['section','sceneHeading','action','character','dialogue']);
+  // Boneyard is preserved as a non-printing block, never dropped.
+  assert.deepEqual(s.blocks.map(b => b.kind), ['section','sceneHeading','action','action','character','dialogue']);
+  assert.equal(s.blocks[3].sub, 'boneyard');
   assert.match(L.toFountain(s), /^# ACT I/m);
   assert.equal(L.stripNotes('Action [[secret]] here.'), 'Action here.');
 });

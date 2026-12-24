@@ -74,13 +74,23 @@ Var PrevAssoc
 Var CurrentAssoc
 Var CurrentCommand
 Var RegisteredDir
+Var StagingDir
+Var BackupDir
+Var VerifyDir
+Var SwapFailed
+Var MutexHandle
+Var AssocExt
+Var AssocProgId
+Var AssocName
 
 ; Explicit owned payload (Electron 35 win32-x64 + app + our extras).
 ; Update this list when the payload changes; anything not listed is
 ; treated as unowned and left alone on upgrade and uninstall.
-!macro DeleteOwnedFiles DIR
+!macro DeleteOwnedFiles DIR KEEP_UNINSTALLER
   Delete "${DIR}\Scenarist.exe"
-  Delete "${DIR}\Uninstall.exe"
+  !if "${KEEP_UNINSTALLER}" != "keep"
+    Delete "${DIR}\Uninstall.exe"
+  !endif
   Delete "${DIR}\scenarist.ico"
   Delete "${DIR}\README.txt"
   Delete "${DIR}\CITESTE-MA.txt"
@@ -187,6 +197,332 @@ Var RegisteredDir
   RMDir "${DIR}\resources"
 !macroend
 
+; Move (rename) the same owned list DIR -> DEST for the staging/backup
+; swap. Directories are created first; missing sources are skipped.
+!macro MoveOwnedFiles DIR DEST
+  CreateDirectory "${DEST}"
+  CreateDirectory "${DEST}\locales"
+  CreateDirectory "${DEST}\resources\app\assets"
+  ${If} ${FileExists} "${DIR}\Scenarist.exe"
+    Rename "${DIR}\Scenarist.exe" "${DEST}\Scenarist.exe"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\Uninstall.exe"
+    Rename "${DIR}\Uninstall.exe" "${DEST}\Uninstall.exe"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\scenarist.ico"
+    Rename "${DIR}\scenarist.ico" "${DEST}\scenarist.ico"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\README.txt"
+    Rename "${DIR}\README.txt" "${DEST}\README.txt"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\CITESTE-MA.txt"
+    Rename "${DIR}\CITESTE-MA.txt" "${DEST}\CITESTE-MA.txt"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\LICENSE"
+    Rename "${DIR}\LICENSE" "${DEST}\LICENSE"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\LICENSES.chromium.html"
+    Rename "${DIR}\LICENSES.chromium.html" "${DEST}\LICENSES.chromium.html"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\version"
+    Rename "${DIR}\version" "${DEST}\version"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\vk_swiftshader_icd.json"
+    Rename "${DIR}\vk_swiftshader_icd.json" "${DEST}\vk_swiftshader_icd.json"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\icudtl.dat"
+    Rename "${DIR}\icudtl.dat" "${DEST}\icudtl.dat"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources.pak"
+    Rename "${DIR}\resources.pak" "${DEST}\resources.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\chrome_100_percent.pak"
+    Rename "${DIR}\chrome_100_percent.pak" "${DEST}\chrome_100_percent.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\chrome_200_percent.pak"
+    Rename "${DIR}\chrome_200_percent.pak" "${DEST}\chrome_200_percent.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\snapshot_blob.bin"
+    Rename "${DIR}\snapshot_blob.bin" "${DEST}\snapshot_blob.bin"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\v8_context_snapshot.bin"
+    Rename "${DIR}\v8_context_snapshot.bin" "${DEST}\v8_context_snapshot.bin"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\d3dcompiler_47.dll"
+    Rename "${DIR}\d3dcompiler_47.dll" "${DEST}\d3dcompiler_47.dll"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\ffmpeg.dll"
+    Rename "${DIR}\ffmpeg.dll" "${DEST}\ffmpeg.dll"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\libEGL.dll"
+    Rename "${DIR}\libEGL.dll" "${DEST}\libEGL.dll"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\libGLESv2.dll"
+    Rename "${DIR}\libGLESv2.dll" "${DEST}\libGLESv2.dll"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\vk_swiftshader.dll"
+    Rename "${DIR}\vk_swiftshader.dll" "${DEST}\vk_swiftshader.dll"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\vulkan-1.dll"
+    Rename "${DIR}\vulkan-1.dll" "${DEST}\vulkan-1.dll"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\af.pak"
+    Rename "${DIR}\locales\af.pak" "${DEST}\locales\af.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\am.pak"
+    Rename "${DIR}\locales\am.pak" "${DEST}\locales\am.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ar.pak"
+    Rename "${DIR}\locales\ar.pak" "${DEST}\locales\ar.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\bg.pak"
+    Rename "${DIR}\locales\bg.pak" "${DEST}\locales\bg.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\bn.pak"
+    Rename "${DIR}\locales\bn.pak" "${DEST}\locales\bn.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ca.pak"
+    Rename "${DIR}\locales\ca.pak" "${DEST}\locales\ca.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\cs.pak"
+    Rename "${DIR}\locales\cs.pak" "${DEST}\locales\cs.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\da.pak"
+    Rename "${DIR}\locales\da.pak" "${DEST}\locales\da.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\de.pak"
+    Rename "${DIR}\locales\de.pak" "${DEST}\locales\de.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\el.pak"
+    Rename "${DIR}\locales\el.pak" "${DEST}\locales\el.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\en-GB.pak"
+    Rename "${DIR}\locales\en-GB.pak" "${DEST}\locales\en-GB.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\en-US.pak"
+    Rename "${DIR}\locales\en-US.pak" "${DEST}\locales\en-US.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\es-419.pak"
+    Rename "${DIR}\locales\es-419.pak" "${DEST}\locales\es-419.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\es.pak"
+    Rename "${DIR}\locales\es.pak" "${DEST}\locales\es.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\et.pak"
+    Rename "${DIR}\locales\et.pak" "${DEST}\locales\et.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\fa.pak"
+    Rename "${DIR}\locales\fa.pak" "${DEST}\locales\fa.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\fi.pak"
+    Rename "${DIR}\locales\fi.pak" "${DEST}\locales\fi.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\fil.pak"
+    Rename "${DIR}\locales\fil.pak" "${DEST}\locales\fil.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\fr.pak"
+    Rename "${DIR}\locales\fr.pak" "${DEST}\locales\fr.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\gu.pak"
+    Rename "${DIR}\locales\gu.pak" "${DEST}\locales\gu.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\he.pak"
+    Rename "${DIR}\locales\he.pak" "${DEST}\locales\he.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\hi.pak"
+    Rename "${DIR}\locales\hi.pak" "${DEST}\locales\hi.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\hr.pak"
+    Rename "${DIR}\locales\hr.pak" "${DEST}\locales\hr.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\hu.pak"
+    Rename "${DIR}\locales\hu.pak" "${DEST}\locales\hu.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\id.pak"
+    Rename "${DIR}\locales\id.pak" "${DEST}\locales\id.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\it.pak"
+    Rename "${DIR}\locales\it.pak" "${DEST}\locales\it.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ja.pak"
+    Rename "${DIR}\locales\ja.pak" "${DEST}\locales\ja.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\kn.pak"
+    Rename "${DIR}\locales\kn.pak" "${DEST}\locales\kn.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ko.pak"
+    Rename "${DIR}\locales\ko.pak" "${DEST}\locales\ko.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\lt.pak"
+    Rename "${DIR}\locales\lt.pak" "${DEST}\locales\lt.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\lv.pak"
+    Rename "${DIR}\locales\lv.pak" "${DEST}\locales\lv.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ml.pak"
+    Rename "${DIR}\locales\ml.pak" "${DEST}\locales\ml.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\mr.pak"
+    Rename "${DIR}\locales\mr.pak" "${DEST}\locales\mr.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ms.pak"
+    Rename "${DIR}\locales\ms.pak" "${DEST}\locales\ms.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\nb.pak"
+    Rename "${DIR}\locales\nb.pak" "${DEST}\locales\nb.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\nl.pak"
+    Rename "${DIR}\locales\nl.pak" "${DEST}\locales\nl.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\pl.pak"
+    Rename "${DIR}\locales\pl.pak" "${DEST}\locales\pl.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\pt-BR.pak"
+    Rename "${DIR}\locales\pt-BR.pak" "${DEST}\locales\pt-BR.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\pt-PT.pak"
+    Rename "${DIR}\locales\pt-PT.pak" "${DEST}\locales\pt-PT.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ro.pak"
+    Rename "${DIR}\locales\ro.pak" "${DEST}\locales\ro.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ru.pak"
+    Rename "${DIR}\locales\ru.pak" "${DEST}\locales\ru.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\sk.pak"
+    Rename "${DIR}\locales\sk.pak" "${DEST}\locales\sk.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\sl.pak"
+    Rename "${DIR}\locales\sl.pak" "${DEST}\locales\sl.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\sr.pak"
+    Rename "${DIR}\locales\sr.pak" "${DEST}\locales\sr.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\sv.pak"
+    Rename "${DIR}\locales\sv.pak" "${DEST}\locales\sv.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\sw.pak"
+    Rename "${DIR}\locales\sw.pak" "${DEST}\locales\sw.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ta.pak"
+    Rename "${DIR}\locales\ta.pak" "${DEST}\locales\ta.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\te.pak"
+    Rename "${DIR}\locales\te.pak" "${DEST}\locales\te.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\th.pak"
+    Rename "${DIR}\locales\th.pak" "${DEST}\locales\th.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\tr.pak"
+    Rename "${DIR}\locales\tr.pak" "${DEST}\locales\tr.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\uk.pak"
+    Rename "${DIR}\locales\uk.pak" "${DEST}\locales\uk.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\ur.pak"
+    Rename "${DIR}\locales\ur.pak" "${DEST}\locales\ur.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\vi.pak"
+    Rename "${DIR}\locales\vi.pak" "${DEST}\locales\vi.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\zh-CN.pak"
+    Rename "${DIR}\locales\zh-CN.pak" "${DEST}\locales\zh-CN.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\locales\zh-TW.pak"
+    Rename "${DIR}\locales\zh-TW.pak" "${DEST}\locales\zh-TW.pak"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\favicon.ico"
+    Rename "${DIR}\resources\app\assets\favicon.ico" "${DEST}\resources\app\assets\favicon.ico"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-1024.png"
+    Rename "${DIR}\resources\app\assets\icon-1024.png" "${DEST}\resources\app\assets\icon-1024.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-128.png"
+    Rename "${DIR}\resources\app\assets\icon-128.png" "${DEST}\resources\app\assets\icon-128.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-16.png"
+    Rename "${DIR}\resources\app\assets\icon-16.png" "${DEST}\resources\app\assets\icon-16.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-192.png"
+    Rename "${DIR}\resources\app\assets\icon-192.png" "${DEST}\resources\app\assets\icon-192.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-256.png"
+    Rename "${DIR}\resources\app\assets\icon-256.png" "${DEST}\resources\app\assets\icon-256.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-32.png"
+    Rename "${DIR}\resources\app\assets\icon-32.png" "${DEST}\resources\app\assets\icon-32.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-48.png"
+    Rename "${DIR}\resources\app\assets\icon-48.png" "${DEST}\resources\app\assets\icon-48.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-512.png"
+    Rename "${DIR}\resources\app\assets\icon-512.png" "${DEST}\resources\app\assets\icon-512.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon-64.png"
+    Rename "${DIR}\resources\app\assets\icon-64.png" "${DEST}\resources\app\assets\icon-64.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\icon.icns"
+    Rename "${DIR}\resources\app\assets\icon.icns" "${DEST}\resources\app\assets\icon.icns"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo-legacy-raster.png"
+    Rename "${DIR}\resources\app\assets\logo-legacy-raster.png" "${DEST}\resources\app\assets\logo-legacy-raster.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo-mono.png"
+    Rename "${DIR}\resources\app\assets\logo-mono.png" "${DEST}\resources\app\assets\logo-mono.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo-mono.svg"
+    Rename "${DIR}\resources\app\assets\logo-mono.svg" "${DEST}\resources\app\assets\logo-mono.svg"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo-transparent.png"
+    Rename "${DIR}\resources\app\assets\logo-transparent.png" "${DEST}\resources\app\assets\logo-transparent.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo-transparent.svg"
+    Rename "${DIR}\resources\app\assets\logo-transparent.svg" "${DEST}\resources\app\assets\logo-transparent.svg"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo.png"
+    Rename "${DIR}\resources\app\assets\logo.png" "${DEST}\resources\app\assets\logo.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\assets\logo.svg"
+    Rename "${DIR}\resources\app\assets\logo.svg" "${DEST}\resources\app\assets\logo.svg"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\index.html"
+    Rename "${DIR}\resources\app\index.html" "${DEST}\resources\app\index.html"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\main.js"
+    Rename "${DIR}\resources\app\main.js" "${DEST}\resources\app\main.js"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\preload.js"
+    Rename "${DIR}\resources\app\preload.js" "${DEST}\resources\app\preload.js"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\renderer.js"
+    Rename "${DIR}\resources\app\renderer.js" "${DEST}\resources\app\renderer.js"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\logic.js"
+    Rename "${DIR}\resources\app\logic.js" "${DEST}\resources\app\logic.js"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\styles.css"
+    Rename "${DIR}\resources\app\styles.css" "${DEST}\resources\app\styles.css"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\icon.png"
+    Rename "${DIR}\resources\app\icon.png" "${DEST}\resources\app\icon.png"
+  ${EndIf}
+  ${If} ${FileExists} "${DIR}\resources\app\package.json"
+    Rename "${DIR}\resources\app\package.json" "${DEST}\resources\app\package.json"
+  ${EndIf}
+!macroend
+
+; Remove a staging/backup dir: owned files, then non-recursive RMDirs
+; (unowned files inside keep the dir, which the caller treats as a
+; failure rather than wiping unknown files).
+!macro RemoveOwnedDir DIR
+  !insertmacro DeleteOwnedFiles "${DIR}" ""
+  RMDir "${DIR}\locales"
+  RMDir "${DIR}\resources\app\assets"
+  RMDir "${DIR}\resources\app"
+  RMDir "${DIR}\resources"
+  RMDir "${DIR}"
+!macroend
+
 Var LogFile
 Function UpdateLog
   ; $0 = message. Append to %APPDATA%\Scenarist\update.log (same file
@@ -201,11 +537,52 @@ Function UpdateLog
   ${EndIf}
 FunctionEnd
 
+; Installer mutex: two installers (or installer + uninstaller) must
+; never swap files in the same folder concurrently. The handle is held
+; for the process lifetime. Retries cover the silent->wizard fallback
+; handoff, where the wizard starts while the silent process is still
+; exiting. A handle obtained on an already-existing mutex is closed
+; before retrying so this process does not keep the mutex alive.
+Function AcquireInstallerMutex
+  StrCpy $2 0
+  mutexretry:
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, t "Local\Scenarist-Installer") p .r1 ?e'
+    Pop $3
+    ${If} $3 != 183
+      StrCpy $MutexHandle $1
+      Return
+    ${EndIf}
+    System::Call 'kernel32::CloseHandle(p $1)'
+    IntOp $2 $2 + 1
+    ${If} $2 >= 40
+      StrCpy $0 "another Scenarist installer/uninstaller is running; aborting"
+      Call UpdateLog
+      ${IfNot} ${Silent}
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Another Scenarist installer or uninstaller is already running. Wait for it to finish, then try again." /SD IDOK
+      ${EndIf}
+      Abort
+    ${EndIf}
+    Sleep 500
+    Goto mutexretry
+FunctionEnd
+
+; Running check scoped to THIS install dir: a portable copy or a
+; second install elsewhere must not block updating/uninstalling this
+; one (and vice versa). tasklist is the fast pre-check; the process
+; path comparison decides. If PowerShell/CIM is unavailable the
+; conservative answer is "running" (never swap under a live app).
 Function IsAppRunning
   StrCpy $AppRunning "0"
   nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq Scenarist.exe" /NH | find /I "Scenarist.exe" >nul'
   Pop $1
+  ${If} $1 != 0
+    Return
+  ${EndIf}
+  nsExec::Exec 'cmd /c set "SCENARIST_EXE=$INSTDIR\Scenarist.exe"&& powershell -NoProfile -NonInteractive -Command "if (Get-CimInstance Win32_Process -Filter \"Name=''Scenarist.exe''\" | Where-Object { $$_.ExecutablePath -eq $$env:SCENARIST_EXE }) { exit 0 } else { exit 1 }"'
+  Pop $1
   ${If} $1 == 0
+    StrCpy $AppRunning "1"
+  ${ElseIf} $1 != 1
     StrCpy $AppRunning "1"
   ${EndIf}
 FunctionEnd
@@ -224,13 +601,13 @@ Function WaitForAppExit
         Goto silentdone
       ${EndIf}
       IntOp $2 $2 + 1
-      ${If} $2 >= 120
+      ${If} $2 >= 60
         StrCpy $0 "timeout waiting for Scenarist.exe to exit; opening wizard with /D=$INSTDIR"
         Call UpdateLog
         Exec '"$EXEPATH" /D=$INSTDIR'
         Abort
       ${EndIf}
-      Sleep 500
+      Sleep 1000
       Goto silentwait
     silentdone:
     StrCpy $0 "app exited after $2 checks; installing"
@@ -256,6 +633,7 @@ FunctionEnd
 
 Function .onInit
   SetShellVarContext current
+  Call AcquireInstallerMutex
   ReadRegStr $ExistingVersion HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "DisplayVersion"
   ReadRegStr $ExistingDir HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "InstallLocation"
   ; Parse an explicit /D=<dir> ourselves: it must be the last argument
@@ -376,17 +754,46 @@ FunctionEnd
 !insertmacro MUI_UNPAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
 
+Function un.AcquireInstallerMutex
+  StrCpy $2 0
+  unmutexretry:
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, t "Local\Scenarist-Installer") p .r1 ?e'
+    Pop $3
+    ${If} $3 != 183
+      StrCpy $MutexHandle $1
+      Return
+    ${EndIf}
+    System::Call 'kernel32::CloseHandle(p $1)'
+    IntOp $2 $2 + 1
+    ${If} $2 >= 40
+      ${IfNot} ${Silent}
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Another Scenarist installer or uninstaller is already running. Wait for it to finish, then try again." /SD IDOK
+      ${EndIf}
+      Abort
+    ${EndIf}
+    Sleep 500
+    Goto unmutexretry
+FunctionEnd
+
 Function un.IsAppRunning
   StrCpy $AppRunning "0"
   nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq Scenarist.exe" /NH | find /I "Scenarist.exe" >nul'
   Pop $1
+  ${If} $1 != 0
+    Return
+  ${EndIf}
+  nsExec::Exec 'cmd /c set "SCENARIST_EXE=$INSTDIR\Scenarist.exe"&& powershell -NoProfile -NonInteractive -Command "if (Get-CimInstance Win32_Process -Filter \"Name=''Scenarist.exe''\" | Where-Object { $$_.ExecutablePath -eq $$env:SCENARIST_EXE }) { exit 0 } else { exit 1 }"'
+  Pop $1
   ${If} $1 == 0
+    StrCpy $AppRunning "1"
+  ${ElseIf} $1 != 1
     StrCpy $AppRunning "1"
   ${EndIf}
 FunctionEnd
 
 Function un.onInit
   SetShellVarContext current
+  Call un.AcquireInstallerMutex
   ; Never uninstall out from under a running app: locked files would
   ; survive while registry/shortcuts were already deleted.
   ${If} ${Silent}
@@ -397,10 +804,10 @@ Function un.onInit
         Goto undone
       ${EndIf}
       IntOp $2 $2 + 1
-      ${If} $2 >= 120
+      ${If} $2 >= 60
         Abort
       ${EndIf}
-      Sleep 500
+      Sleep 1000
       Goto unwait
     undone:
   ${Else}
@@ -425,7 +832,7 @@ FunctionEnd
 Function VerifyPayloadVersion
   StrCpy $PayloadVersionOk "0"
   ClearErrors
-  FileOpen $1 "$INSTDIR\resources\app\package.json" r
+  FileOpen $1 "$VerifyDir\resources\app\package.json" r
   ${If} ${Errors}
     Return
   ${EndIf}
@@ -447,51 +854,130 @@ FunctionEnd
 
 Section "Scenarist" SecMain
   SectionIn RO
-  ; Replace only known app payload, and only when upgrading the folder
-  ; that is actually registered — never wipe unknown user files that
-  ; might share a custom install folder. User data is not here anyway.
+  ; Rollback-safe install: extract to a staging dir inside $INSTDIR
+  ; (same volume), verify the staged payload, move the current owned
+  ; files to a backup dir, swap staging in, verify again. Any failure
+  ; before the swap leaves the previous install untouched; a failure
+  ; during/after the swap restores the backup. Registry/shortcuts are
+  ; written only after the swapped payload verifies. Unowned files
+  ; sharing the folder are never touched.
+  StrCpy $StagingDir "$INSTDIR\.scenarist-staging"
+  StrCpy $BackupDir "$INSTDIR\.scenarist-backup"
+  CreateDirectory "$INSTDIR"
+  ; Recover a crashed swap: backup holds the app, $INSTDIR does not.
+  ${If} ${FileExists} "$BackupDir\Scenarist.exe"
+  ${AndIfNot} ${FileExists} "$INSTDIR\Scenarist.exe"
+    DetailPrint "Recovering previous installation from backup..."
+    !insertmacro MoveOwnedFiles "$BackupDir" "$INSTDIR"
+  ${EndIf}
+  ; Clear leftovers from a previous run. If a staging/backup dir still
+  ; exists afterwards it holds unowned files: stop before touching
+  ; the install rather than wiping unknown files.
+  !insertmacro RemoveOwnedDir "$StagingDir"
+  !insertmacro RemoveOwnedDir "$BackupDir"
+  StrCpy $InstallFailed ""
+  ${If} ${FileExists} "$StagingDir\*.*"
+    StrCpy $InstallFailed "staging folder $StagingDir contains files Scenarist did not install; move them away and retry"
+  ${EndIf}
+  ${If} ${FileExists} "$BackupDir\*.*"
+    StrCpy $InstallFailed "backup folder $BackupDir contains files Scenarist did not install; move them away and retry"
+  ${EndIf}
   ${If} $ExistingVersion != ""
     DetailPrint "Updating Scenarist $ExistingVersion -> ${VERSION} in place..."
-    ${If} $ExistingDir == $INSTDIR
-      !insertmacro DeleteOwnedFiles "$INSTDIR"
+  ${EndIf}
+  ${If} $InstallFailed == ""
+    ClearErrors
+    SetOutPath "$StagingDir"
+    File /r "..\dist\Scenarist-Windows-x64\*.*"
+    WriteUninstaller "$StagingDir\Uninstall.exe"
+    ${If} ${Errors}
+      StrCpy $InstallFailed "file extraction reported an error (is Scenarist still running?)"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$StagingDir\Scenarist.exe"
+      StrCpy $InstallFailed "$StagingDir\Scenarist.exe is missing after extraction"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$StagingDir\resources\app\main.js"
+      StrCpy $InstallFailed "$StagingDir\resources\app\main.js is missing after extraction"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$StagingDir\Uninstall.exe"
+      StrCpy $InstallFailed "$StagingDir\Uninstall.exe could not be written"
+    ${EndIf}
+    StrCpy $VerifyDir $StagingDir
+    Call VerifyPayloadVersion
+    ${If} $PayloadVersionOk != "1"
+      StrCpy $InstallFailed "payload version in resources\app\package.json does not match installer ${VERSION} (stale build?)"
     ${EndIf}
   ${EndIf}
-  ClearErrors
-  SetOutPath "$INSTDIR"
-  File /r "..\dist\Scenarist-Windows-x64\*.*"
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
-  ; Verify BEFORE registry/DisplayVersion/shortcuts/log-ok: extraction
-  ; errors (locked exe), missing payload, or a stale payload version
-  ; must not register as a successful upgrade.
-  StrCpy $InstallFailed ""
-  ${If} ${Errors}
-    StrCpy $InstallFailed "file extraction reported an error (is Scenarist still running?)"
-  ${EndIf}
-  ${IfNot} ${FileExists} "$INSTDIR\Scenarist.exe"
-    StrCpy $InstallFailed "$INSTDIR\Scenarist.exe is missing after extraction"
-  ${EndIf}
-  ${IfNot} ${FileExists} "$INSTDIR\resources\app\main.js"
-    StrCpy $InstallFailed "$INSTDIR\resources\app\main.js is missing after extraction"
-  ${EndIf}
-  ${IfNot} ${FileExists} "$INSTDIR\Uninstall.exe"
-    StrCpy $InstallFailed "$INSTDIR\Uninstall.exe could not be written"
-  ${EndIf}
-  Call VerifyPayloadVersion
-  ${If} $PayloadVersionOk != "1"
-    StrCpy $InstallFailed "payload version in resources\app\package.json does not match installer ${VERSION} (stale build?)"
-  ${EndIf}
   ${If} $InstallFailed != ""
-    StrCpy $0 "install FAILED: $InstallFailed; DisplayVersion/registry not updated"
+    !insertmacro RemoveOwnedDir "$StagingDir"
+    StrCpy $0 "install FAILED before swap: $InstallFailed; previous install and registry untouched"
     Call UpdateLog
     ${If} ${Silent}
       StrCpy $0 "opening wizard with /D=$INSTDIR"
       Call UpdateLog
       Exec '"$EXEPATH" /D=$INSTDIR'
     ${Else}
-      MessageBox MB_OK|MB_ICONSTOP "Scenarist ${VERSION} could not be installed:$\r$\n$\r$\n$InstallFailed$\r$\n$\r$\nYour previous installation registration was not changed. Close Scenarist and run the installer again." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP "Scenarist ${VERSION} could not be installed:$\r$\n$\r$\n$InstallFailed$\r$\n$\r$\nYour previous installation was not changed. Close Scenarist and run the installer again." /SD IDOK
     ${EndIf}
     Abort
   ${EndIf}
+  ; Backup current owned files, then swap. The registered-folder check
+  ; is kept for the log/DetailPrint path; owned-name files are backed
+  ; up either way so a failed swap can restore exactly what was here.
+  ${If} $ExistingDir == $INSTDIR
+    DetailPrint "Backing up current installation for rollback..."
+  ${EndIf}
+  ClearErrors
+  !insertmacro MoveOwnedFiles "$INSTDIR" "$BackupDir"
+  StrCpy $SwapFailed ""
+  ${If} ${Errors}
+    StrCpy $SwapFailed "could not move current files to backup (is Scenarist still running?)"
+  ${EndIf}
+  ${If} $SwapFailed == ""
+    ClearErrors
+    !insertmacro MoveOwnedFiles "$StagingDir" "$INSTDIR"
+    ; Any payload file not on the owned list (build drift) still has
+    ; to land: copy whatever remains in staging over the top.
+    nsExec::Exec 'cmd /c xcopy "$StagingDir\*" "$INSTDIR" /E /Y /Q /I >nul'
+    Pop $1
+    ${If} ${Errors}
+    ${OrIf} $1 != 0
+      StrCpy $SwapFailed "could not move the new payload into place"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$INSTDIR\Scenarist.exe"
+      StrCpy $SwapFailed "$INSTDIR\Scenarist.exe is missing after swap"
+    ${EndIf}
+    ${IfNot} ${FileExists} "$INSTDIR\resources\app\main.js"
+      StrCpy $SwapFailed "$INSTDIR\resources\app\main.js is missing after swap"
+    ${EndIf}
+    StrCpy $VerifyDir $INSTDIR
+    Call VerifyPayloadVersion
+    ${If} $PayloadVersionOk != "1"
+      StrCpy $SwapFailed "payload version after swap does not match installer ${VERSION}"
+    ${EndIf}
+  ${EndIf}
+  ${If} $SwapFailed != ""
+    ; Rollback: remove the partial new payload, restore the backup.
+    DetailPrint "Install failed; rolling back to the previous version..."
+    !insertmacro DeleteOwnedFiles "$INSTDIR" ""
+    !insertmacro MoveOwnedFiles "$BackupDir" "$INSTDIR"
+    !insertmacro RemoveOwnedDir "$StagingDir"
+    !insertmacro RemoveOwnedDir "$BackupDir"
+    StrCpy $0 "install FAILED during swap: $SwapFailed; rolled back, DisplayVersion/registry not updated"
+    Call UpdateLog
+    ${If} ${Silent}
+      StrCpy $0 "opening wizard with /D=$INSTDIR"
+      Call UpdateLog
+      Exec '"$EXEPATH" /D=$INSTDIR'
+    ${Else}
+      MessageBox MB_OK|MB_ICONSTOP "Scenarist ${VERSION} could not be installed:$\r$\n$\r$\n$SwapFailed$\r$\n$\r$\nThe previous version was restored. Close Scenarist and run the installer again." /SD IDOK
+    ${EndIf}
+    Abort
+  ${EndIf}
+  ; Swap verified: staging/backup are ours to remove now.
+  nsExec::Exec 'cmd /c rd /s /q "$StagingDir" >nul 2>&1'
+  Pop $1
+  !insertmacro RemoveOwnedDir "$BackupDir"
   ; Back up the previous .scenarist association so uninstall can
   ; restore whatever handled .scenarist before us. Upgrades see our
   ; own ProgId and must not back that up; but if the user has since
@@ -528,6 +1014,23 @@ Section "Scenarist" SecMain
   WriteRegStr HKCU "Software\Classes\Scenarist.Project" "" "Scenarist Project"
   WriteRegStr HKCU "Software\Classes\Scenarist.Project\DefaultIcon" "" "$INSTDIR\scenarist.ico,0"
   WriteRegStr HKCU "Software\Classes\Scenarist.Project\shell\open\command" "" '"$INSTDIR\Scenarist.exe" "%1"'
+  ; .fountain / .fdx: register as an Open-with handler + default-apps
+  ; capability WITHOUT stealing the current default handler (another
+  ; screenwriting app may own these; the user chooses in Settings).
+  WriteRegStr HKCU "Software\Classes\.fountain\OpenWithProgids" "Scenarist.Fountain" ""
+  WriteRegStr HKCU "Software\Classes\Scenarist.Fountain" "" "Fountain Screenplay"
+  WriteRegStr HKCU "Software\Classes\Scenarist.Fountain\DefaultIcon" "" "$INSTDIR\scenarist.ico,0"
+  WriteRegStr HKCU "Software\Classes\Scenarist.Fountain\shell\open\command" "" '"$INSTDIR\Scenarist.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\.fdx\OpenWithProgids" "Scenarist.FinalDraft" ""
+  WriteRegStr HKCU "Software\Classes\Scenarist.FinalDraft" "" "Final Draft Screenplay"
+  WriteRegStr HKCU "Software\Classes\Scenarist.FinalDraft\DefaultIcon" "" "$INSTDIR\scenarist.ico,0"
+  WriteRegStr HKCU "Software\Classes\Scenarist.FinalDraft\shell\open\command" "" '"$INSTDIR\Scenarist.exe" "%1"'
+  WriteRegStr HKCU "Software\RegisteredApplications" "Scenarist" "Software\Scenarist\Capabilities"
+  WriteRegStr HKCU "Software\Scenarist\Capabilities" "ApplicationName" "Scenarist"
+  WriteRegStr HKCU "Software\Scenarist\Capabilities" "ApplicationDescription" "Screenwriting and pre-production"
+  WriteRegStr HKCU "Software\Scenarist\Capabilities\FileAssociations" ".scenarist" "Scenarist.Project"
+  WriteRegStr HKCU "Software\Scenarist\Capabilities\FileAssociations" ".fountain" "Scenarist.Fountain"
+  WriteRegStr HKCU "Software\Scenarist\Capabilities\FileAssociations" ".fdx" "Scenarist.FinalDraft"
   ${If} ${Errors}
     StrCpy $0 "install FAILED: shortcut/registry write reported an error"
     Call UpdateLog
@@ -560,6 +1063,23 @@ Section "Scenarist" SecMain
 SectionEnd
 
 Section "Uninstall"
+  ; Ordering: owned files FIRST (keeping Uninstall.exe), verified
+  ; gone, and only then shortcuts/registry/associations. The old
+  ; order deleted the registration first, so a locked-file failure
+  ; left orphaned files with no uninstaller entry to retry from.
+  StrCpy $StagingDir "$INSTDIR\.scenarist-staging"
+  StrCpy $BackupDir "$INSTDIR\.scenarist-backup"
+  !insertmacro RemoveOwnedDir "$StagingDir"
+  !insertmacro RemoveOwnedDir "$BackupDir"
+  ClearErrors
+  !insertmacro DeleteOwnedFiles "$INSTDIR" "keep"
+  ${If} ${FileExists} "$INSTDIR\Scenarist.exe"
+  ${OrIf} ${FileExists} "$INSTDIR\resources\app\main.js"
+    ${IfNot} ${Silent}
+      MessageBox MB_OK|MB_ICONSTOP "Scenarist files could not be removed (is Scenarist still running?).$\r$\n$\r$\nNothing was unregistered; close Scenarist and run the uninstaller again." /SD IDOK
+    ${EndIf}
+    Abort
+  ${EndIf}
   Delete "$SMPROGRAMS\Scenarist\Scenarist.lnk"
   Delete "$SMPROGRAMS\Scenarist\Uninstall Scenarist.lnk"
   RMDir "$SMPROGRAMS\Scenarist"
@@ -584,9 +1104,31 @@ Section "Uninstall"
   ${EndIf}
   DeleteRegValue HKCU "Software\Scenarist" "PrevScenaristAssoc"
   DeleteRegValue HKCU "Software\Scenarist" "PrevScenaristAssocExists"
+  ; .fountain/.fdx Open-with ProgIds + capabilities: remove only if
+  ; their open command still points at this install.
+  ReadRegStr $CurrentCommand HKCU "Software\Classes\Scenarist.Fountain\shell\open\command" ""
+  ${If} $CurrentCommand == '"$INSTDIR\Scenarist.exe" "%1"'
+    DeleteRegKey HKCU "Software\Classes\Scenarist.Fountain"
+    DeleteRegValue HKCU "Software\Classes\.fountain\OpenWithProgids" "Scenarist.Fountain"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.fountain\OpenWithProgids"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.fountain"
+  ${EndIf}
+  ReadRegStr $CurrentCommand HKCU "Software\Classes\Scenarist.FinalDraft\shell\open\command" ""
+  ${If} $CurrentCommand == '"$INSTDIR\Scenarist.exe" "%1"'
+    DeleteRegKey HKCU "Software\Classes\Scenarist.FinalDraft"
+    DeleteRegValue HKCU "Software\Classes\.fdx\OpenWithProgids" "Scenarist.FinalDraft"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.fdx\OpenWithProgids"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.fdx"
+  ${EndIf}
+  ReadRegStr $1 HKCU "Software\RegisteredApplications" "Scenarist"
+  ${If} $1 == "Software\Scenarist\Capabilities"
+    DeleteRegValue HKCU "Software\RegisteredApplications" "Scenarist"
+    DeleteRegKey HKCU "Software\Scenarist\Capabilities"
+  ${EndIf}
   DeleteRegKey /ifempty HKCU "Software\Scenarist"
   ; Delete our ProgId only if its open command still points at this
   ; install; another install's registration is not ours to remove.
+  ReadRegStr $CurrentCommand HKCU "Software\Classes\Scenarist.Project\shell\open\command" ""
   ${If} $CurrentCommand == '"$INSTDIR\Scenarist.exe" "%1"'
     DeleteRegKey HKCU "Software\Classes\Scenarist.Project"
     DeleteRegValue HKCU "Software\Classes\.scenarist\OpenWithProgids" "Scenarist.Project"
@@ -611,8 +1153,8 @@ Section "Uninstall"
     DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist"
   ${EndIf}
   System::Call 'Shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
-  ; Owned files only; RMDir is non-recursive, so a folder containing
+  ; Uninstaller last; RMDir is non-recursive, so a folder containing
   ; unowned files is kept (with those files) instead of wiped.
-  !insertmacro DeleteOwnedFiles "$INSTDIR"
+  Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 SectionEnd

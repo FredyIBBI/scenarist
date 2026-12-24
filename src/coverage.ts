@@ -307,10 +307,30 @@ export function analyzeCoverage(
     ? Math.max(1, Math.floor(opts.reactionMinSpeakers)) : 2;
   const lines = dialogueLines(nodes);
   const seenLocations = new Set<string>();
+  // Group once: per-scene filters over all shots/tags/lines were
+  // quadratic on feature-length scripts.
+  const shotsByScene = new Map<string, Shot[]>();
+  for (const sh of shots) {
+    if (!shotsByScene.has(sh.sceneId)) shotsByScene.set(sh.sceneId, []);
+    shotsByScene.get(sh.sceneId)!.push(sh);
+  }
+  const propsByScene = new Map<string, { list: string[]; seen: Set<string> }>();
+  for (const t of tags) {
+    if (t.category !== 'props') continue;
+    if (!propsByScene.has(t.sceneId))
+      propsByScene.set(t.sceneId, { list: [], seen: new Set() });
+    const rec = propsByScene.get(t.sceneId)!;
+    const k = normalizeName(t.label);
+    if (!rec.seen.has(k)) { rec.seen.add(k); rec.list.push(t.label); }
+  }
+  const lineCounts = new Map<string, number>();
+  for (const l of lines) {
+    const k = l.sceneId + '|' + normalizeName(l.speaker);
+    lineCounts.set(k, (lineCounts.get(k) ?? 0) + 1);
+  }
 
   const scenes: SceneCoverage[] = scenesOf(nodes).map(scene => {
-    const heading = scene.nodes[0];
-    const omitted = heading?.kind === 'sceneHeading' && !!heading.omitted;
+    const omitted = !!scene.omitted;
     const content = scene.nodes.filter(n =>
       n.kind === 'dualDialogue'
         ? !!((n.left?.dialogue ?? '').trim() || (n.right?.dialogue ?? '').trim()
@@ -318,28 +338,24 @@ export function analyzeCoverage(
         : ['action', 'dialogue', 'character', 'lyric', 'centered']
             .includes(n.kind) && n.text.trim());
     const empty = content.length === 0;
-    const sceneShots = shots.filter(s => s.sceneId === scene.sceneId);
+    const sceneShots = shotsByScene.get(scene.sceneId) ?? [];
     // Omitted shots will not be shot: they cannot cover anything.
     const activeShots = sceneShots.filter(s => s.status !== 'omit');
-    const props: string[] = [];
-    for (const t of tags)
-      if (t.sceneId === scene.sceneId && t.category === 'props' &&
-          !props.some(p => normalizeName(p) === normalizeName(t.label)))
-        props.push(t.label);
+    const props = propsByScene.get(scene.sceneId)?.list ?? [];
 
     const locKey = normalizeName(scene.location ?? scene.slugline);
     const isNewLocation = !omitted && !empty && !seenLocations.has(locKey);
     if (!omitted && !empty) seenLocations.add(locKey);
 
     const speakers = scene.characters;
-    const lineCount = (name: string) => lines.filter(l =>
-      l.sceneId === scene.sceneId &&
-      normalizeName(l.speaker) === normalizeName(name)).length;
+    const lineCount = (name: string) =>
+      lineCounts.get(scene.sceneId + '|' + normalizeName(name)) ?? 0;
 
     const master = activeShots.some(isMaster);
     const singlesCovered = speakers.filter(name => activeShots.some(s =>
       SINGLE_SIZES.includes(s.size) && shotMentions(s.description, name)));
-    const singlesMissing = speakers.filter(n => !singlesCovered.includes(n));
+    const singlesCoveredSet = new Set(singlesCovered);
+    const singlesMissing = speakers.filter(n => !singlesCoveredSet.has(n));
     const reactionApplies = speakers.length >= reactionMin;
     const reaction = reactionApplies
       ? activeShots.some(s => REACTION_SIZES.includes(s.size) &&
@@ -348,7 +364,8 @@ export function analyzeCoverage(
     const insertsCovered = props.filter(p => activeShots.some(s =>
       (s.size === 'INSERT' && shotMentions(s.description, p)) ||
       shotMentions(s.description, p)));
-    const insertsMissing = props.filter(p => !insertsCovered.includes(p));
+    const insertsCoveredSet = new Set(insertsCovered);
+    const insertsMissing = props.filter(p => !insertsCoveredSet.has(p));
     const establishing = isNewLocation
       ? activeShots.some(s => isEstablishing(s, scene.location))
       : null;

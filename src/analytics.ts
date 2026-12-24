@@ -14,7 +14,7 @@
 import type { CharacterProfile, ScriptNode } from './types.ts';
 import { scenesOf } from './breakdown.ts';
 import { paginate } from './pagination.ts';
-import { splitCharacterName } from './keymap.ts';
+import { canonText, splitCharacterName } from './keymap.ts';
 
 // --- Text utilities -----------------------------------------------------------
 
@@ -72,7 +72,7 @@ export function sentences(text: string): string[] {
 
 /** Case- and diacritic-insensitive key: "ȘTEFAN" / "Stefan" / "ștefan" match. */
 export function normalizeName(name: string): string {
-  return name.normalize('NFD').replace(/\p{M}/gu, '')
+  return canonText(name).normalize('NFD').replace(/\p{M}/gu, '')
     .toUpperCase().replace(/\s+/g, ' ').trim();
 }
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -109,21 +109,26 @@ export function dialogueLines(nodes: ScriptNode[]): DialogueLine[] {
   const out: DialogueLine[] = [];
   let sceneNumber = '', sceneId = '', sceneIdx = 0, speaker = '';
   let speakerId: string | undefined;
+  let omitted = false;
   for (const n of nodes) {
     if (n.kind === 'sceneHeading') {
       sceneIdx++; sceneId = n.id; sceneNumber = n.sceneNumber ?? String(sceneIdx);
       speaker = ''; speakerId = undefined;
-    } else if (n.kind === 'character') {
+      omitted = !!n.omitted; // omitted scenes are out of the film
+    } else if (omitted) continue;
+    else if (n.kind === 'character') {
       speaker = splitCharacterName(n.text).name;
       speakerId = n.characterId;
-    } else if (n.kind === 'dialogue' && speaker)
-      out.push({ speaker, text: stripMarkup(n.text), sceneNumber, sceneId,
+    } else if ((n.kind === 'dialogue' || n.kind === 'lyric') && speaker) {
+      const text = stripMarkup(n.text);
+      if (text.trim()) out.push({ speaker, text, sceneNumber, sceneId,
         ...(speakerId ? { characterId: speakerId } : {}) });
-    else if (n.kind === 'dualDialogue') {
+    } else if (n.kind === 'dualDialogue') {
       for (const side of [n.left, n.right]) {
         const speakerName = splitCharacterName(side?.character ?? '').name;
-        if (speakerName) out.push({ speaker: speakerName,
-          text: stripMarkup(side.dialogue ?? ''), sceneNumber, sceneId });
+        const text = stripMarkup(side?.dialogue ?? '');
+        if (speakerName && text.trim()) out.push({ speaker: speakerName,
+          text, sceneNumber, sceneId });
       }
     }
   }
@@ -134,10 +139,13 @@ export function dialogueLines(nodes: ScriptNode[]): DialogueLine[] {
 export function actionText(nodes: ScriptNode[]): ActionBlock[] {
   const out: ActionBlock[] = [];
   let sceneNumber = '', sceneId = '', sceneIdx = 0;
+  let omitted = false;
   for (const n of nodes) {
     if (n.kind === 'sceneHeading') {
       sceneIdx++; sceneId = n.id; sceneNumber = n.sceneNumber ?? String(sceneIdx);
-    } else if (n.kind === 'action')
+      omitted = !!n.omitted;
+    } else if (omitted) continue;
+    else if (n.kind === 'action')
       out.push({ text: stripMarkup(n.text), sceneNumber, sceneId });
   }
   return out;
@@ -388,8 +396,12 @@ export interface SceneLengthStats {
 export function sceneLengthStats(
   nodes: ScriptNode[], opts: { pageSize?: 'us-letter' | 'a4' } = {},
 ): SceneLengthStats {
-  const numbers = new Map(scenesOf(nodes).map(s => [s.sceneId, s.number]));
-  const scenes = paginate(nodes, { pageSize: opts.pageSize }).sceneEighths.map(e => ({
+  const allScenes = scenesOf(nodes);
+  const numbers = new Map(allScenes.map(s => [s.sceneId, s.number]));
+  const omittedIds = new Set(allScenes.filter(s => s.omitted)
+    .map(s => s.sceneId));
+  const scenes = paginate(nodes, { pageSize: opts.pageSize }).sceneEighths
+    .filter(e => !omittedIds.has(e.sceneId)).map(e => ({
     sceneId: e.sceneId, number: numbers.get(e.sceneId) ?? '', slugline: e.slugline,
     eighths: e.eighths, label: e.label,
   }));
@@ -687,28 +699,33 @@ export interface PresenceGrid {
 export function presenceGrid(
   nodes: ScriptNode[], opts: { includeActionMentions?: boolean } = {},
 ): PresenceGrid {
-  const scenes = scenesOf(nodes);
+  const scenes = scenesOf(nodes).filter(s => !s.omitted);
   const lines = dialogueLines(nodes);
-  const characters: string[] = [];
-  for (const l of lines) if (!characters.includes(l.speaker)) characters.push(l.speaker);
+  const characters: string[] = [], charSeen = new Set<string>();
+  const speaksIn = new Map<string, Set<string>>();
+  for (const l of lines) {
+    if (!charSeen.has(l.speaker)) { charSeen.add(l.speaker); characters.push(l.speaker); }
+    if (!speaksIn.has(l.speaker)) speaksIn.set(l.speaker, new Set());
+    speaksIn.get(l.speaker)!.add(l.sceneId);
+  }
   const matrix = characters.map(c =>
-    scenes.map(s => lines.some(l => l.speaker === c && l.sceneId === s.sceneId)));
+    scenes.map(s => speaksIn.get(c)?.has(s.sceneId) ?? false));
   const grid: PresenceGrid = {
     characters,
     scenes: scenes.map(s => ({ number: s.number, sceneId: s.sceneId, slugline: s.slugline })),
     matrix,
   };
   if (opts.includeActionMentions) {
-    const action = actionText(nodes);
+    const actionByScene = new Map<string, string[][]>();
+    for (const b of actionText(nodes)) {
+      if (!actionByScene.has(b.sceneId)) actionByScene.set(b.sceneId, []);
+      actionByScene.get(b.sceneId)!.push(words(normalizeName(b.text)));
+    }
     grid.mentions = characters.map(c => {
       const nameTokens = words(normalizeName(c));
-      return scenes.map(s => action
-        .filter(b => b.sceneId === s.sceneId)
-        .some(b => {
-          const toks = words(normalizeName(b.text));
-          return nameTokens.length > 0 && toks.some((_, i) =>
-            nameTokens.every((t, j) => toks[i + j] === t));
-        }));
+      return scenes.map(s => (actionByScene.get(s.sceneId) ?? [])
+        .some(toks => nameTokens.length > 0 && toks.some((_, i) =>
+          nameTokens.every((t, j) => toks[i + j] === t))));
     });
   }
   return grid;
@@ -726,11 +743,17 @@ export interface CharacterArc {
   totalLines: number; totalWords: number;
 }
 export function characterArc(nodes: ScriptNode[], name: string): CharacterArc {
-  const scenes = scenesOf(nodes), lines = dialogueLines(nodes);
+  const scenes = scenesOf(nodes).filter(s => !s.omitted);
+  const lines = dialogueLines(nodes);
+  const linesByScene = new Map<string, DialogueLine[]>();
+  for (const l of lines) {
+    if (!linesByScene.has(l.sceneId)) linesByScene.set(l.sceneId, []);
+    linesByScene.get(l.sceneId)!.push(l);
+  }
   const key = normalizeName(name);
   let cumulative = 0;
   const perScene = scenes.map(s => {
-    const sceneLines = lines.filter(l => l.sceneId === s.sceneId);
+    const sceneLines = linesByScene.get(s.sceneId) ?? [];
     const mine = sceneLines.filter(l => normalizeName(l.speaker) === key);
     const w = mine.reduce((a, l) => a + wordCount(l.text), 0);
     const sceneWords = sceneLines.reduce((a, l) => a + wordCount(l.text), 0);
