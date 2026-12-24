@@ -1,0 +1,66 @@
+# Real-Windows UI test (Fredy: "UI test, NOT installer").
+# Headed Electron window on the windows-latest runner desktop:
+# screenshots of every view at 100/125/150% DPI + interaction smoke.
+# Screenshots + JSON reports uploaded as artifacts for visual inspection.
+name: Windows UI Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui-test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner desktop info
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::AllScreens | ForEach-Object {
+            Write-Host "Screen: $($_.Bounds.Width)x$($_.Bounds.Height) primary=$($_.Primary)"
+          }
+          Write-Host "Session: $env:SESSIONNAME  User: $env:USERNAME"
+
+      - name: Install Electron (same version as packaged app)
+        shell: pwsh
+        run: npm install --no-save electron@35.7.5
+
+      - name: UI test 100% DPI 1280x800
+        shell: pwsh
+        continue-on-error: true
+        run: npx electron desktop/qa/windows-ui-ci.cjs 1 1280 800 windows-ui-shots
+
+      - name: UI test 125% DPI 1280x800
+        shell: pwsh
+        continue-on-error: true
+        run: npx electron desktop/qa/windows-ui-ci.cjs 1.25 1280 800 windows-ui-shots
+
+      - name: UI test 150% DPI 1280x800
+        shell: pwsh
+        continue-on-error: true
+        run: npx electron desktop/qa/windows-ui-ci.cjs 1.5 1280 800 windows-ui-shots
+
+      - name: Summarize reports
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem windows-ui-shots -Filter *-report.json | ForEach-Object {
+            $r = Get-Content $_.FullName | ConvertFrom-Json
+            Write-Host "$($r.tag): $($r.pass) pass, $($r.fail) fail  platform=$($r.platform) os=$($r.osRelease) display=$($r.display.width)x$($r.display.height)"
+            if ($r.fails) { Write-Host "  FAILS: $($r.fails -join '; ')" }
+          }
+          Get-ChildItem windows-ui-shots | Select-Object Name, Length
+
+      - name: Upload screenshots + reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-ui-screenshots
+          path: windows-ui-shots
+          if-no-files-found: error
