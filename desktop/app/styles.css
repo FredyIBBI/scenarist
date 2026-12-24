@@ -2122,3 +2122,38 @@ body[data-theme=light] .arcCell:not(.on),body[data-theme=sepia] .arcCell:not(.on
   justify-content:center}
 .shotImgBtn,.shotImgDel{width:24px;height:24px}
 .shotImgDel{right:32px}
+
+/* v2.4.12 board arrows/card text (Fredy screenshot): elegant thin
+   preview that never loops, clean 2-line clamp, meta always fits. */
+.boardArrow{stroke-linecap:round;stroke-linejoin:round}
+.boardArrow.temp{stroke:var(--accent);stroke-width:1.75;stroke-dasharray:5 5;opacity:.85}
+.boardCardsS .boardCard{width:184px;height:166px}
+.boardCardsM .boardCard{width:212px;height:192px}
+.boardCardsL .boardCard{width:244px;height:224px}
+.boardDescText{height:auto;min-height:38px;max-height:42px;line-height:1.4;
+  padding-top:5px;overflow-wrap:break-word;word-break:normal}
+.boardCardsS .boardDescText{font-size:12px;min-height:32px;max-height:36px}
+.boardDesc{height:38px;line-height:1.4}
+.boardMeta{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr) 54px;gap:4px}
+.boardMeta select,.boardMeta input{width:100%;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.boardMeta input{flex:none;text-align:center;padding-left:2px;padding-right:2px}
+
+/* Board polish: smooth, quiet motion; no layout animation during drag. */
+.boardCard{transition:box-shadow .18s ease,border-color .18s ease,outline-color .18s ease}
+.boardCard:hover{box-shadow:0 8px 26px rgba(0,0,0,.26)}
+.boardHandle{transition:opacity .15s ease,transform .15s ease,background .15s ease}
+.boardArrow{transition:opacity .15s ease,stroke .15s ease}
+.boardArrow.temp{animation:boardDash 1.1s linear infinite}
+@keyframes boardDash{to{stroke-dashoffset:-10}}
+.boardArrowPill,.boardArrowLabel{transition:opacity .15s ease}
+.boardMeta,.boardMini,.boardImgBtns{transition:opacity .15s ease}
+@media (prefers-reduced-motion:reduce){
+  .boardCard,.boardHandle,.boardArrow,.boardArrowPill,.boardArrowLabel,
+  .boardMeta,.boardMini,.boardImgBtns{transition:none!important}
+  .boardArrow.temp{animation:none!important}
+}
+
+.boardArrowTempDot{fill:var(--accent);stroke:var(--panel);stroke-width:2;pointer-events:none}
+.boardArrowTempDot.snap{fill:var(--panel);stroke:var(--accent);stroke-width:3}
+.boardCard.snapTarget{outline:2px solid var(--accent);outline-offset:3px}

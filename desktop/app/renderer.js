@@ -5298,8 +5298,8 @@ function drawBoardArrows(temp) {
   const byId = new Map(board.cards.map(c => [c.id, c]));
   const dims = boardDims();
   let html = '<defs>' + L.ARROW_COLORS.map((c, i) =>
-    '<marker id="bah' + i + '" markerWidth="7" markerHeight="7" refX="7" refY="2.5" ' +
-    'orient="auto"><path d="M0,0 L7,2.5 L0,5 z" fill="' + c + '"/></marker>').join('') +
+    '<marker id="bah' + i + '" markerWidth="6" markerHeight="6" refX="5.5" refY="2" ' +
+    'orient="auto"><path d="M0,0 L6,2 L0,4 z" fill="' + c + '"/></marker>').join('') +
     '</defs>';
   /* Longest labels claim their spot first; shorter parallel labels
      stack beside them instead of pushing them off the board. */
@@ -5337,7 +5337,14 @@ function drawBoardArrows(temp) {
         '<text class="boardArrowLabel" x="' + pos.x + '" y="' +
         (pos.y + 4) + '">' + esc(a.label) + '</text>' : '');
   }
-  if (temp) html += '<path class="boardArrow temp" d="' + temp + '"/>';
+  if (temp) {
+    const td = typeof temp === 'string' ? temp : temp.d;
+    html += '<path class="boardArrow temp" d="' + td + '"/>' +
+      (typeof temp === 'object'
+        ? '<circle class="boardArrowTempDot' + (temp.snap ? ' snap' : '') +
+          '" cx="' + temp.x + '" cy="' + temp.y + '" r="' + (temp.snap ? 6 : 4) + '"/>'
+        : '');
+  }
   svg.innerHTML = html;
   const tools = $('#boardArrowTools');
   if (tools) {
@@ -6139,39 +6146,85 @@ function wireBoardCanvas(canvas, board) {
   }
   function startArrowDrag(e, fromId) {
     e.preventDefault(); e.stopPropagation();
+    const from = boardCardById(fromId); if (!from) return;
     canvas.classList.add('boardDragging');
     const srcHandle = canvas.querySelector('[data-board-handle="' + selAttr(fromId) + '"]');
     if (srcHandle) srcHandle.classList.add('dragSrc');
-    const from = boardCardById(fromId); if (!from) { canvas.classList.remove('boardDragging'); return; }
-    let arrowRaf = 0, lastArrowEv = null;
+    let arrowRaf = 0, lastEv = null, done = false, snapCard = null;
+    const snapTarget = ev => {
+      const p = boardToWorld(ev), d = boardDims();
+      const pad = 64 / Math.max(boardZoom, .15);
+      let best = null, bestDist = Infinity;
+      for (const c of board.cards) {
+        if (c.id === fromId) continue;
+        const inside = p.x >= c.x - pad && p.x <= c.x + d.w + pad &&
+          p.y >= c.y - pad && p.y <= c.y + d.h + pad;
+        if (!inside) continue;
+        const port = { x: c.x + d.w / 2 >= from.x + d.w / 2 ? c.x : c.x + d.w,
+          y: c.y + d.h / 2 };
+        const dist = Math.hypot(p.x - port.x, p.y - port.y);
+        if (dist < bestDist) { bestDist = dist; best = { card: c, port }; }
+      }
+      return best;
+    };
+    const previewPath = ev => {
+      const raw = boardToWorld(ev), d = boardDims();
+      const snap = snapTarget(ev);
+      snapCard = snap ? snap.card : null;
+      canvas.querySelectorAll('.boardCard').forEach(n =>
+        n.classList.toggle('snapTarget', !!snapCard && n.dataset.boardCard === snapCard.id));
+      const p = snap ? snap.port : raw;
+      const x1 = from.x + d.w, y1 = from.y + d.h / 2;
+      const bend = Math.max(36, Math.min(96, Math.abs(p.x - x1) / 2));
+      const r = n => Math.round(n * 10) / 10;
+      const dpath = p.x < x1 + 24
+        ? 'M ' + r(x1) + ' ' + r(y1) + ' C ' + r(x1 + 72) + ' ' + r(y1) +
+          ', ' + r(x1 + 72) + ' ' + r(p.y) + ', ' + r(p.x) + ' ' + r(p.y)
+        : 'M ' + r(x1) + ' ' + r(y1) + ' C ' + r(x1 + bend) + ' ' + r(y1) +
+          ', ' + r(p.x - bend) + ' ' + r(p.y) + ', ' + r(p.x) + ' ' + r(p.y);
+      return { d: dpath, x: r(p.x), y: r(p.y), snap: !!snap };
+    };
     const move = ev => {
-      lastArrowEv = ev;
+      if (done) return;
+      if (ev.buttons !== undefined && (ev.buttons & 1) === 0) { cancel(); return; }
+      lastEv = ev;
       if (arrowRaf) return;
       arrowRaf = requestAnimationFrame(() => {
         arrowRaf = 0;
-        const p = boardToWorld(lastArrowEv);
-        const ghost = { x: p.x - boardDims().w, y: p.y - boardDims().h / 2 };
-        drawBoardArrows(L.boardArrowPath(from, ghost, boardDims()));
+        if (!done && lastEv && canvas.isConnected)
+          drawBoardArrows(previewPath(lastEv));
       });
     };
     const cleanup = () => {
+      if (done) return false; done = true;
       if (arrowRaf) cancelAnimationFrame(arrowRaf);
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', up);
-      document.removeEventListener('keydown', escKey);
+      document.removeEventListener('mousemove', move, true);
+      document.removeEventListener('mouseup', up, true);
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', cancel, true);
+      document.removeEventListener('keydown', escKey, true);
+      document.removeEventListener('contextmenu', cancel, true);
+      document.removeEventListener('visibilitychange', cancel);
       window.removeEventListener('blur', cancel);
       canvas.classList.remove('boardDragging');
+      canvas.querySelectorAll('.boardCard.snapTarget').forEach(n => n.classList.remove('snapTarget'));
       if (srcHandle) srcHandle.classList.remove('dragSrc');
+      const temp = document.querySelector('#boardSvg .boardArrow.temp');
+      if (temp) temp.remove();
+      return true;
     };
-    const cancel = () => { cleanup(); drawBoardArrows(); };
-    const escKey = ev => { if (ev.key === 'Escape') cancel(); };
-    document.addEventListener('keydown', escKey);
-    window.addEventListener('blur', cancel);
+    const cancel = () => { if (cleanup()) drawBoardArrows(); };
+    const escKey = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cancel(); } };
     const up = ev => {
-      cleanup();
-      const targetEl = document.elementFromPoint(ev.clientX, ev.clientY);
-      const cardEl = targetEl && targetEl.closest
-        ? targetEl.closest('.boardCard') : null;
+      if (!cleanup()) return;
+      // Geometry hit-test: an existing arrow's fat hit-path can cover
+      // the target card, so elementFromPoint alone misses the drop.
+      const snapped = snapTarget(ev);
+      const wp = boardToWorld(ev), dd = boardDims();
+      const hit = snapped ? snapped.card : [...board.cards].reverse().find(c =>
+        wp.x >= c.x && wp.x <= c.x + dd.w && wp.y >= c.y && wp.y <= c.y + dd.h);
+      const cardEl = hit ? { dataset: { boardCard: hit.id } } : null;
       if (cardEl && cardEl.dataset.boardCard !== fromId) {
         pushUndo(true);
         const arrow = L.boardAddArrow(board, fromId, cardEl.dataset.boardCard,
@@ -6184,8 +6237,16 @@ function wireBoardCanvas(canvas, board) {
       }
       renderStoryboard();
     };
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', up);
+    document.addEventListener('mousemove', move, true);
+    document.addEventListener('mouseup', up, true);
+    document.addEventListener('pointermove', move, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', cancel, true);
+    document.addEventListener('keydown', escKey, true);
+    document.addEventListener('contextmenu', cancel, true);
+    document.addEventListener('visibilitychange', cancel);
+    window.addEventListener('blur', cancel);
+    move(e);
   }
   function startRubberBand(e) {
     const start = boardToWorld(e);
@@ -7908,7 +7969,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.11';
+const APP_VERSION = '2.4.12';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file

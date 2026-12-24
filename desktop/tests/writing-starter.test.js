@@ -14,8 +14,8 @@ const KINDS = ['sceneHeading','action','character','parenthetical','dialogue',
   'transition','shot','centered','section','lyric'];
 
 test('v1.8: version + shell + menu wiring', () => {
-  assert.equal(pkg.version, '2.4.11');
-  assert.ok(indexHtml.includes('v2.4.11'));
+  assert.equal(pkg.version, '2.4.12');
+  assert.ok(indexHtml.includes('v2.4.12'));
   assert.ok(indexHtml.includes('id="snippetPicker"'));
   assert.ok(indexHtml.includes('id="shotTools"'));
   assert.ok(mainJs.includes("send('writingStarter')"));
@@ -334,7 +334,7 @@ test('board geometry: endpoint == handle centre at S/M/L, zooms 50/100/150%', ()
     assert.ok(pathD.endsWith(geom.x2 + ' ' + geom.y2), pathD);
   }
   // S is the compact default
-  assert.deepEqual(L.boardCardDims('S'), { w: 180, h: 156, img: 54 });
+  assert.deepEqual(L.boardCardDims('S'), { w: 184, h: 166, img: 54 });
   assert.equal(L.normalizeBoards(null).boards[0].cardSize, 'S');
   assert.equal(L.normalizeBoards({ boards: [{ cardSize: 'XL', cards: [], arrows: [] }] })
     .boards[0].cardSize, 'S');
@@ -356,7 +356,7 @@ test('board minimalist CSS: hover-only handles, ghost fields, small minimap', ()
   assert.ok(styles.includes('#boardCanvas.boardDragging .boardHandle'));
   assert.ok(styles.includes('.boardMeta{opacity:0'));
   assert.ok(styles.includes('#boardMinimap{width:104px;height:68px;opacity:.32'));
-  assert.ok(styles.includes('.boardCardsS .boardCard{width:180px;height:156px'));
+  assert.ok(styles.includes('.boardCardsS .boardCard{width:184px;height:166px'));
   assert.ok(styles.includes('.boardArrow{stroke-width:1.75;opacity:.55'));
   assert.ok(renderer.includes('data-board-size'));
   assert.ok(renderer.includes('scenarist-board-card-size'));

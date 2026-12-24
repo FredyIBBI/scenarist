@@ -1,5 +1,5 @@
 'use strict';
-/* v2.4.11 renderer bug hunt: reset-example data loss, script-block undo,
+/* v2.4.12 renderer bug hunt: reset-example data loss, script-block undo,
    corkboard reorder, call-sheet/budget draft loss, change-rerender
    click/focus/folds, missing pushUndo sites, beat undo, Escape board
    menu, SmartType viewport, shot-delete phantom links + orphan

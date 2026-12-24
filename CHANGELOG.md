@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.12
+
+- **Storyboard arrows finished**: drag preview is a thin elegant curve routed around the source card (no ghost-card loop), cleanup on drop/cancel/Escape/pointer-cancel/blur/context-menu, Escape no longer leaves Storyboard, drop hit-test works even where an existing arrow covers the target card, smooth card/handle/pill transitions with reduced-motion respect, clean two-line description clamp and meta (OTS/Dolly/35mm) always fits.
+
 ## 2.4.11
 
 - **Total bug hunt, zero tolerance** (17 specialized agents, ~120 distinct

@@ -1,7 +1,7 @@
 const test = require('node:test'); const assert = require('node:assert');
 const L = require('../app/logic.js');
 
-/* Regression tests for the v2.4.11 logic bug hunt: private-note leak
+/* Regression tests for the v2.4.12 logic bug hunt: private-note leak
    in paginated print, Fountain speech/section/title round-trips,
    .scenarist bundle asset refs + CRC, FDX empty blocks / credit /
    revision marks, block sub through collab + track changes, shot

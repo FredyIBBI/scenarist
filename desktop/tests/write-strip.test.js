@@ -136,9 +136,9 @@ test('write strip UI: bottom of Write, collapse/scope/add/dblclick, Zen hidden',
 });
 
 test('v2.4.1 version everywhere', () => {
-  assert.ok(indexHtml.includes('Scenarist v2.4.11'));
+  assert.ok(indexHtml.includes('Scenarist v2.4.12'));
   assert.ok(fs.readFileSync(path.join(root, 'app', 'package.json'), 'utf8')
-    .includes('"version": "2.4.11"'));
+    .includes('"version": "2.4.12"'));
   assert.ok(fs.readFileSync(path.join(root, 'installer.nsi'), 'utf8')
     .includes('VIProductVersion "${VERSION}.0"'));
 });

@@ -7633,8 +7633,8 @@
      Frame cards (C1, C2, ...) on boards, directed labelled arrows.
      Mirrors core src/storyboard-board.ts — keep semantics identical. */
   /* Card sizes (Fredy: smaller cards). S is the compact default. */
-  const BOARD_CARD_SIZES = { S: { w: 180, h: 156, img: 54 },
-    M: { w: 208, h: 182, img: 82 }, L: { w: 240, h: 210, img: 96 } };
+  const BOARD_CARD_SIZES = { S: { w: 184, h: 166, img: 54 },
+    M: { w: 212, h: 192, img: 82 }, L: { w: 244, h: 224, img: 96 } };
   const BOARD_CARD_W = BOARD_CARD_SIZES.S.w, BOARD_CARD_H = BOARD_CARD_SIZES.S.h;
   const boardCardDims = size => hasOwn(BOARD_CARD_SIZES, size)
     ? BOARD_CARD_SIZES[size] : BOARD_CARD_SIZES.S;
