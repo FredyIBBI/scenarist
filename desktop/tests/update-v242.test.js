@@ -3,28 +3,28 @@ const test = require('node:test'); const assert = require('node:assert');
 const fs = require('fs'); const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const renderer = read('app/renderer.js'), css = read('app/styles.css');
-test('v2.4.9 update modal above launcher', () => {
+test('v2.4.10 update modal above launcher', () => {
   assert.match(css, /#docModal\{[^}]*z-index:110/);
   assert.match(css, /#startScreen\{[^}]*z-index:97/);
 });
-test('v2.4.9 periodic + focus re-check, default on', () => {
+test('v2.4.10 periodic + focus re-check, default on', () => {
   assert.ok(renderer.includes('setInterval(maybeAutoCheckUpdates, 30 * 60 * 1000)'));
   assert.ok(renderer.includes("window.addEventListener('focus', maybeAutoCheckUpdates)"));
   assert.ok(renderer.includes("localStorage.setItem('scenarist-update-check-on-start', '1')"));
 });
-test('v2.4.9 UI text not selectable, editor selectable', () => {
+test('v2.4.10 UI text not selectable, editor selectable', () => {
   assert.ok(css.includes('-webkit-user-select:none;user-select:none}'));
   assert.match(css, /textarea,input,select,[^}]*user-select:text/);
 });
-test('v2.4.9 Ctrl+A storyboard cards only', () => {
+test('v2.4.10 Ctrl+A storyboard cards only', () => {
   assert.ok(renderer.includes("currentView === 'storyboard'"));
   assert.ok(renderer.includes('boardSel = new Set(curBoard().cards.map'));
 });
-test('v2.4.9 version', () => {
-  assert.ok(read('app/package.json').includes('"version": "2.4.9"'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.9'"));
+test('v2.4.10 version', () => {
+  assert.ok(read('app/package.json').includes('"version": "2.4.10"'));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.10'"));
 });
-test('v2.4.9 auto CONT-D default on + slugline conversion paths', () => {
+test('v2.4.10 auto CONT-D default on + slugline conversion paths', () => {
   assert.ok(renderer.includes('state.settings.autoContd === undefined'));
   assert.ok(renderer.includes('function maybeConvertSlugline'));
   assert.ok(renderer.includes('maybeConvertSlugline(b, ta)'));

@@ -273,6 +273,66 @@ export function arrowMidpoint(from: BoardCard, to: BoardCard):
   const x2 = forward ? to.x : to.x + BOARD_CARD_W;
   return { x: (x1 + x2) / 2, y: (from.y + to.y) / 2 + BOARD_CARD_H / 2 };
 }
+/** Label pill centre that never sits on card text: walk the curve at
+ *  perpendicular offsets preferring card-free spots, then centred on the
+ *  line over a card's quiet band, then larger offsets. Mirrors the
+ *  desktop boardArrowLabelPos. `obstacles` are placed pill rects. */
+export function arrowLabelPos(from: BoardCard, to: BoardCard, label: string,
+    cards: BoardCard[] = [],
+    obstacles: { x: number; y: number; w: number; h: number }[] = []):
+    { x: number; y: number } {
+  const lw = Math.max(28, txt(label).length * 7.2 + 18), lh = 18;
+  const forward = to.x + BOARD_CARD_W / 2 >= from.x + BOARD_CARD_W / 2;
+  const x1 = forward ? from.x + BOARD_CARD_W : from.x;
+  const x2 = forward ? to.x : to.x + BOARD_CARD_W;
+  const y1 = from.y + BOARD_CARD_H / 2, y2 = to.y + BOARD_CARD_H / 2;
+  const bend = Math.max(48, Math.abs(x2 - x1) / 2);
+  const dir = forward ? 1 : -1;
+  const point = (t: number) => { const u = 1 - t;
+    return { x: u ** 3 * x1 + 3 * u * u * t * (x1 + bend * dir) +
+        3 * u * t * t * (x2 - bend * dir) + t ** 3 * x2,
+      y: u ** 3 * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y2 }; };
+  let px = -(y2 - y1), py = x2 - x1;
+  const plen = Math.hypot(px, py) || 1; px /= plen; py /= plen;
+  if (py > 0 || (py === 0 && px > 0)) { px = -px; py = -py; }
+  type Rect = { x: number; y: number; w: number; h: number };
+  const overlap = (a: Rect, b: Rect) => Math.max(0,
+    Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0,
+    Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const score = (pos: { x: number; y: number }) => {
+    const rect = { x: pos.x - lw / 2, y: pos.y - lh / 2, w: lw, h: lh };
+    let card = 0, text = 0;
+    for (const c of cards) {
+      card += overlap(rect, { x: c.x, y: c.y, w: BOARD_CARD_W, h: BOARD_CARD_H });
+      const zones = [
+        { x: c.x + 12, y: c.y + 4, w: BOARD_CARD_W - 24, h: 24 },
+        isBoardImage(c.image)
+          ? { x: c.x + 9, y: c.y + 34, w: BOARD_CARD_W - 18, h: 118 }
+          : { x: c.x + 30, y: c.y + 67, w: BOARD_CARD_W - 60, h: 52 },
+        { x: c.x + 12, y: c.y + 156, w: BOARD_CARD_W - 24, h: BOARD_CARD_H - 160 },
+      ];
+      for (const z of zones) text += overlap(rect, z);
+    }
+    for (const b of obstacles) { const o = overlap(rect, b); card += o; text += o; }
+    return { card, text };
+  };
+  const ts = [0.5, 0.38, 0.62, 0.26, 0.74, 0.14, 0.86];
+  const at = (t: number, off: number) => { const p = point(t);
+    return { x: p.x + px * off, y: p.y + py * off }; };
+  for (const off of [17, -17, 36, -36])
+    for (const t of ts) { const p = at(t, off); if (score(p).card === 0) return p; }
+  for (const t of ts) { const p = at(t, 0); if (score(p).text === 0) return p; }
+  for (const off of [36, -36, 17, -17, 54, -54])
+    for (const t of ts) { const p = at(t, off); if (score(p).text === 0) return p; }
+  for (const off of [56, -56, 84, -84, 112, -112, 140, -140])
+    for (const t of ts) { const p = at(t, off); if (score(p).card === 0) return p; }
+  let best = at(0.5, 17), bestScore = Infinity;
+  for (const off of [17, 0, -17, 36, -36, 56, -56, 84, -84])
+    for (const t of ts) { const p = at(t, off), s = score(p);
+      const v = s.text * 10 + s.card + Math.abs(off);
+      if (v < bestScore) { bestScore = v; best = p; } }
+  return best;
+}
 
 const esc = (s: unknown): string => txt(s).replace(/&/g, '&amp;')
   .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -291,21 +351,39 @@ export function boardSVG(board: StoryboardBoard,
   const markers = ARROW_COLORS.map((c, i) =>
     `<marker id="ah${i}" markerWidth="9" markerHeight="9" refX="7" refY="3" ` +
     `orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="${c}"/></marker>`).join('');
-  const arrows = board.arrows.map(a => {
+  const placedPills: { x: number; y: number; w: number; h: number }[] = [];
+  const labelPosById = new Map<string, { x: number; y: number }>();
+  for (const a of [...board.arrows].sort((x, y) =>
+      txt(y.label).length - txt(x.label).length)) {
     const f = byId.get(a.from), t = byId.get(a.to);
-    if (!f || !t) return '';
-    const mid = arrowMidpoint(f, t);
+    if (!f || !t || !a.label) continue;
+    const pos = arrowLabelPos(f, t, a.label, board.cards, placedPills);
+    labelPosById.set(a.id, pos);
+    placedPills.push({ x: pos.x - (a.label.length * 7.2 + 18) / 2,
+      y: pos.y - 9, w: a.label.length * 7.2 + 18, h: 18 });
+  }
+  const arrowParts = board.arrows.map(a => {
+    const f = byId.get(a.from), t = byId.get(a.to);
+    if (!f || !t) return { path: '', label: '' };
     // Never interpolate a raw color into SVG: a stored board that skipped
     // normalization could inject attributes (stroke="red\" onload=...).
     const color = safeArrowColor(a.color);
     const mi = Math.max(0, ARROW_COLORS.indexOf(color));
-    return `<path d="${arrowPath(f, t)}" fill="none" stroke="${esc(color)}" ` +
+    const path = `<path d="${arrowPath(f, t)}" fill="none" stroke="${esc(color)}" ` +
       `stroke-width="2.5"${a.style === 'dashed' ? ' stroke-dasharray="7 6"' : ''} ` +
-      `marker-end="url(#ah${mi})"/>` +
-      (a.label ? `<text x="${r(mid.x)}" y="${r(mid.y - 8)}" fill="${esc(color)}" ` +
-        `font-size="13" font-weight="700" text-anchor="middle" ` +
-        `font-family="Segoe UI,system-ui,sans-serif">${esc(a.label)}</text>` : '');
-  }).join('');
+      `marker-end="url(#ah${mi})"/>`;
+    if (!a.label) return { path, label: '' };
+    const pos = labelPosById.get(a.id) || arrowMidpoint(f, t);
+    const lw = a.label.length * 7.2 + 18;
+    return { path, label: `<rect x="${r(pos.x - lw / 2)}" y="${r(pos.y - 9)}" ` +
+      `width="${r(lw)}" height="18" rx="9" fill="${panel}" fill-opacity="0.92" ` +
+      `stroke="${line}"/>` +
+      `<text x="${r(pos.x)}" y="${r(pos.y + 4)}" fill="${esc(color)}" ` +
+      `font-size="11" font-weight="600" text-anchor="middle" ` +
+      `font-family="Segoe UI,system-ui,sans-serif">${esc(a.label)}</text>` };
+  });
+  const arrows = arrowParts.map(p => p.path).join('');
+  const arrowLabels = arrowParts.map(p => p.label).join('');
   const cards = board.cards.map(c => {
     const img = isBoardImage(c.image)
       ? `<image href="${esc(c.image)}" x="${r(c.x + 10)}" y="${r(c.y + 34)}" ` +
@@ -330,7 +408,7 @@ export function boardSVG(board: StoryboardBoard,
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r(b.x)} ${r(b.y)} ` +
     `${r(b.w)} ${r(b.h)}" width="${Math.round(b.w)}" height="${Math.round(b.h)}">` +
     `<defs>${markers}</defs><rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" ` +
-    `height="${r(b.h)}" fill="${bg}"/>${title}${arrows}${cards}</svg>`;
+    `height="${r(b.h)}" fill="${bg}"/>${title}${arrows}${cards}${arrowLabels}</svg>`;
 }
 const truncate = (s: string, n: number): string => {
   const chars = Array.from(txt(s));

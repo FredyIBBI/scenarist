@@ -209,13 +209,25 @@ functions ([parity matrix](desktop/FEATURE-PARITY.md)).
 <img src="docs/assets/headers/install.png" alt="Install" width="100%">
 
 > **Unsigned builds.** Windows SmartScreen / macOS Gatekeeper warn on first
-> launch — expected until a code-signing certificate is in place.
+> launch of each downloaded build — expected until a code-signing
+> certificate is in place. A new release is a new file, so the warning
+> can come back after an update; it is about the missing certificate,
+> not the app's behavior.
 
 | Platform | Download | First launch |
 |---|---|---|
 | **Windows** | [`Scenarist-Setup-x64.exe`](https://github.com/FredyIBBI/scenarist/releases/latest) or portable zip | *More info → Run anyway* |
 | **macOS** | [`Scenarist-macOS-x64.zip`](https://github.com/FredyIBBI/scenarist/releases/latest) | Right-click app → *Open* |
 | **Linux** | [`Scenarist-Linux-x64.tar.gz`](https://github.com/FredyIBBI/scenarist/releases/latest) | Extract, run `./Scenarist` |
+
+On Windows the installer is per-user (no admin rights, installs to
+`%LOCALAPPDATA%\Programs\Scenarist`) and adds shortcuts plus
+double-click opening for `.scenarist` projects. The portable zip is
+just the program folder — no shortcuts or file association — and an
+in-app update from the portable copy installs the new version
+per-user and relaunches that copy. Projects and settings live outside
+the program folder either way, so updating or uninstalling never
+touches them.
 
 PC only — Windows, macOS and Linux desktop. No phone version, by design.
 

@@ -2005,3 +2005,20 @@ body.nav-collapsed #addScene .btnLabel,body.nav-rail #addScene .btnLabel{display
 .sbPrev.kind-parenthetical{text-align:center;margin-bottom:0}
 .sbPrev.kind-transition{text-align:right;text-transform:uppercase}
 @media (max-width:900px){.scriptPreview{display:none}}
+
+/* Headed QA front A (1366x768@125%, 1920x1080@150%):
+   1. Strip resize handle was 8px and lost hit-testing to the editor
+      page at its centre, so the natural grab selected script text
+      instead of resizing. Taller hit area, own stacking, subtle grip. */
+#writeStrip{z-index:4;overflow:visible} /* was hidden: clipped the handle's top sliver */
+.wsResize{top:-7px;height:14px;z-index:5;touch-action:none}
+.wsResize::after{content:"";position:absolute;left:50%;top:5px;
+  width:38px;height:3px;border-radius:2px;transform:translateX(-50%);
+  background:var(--muted);opacity:.45}
+.wsResize:hover::after{opacity:.9;background:var(--accent)}
+/* 2. Board meta selects truncated INSERT/Steadicam with no affordance. */
+.boardMeta select{font-size:11px;padding:2px 1px;text-overflow:ellipsis}
+.boardMeta input{flex:0 0 46px}
+/* 3. Blocks-mode live preview: section/centered rendered as action. */
+.sbPrev.kind-section{font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.sbPrev.kind-centered{text-align:center}

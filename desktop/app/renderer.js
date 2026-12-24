@@ -538,8 +538,22 @@ function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replac
 /* Escape an id for use inside a quoted attribute selector. */
 function selAttr(id) { return String(id == null ? '' : id).replace(/["\\]/g, '\\$&'); }
 function safeColor(v, fallback) { return qaSafeColor(v, fallback); }
+/* Toast floats clear of whatever bottom bars are on screen (Write
+   strip captions, board hint bar, statusbar) instead of a fixed 44px
+   that parked it on the strip (headed QA). */
+function positionToast() {
+  const t = $('#toast'); if (!t || t.hidden) return;
+  let bottom = 12;
+  for (const sel of ['#statusbar', '#view-editor.active #writeStrip',
+      '#view-storyboard.active .boardHintBar']) {
+    const el = document.querySelector(sel);
+    if (el && el.offsetParent !== null) bottom += el.getBoundingClientRect().height;
+  }
+  t.style.bottom = Math.min(bottom, Math.max(44, window.innerHeight - 180)) + 'px';
+}
 function toast(msg, isError) {
   const t = $('#toast'); t.className = isError ? 'error' : ''; t.hidden = false;
+  positionToast();
   t.setAttribute('role', isError ? 'alert' : 'status');
   t.setAttribute('aria-live', isError ? 'assertive' : 'polite');
   t.textContent = msg; // after unhiding, so the live region announces it
@@ -913,7 +927,7 @@ boardArrowAdded:'{from} → {to} connected.',boardArrowExists:'That arrow alread
 boardNoScene:'No scene',boardLinked:'Linked to shot list',boardLinkedHint:'Linked to the shot list — edits sync both ways.',
 boardCreateShot:'Create shot from frame',boardShotCreated:'Shot created from {code}.',
 boardDuplicate:'Duplicate frame',boardSelectedCount:'{count} frames selected',
-accentLabel:'Accent color',updManualDownload:'Download manually',updAttemptedNote:'Silent update was already tried for this version. Use manual download if it did not install.',accentCustom:'Custom',boardModeFrames:'Frames',boardModeScript:'Script blocks',boardScriptHint:'Build the whole script here: add blocks, edit text, drag to reorder — order here is script order, synced both ways.',boardAddBlock:'Add block',boardBlockKind_sceneHeading:'Scene',boardBlockKind_action:'Action',boardBlockKind_character:'Character',boardBlockKind_dialogue:'Dialogue',boardBlockKind_parenthetical:'Parenthetical',boardBlockKind_transition:'Transition',boardBlockKind_shot:'Shot',boardBlockMoveL:'Move earlier',boardBlockMoveR:'Move later',boardBlockDelete:'Delete block',boardBlockText:'Block text',boardScriptEmpty:'No script blocks yet. Add a Scene block to start building the script from the board.',boardPreview:'Live script preview',boardKeysHint:'Enter = next block · Tab = change kind · Ctrl+Enter = new scene · Delete = delete focused block',
+accentLabel:'Accent color',updManualDownload:'Download manually',updAttemptedNote:'Silent update was already tried for this version. Use manual download if it did not install.',accentCustom:'Custom',boardModeFrames:'Frames',boardModeScript:'Script blocks',boardScriptHint:'Build the whole script here: add blocks, edit text, drag to reorder — order here is script order, synced both ways.',boardAddBlock:'Add block',boardBlockKind_sceneHeading:'Scene',boardBlockKind_action:'Action',boardBlockKind_character:'Character',boardBlockKind_dialogue:'Dialogue',boardBlockKind_parenthetical:'Parenthetical',boardBlockKind_transition:'Transition',boardBlockKind_shot:'Shot',boardBlockKind_section:'Section',boardBlockKind_centered:'Centered',boardBlockKind_general:'General',boardBlockKind_lyric:'Lyric',boardBlockKind_synopsis:'Synopsis',boardBlockMoveL:'Move earlier',boardBlockMoveR:'Move later',boardBlockDelete:'Delete block',boardBlockText:'Block text',boardScriptEmpty:'No script blocks yet. Add a Scene block to start building the script from the board.',boardPreview:'Live script preview',boardKeysHint:'Enter = next block · Tab = change kind · Ctrl+Enter = new scene · Delete = delete focused block',
 boardPngFailed:'Could not render the board PNG.',
 sbExportTitle:'Export storyboard',sbExportNote:'Frames follow the arrow chain, then board position. CSV/JSON always include every field.',
 sbFormat:'Format',sbFmtPdf:'PDF grid',sbFmtPng:'PNG contact sheet',
@@ -1328,7 +1342,7 @@ boardArrowAdded:'{from} → {to} legate.',boardArrowExists:'Săgeata asta exist�
 boardNoScene:'Fără scenă',boardLinked:'Legat de lista de cadre',boardLinkedHint:'Legat de lista de cadre — editările se sincronizează în ambele sensuri.',
 boardCreateShot:'Creează cadru în listă',boardShotCreated:'Cadru creat din {code}.',
 boardDuplicate:'Duplică cadrul',boardSelectedCount:'{count} cadre selectate',
-accentLabel:'Culoare accent',updManualDownload:'Descarcă manual',updAttemptedNote:'Actualizarea silențioasă a fost deja încercată pentru versiunea asta. Folosește descărcarea manuală dacă nu s-a instalat.',accentCustom:'Personalizată',boardModeFrames:'Cadre',boardModeScript:'Blocuri scenariu',boardScriptHint:'Construiește tot scenariul aici: adaugă blocuri, editează textul, trage ca să reordonezi — ordinea de aici e ordinea scenariului, sincronizat în ambele sensuri.',boardAddBlock:'Adaugă bloc',boardBlockKind_sceneHeading:'Scenă',boardBlockKind_action:'Acțiune',boardBlockKind_character:'Personaj',boardBlockKind_dialogue:'Dialog',boardBlockKind_parenthetical:'Paranteză',boardBlockKind_transition:'Tranziție',boardBlockKind_shot:'Cadru',boardBlockMoveL:'Mută mai devreme',boardBlockMoveR:'Mută mai târziu',boardBlockDelete:'Șterge blocul',boardBlockText:'Textul blocului',boardScriptEmpty:'Niciun bloc încă. Adaugă un bloc Scenă ca să construiești scenariul de pe panou.',boardPreview:'Previzualizare scenariu live',boardKeysHint:'Enter = bloc următor · Tab = schimbă tipul · Ctrl+Enter = scenă nouă · Delete = șterge blocul focusat',
+accentLabel:'Culoare accent',updManualDownload:'Descarcă manual',updAttemptedNote:'Actualizarea silențioasă a fost deja încercată pentru versiunea asta. Folosește descărcarea manuală dacă nu s-a instalat.',accentCustom:'Personalizată',boardModeFrames:'Cadre',boardModeScript:'Blocuri scenariu',boardScriptHint:'Construiește tot scenariul aici: adaugă blocuri, editează textul, trage ca să reordonezi — ordinea de aici e ordinea scenariului, sincronizat în ambele sensuri.',boardAddBlock:'Adaugă bloc',boardBlockKind_sceneHeading:'Scenă',boardBlockKind_action:'Acțiune',boardBlockKind_character:'Personaj',boardBlockKind_dialogue:'Dialog',boardBlockKind_parenthetical:'Paranteză',boardBlockKind_transition:'Tranziție',boardBlockKind_shot:'Cadru',boardBlockKind_section:'Secțiune',boardBlockKind_centered:'Centrat',boardBlockKind_general:'General',boardBlockKind_lyric:'Versuri',boardBlockKind_synopsis:'Sinopsis',boardBlockMoveL:'Mută mai devreme',boardBlockMoveR:'Mută mai târziu',boardBlockDelete:'Șterge blocul',boardBlockText:'Textul blocului',boardScriptEmpty:'Niciun bloc încă. Adaugă un bloc Scenă ca să construiești scenariul de pe panou.',boardPreview:'Previzualizare scenariu live',boardKeysHint:'Enter = bloc următor · Tab = schimbă tipul · Ctrl+Enter = scenă nouă · Delete = șterge blocul focusat',
 boardPngFailed:'Nu am putut randa PNG-ul panoului.',
 sbExportTitle:'Exportă storyboard',sbExportNote:'Cadrele urmează lanțul de săgeți, apoi poziția pe panou. CSV/JSON includ mereu toate câmpurile.',
 sbFormat:'Format',sbFmtPdf:'PDF grilă',sbFmtPng:'PNG contact sheet',
@@ -2562,7 +2576,15 @@ function switchView(v, anchor) {
     try { if (harvestCallSheetForm()) markDirty(); } catch (e) {}
   }
   currentView = v; currentAnchor = anchor || null;
+  /* Editor floaters must not follow the user into other views (the
+     element picker sat over storyboard cards after a text selection). */
+  if (v !== 'editor') {
+    if (typeof hideElementPicker === 'function') hideElementPicker();
+    if (typeof hideAc === 'function') hideAc();
+    const em = $('#elementsMenu'); if (em) em.hidden = true;
+  }
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
+  if (typeof positionToast === 'function') positionToast();
   if (v === 'editor' && typeof renderWriteStrip === 'function') renderWriteStrip();
   if (v === 'corkboard') renderCorkboard();
   if (v === 'production') renderProduction();
@@ -4508,6 +4530,7 @@ function wireWriteStrip(frames) {
         startH + (startY - ev.clientY)));
       const el = $('#writeStrip');
       if (el) el.style.setProperty('--ws-height', writeStripHeight + 'px');
+      positionToast();
     };
     const up = () => {
       document.removeEventListener('pointermove', move);
@@ -4868,16 +4891,29 @@ function drawBoardArrows(temp) {
     '<marker id="bah' + i + '" markerWidth="7" markerHeight="7" refX="7" refY="2.5" ' +
     'orient="auto"><path d="M0,0 L7,2.5 L0,5 z" fill="' + c + '"/></marker>').join('') +
     '</defs>';
+  /* Longest labels claim their spot first; shorter parallel labels
+     stack beside them instead of pushing them off the board. */
+  const placedPills = [], labelPos = new Map();
+  for (const a of [...board.arrows].sort((x, y) =>
+      String(y.label || '').length - String(x.label || '').length)) {
+    const f = byId.get(a.from), t = byId.get(a.to);
+    if (!f || !t) continue;
+    const pos = L.boardArrowLabelPos(f, t, dims, a.label, board.cards, placedPills);
+    labelPos.set(a.id, pos);
+    if (a.label) placedPills.push({ x: pos.x - (a.label.length * 7.2 + 18) / 2,
+      y: pos.y - 9, w: a.label.length * 7.2 + 18, h: 18 });
+  }
   for (const a of board.arrows) {
     const f = byId.get(a.from), t = byId.get(a.to);
     if (!f || !t) continue;
-    const mid = L.boardArrowMid(f, t, dims);
     const sel = boardSelArrow === a.id;
     /* v2.4.5 elegant arrows: transition arrows muted gray by default,
-       accent only on hover/selection; subtle label pill. */
+       accent only on hover/selection; subtle label pill. The pill is
+       placed by boardArrowLabelPos so it never sits on card text. */
     const color = a.transitionId && !sel && a.color === L.ARROW_COLORS[1] ? L.ARROW_COLORS[0] : a.color;
     const mi = Math.max(0, L.ARROW_COLORS.indexOf(color));
     const lw = a.label ? a.label.length * 7.2 + 18 : 0;
+    const pos = labelPos.get(a.id) || L.boardArrowMid(f, t, dims);
     html += '<path class="boardArrowHit" data-board-arrow="' + esc(a.id) +
       '" d="' + L.boardArrowPath(f, t, dims) + '"/>' +
       '<path class="boardArrow' + (sel ? ' sel' : '') +
@@ -4885,11 +4921,11 @@ function drawBoardArrows(temp) {
       '" d="' + L.boardArrowPath(f, t, dims) + '" stroke="' + esc(color) + '"' +
       (a.style === 'dashed' ? ' stroke-dasharray="7 6"' : '') +
       ' marker-end="url(#bah' + mi + ')"/>' +
-      (a.label ? '<rect class="boardArrowPill" x="' + (mid.x - lw / 2) +
-        '" y="' + (mid.y - 26) + '" width="' + lw +
+      (a.label ? '<rect class="boardArrowPill" x="' + (pos.x - lw / 2) +
+        '" y="' + (pos.y - 9) + '" width="' + lw +
         '" height="18" rx="9"/>' +
-        '<text class="boardArrowLabel" x="' + mid.x + '" y="' +
-        (mid.y - 13) + '">' + esc(a.label) + '</text>' : '');
+        '<text class="boardArrowLabel" x="' + pos.x + '" y="' +
+        (pos.y + 4) + '">' + esc(a.label) + '</text>' : '');
   }
   if (temp) html += '<path class="boardArrow temp" d="' + temp + '"/>';
   svg.innerHTML = html;
@@ -4897,11 +4933,11 @@ function drawBoardArrows(temp) {
   if (tools) {
     tools.innerHTML = board.arrows.map(a => {
       const f = byId.get(a.from), t = byId.get(a.to); if (!f || !t) return '';
-      const mid = L.boardArrowMid(f, t, dims);
+      const pos = labelPos.get(a.id) || L.boardArrowMid(f, t, dims);
       const shown = boardSelArrow === a.id || boardHoverArrow === a.id;
       return '<button type="button" class="boardArrowDelete' + (shown ? ' show' : '') +
-        '" data-board-arrow-del="' + esc(a.id) + '" style="left:' + mid.x +
-        'px;top:' + (mid.y + 14) + 'px" title="' + esc(PT('boardDeleteArrow')) +
+        '" data-board-arrow-del="' + esc(a.id) + '" style="left:' + pos.x +
+        'px;top:' + (pos.y + 12) + 'px" title="' + esc(PT('boardDeleteArrow')) +
         '" aria-label="' + esc(PT('boardDeleteArrow')) + '">' +
         icon('trash', 15) + '</button>';
     }).join('');
@@ -4989,8 +5025,10 @@ function boardCardHTML(card) {
       '" aria-label="' + esc(PT('descriptionWord')) + '">' +
       esc(card.description) + '</textarea></div>'
     + '<div class="boardMeta"><select data-board-size="' + esc(card.id) +
+      '" title="' + esc(card.size) +
       '" aria-label="' + esc(PT('sizeWord')) + '">' + opts(BOARD_SIZES, card.size) +
-      '</select><select data-board-move="' + esc(card.id) + '" aria-label="' +
+      '</select><select data-board-move="' + esc(card.id) + '" title="' +
+      esc(card.movement) + '" aria-label="' +
       esc(PT('movementWord')) + '">' + opts(BOARD_MOVES, card.movement) +
       '</select><input data-board-lens="' + esc(card.id) + '" value="' + esc(card.lens) +
       '" placeholder="' + esc(PT('lensPlaceholder')) + '" aria-label="' +
@@ -5073,7 +5111,7 @@ function scriptBlocksHTML() {
     + SCRIPT_BLOCK_KINDS.concat(['general','centered','lyric','section','synopsis']
         .filter(k => k === b.kind))
         .map(k => '<option value="' + k + '"' + (b.kind === k ? ' selected' : '') + '>' +
-          esc(PT({sceneHeading:'boardBlockKind_sceneHeading',action:'boardBlockKind_action',character:'boardBlockKind_character',dialogue:'boardBlockKind_dialogue',parenthetical:'boardBlockKind_parenthetical',transition:'boardBlockKind_transition',shot:'boardBlockKind_shot'}[k] || 'boardBlockKind_action')) + '</option>').join('')
+          esc(PT({sceneHeading:'boardBlockKind_sceneHeading',action:'boardBlockKind_action',character:'boardBlockKind_character',dialogue:'boardBlockKind_dialogue',parenthetical:'boardBlockKind_parenthetical',transition:'boardBlockKind_transition',shot:'boardBlockKind_shot',section:'boardBlockKind_section',centered:'boardBlockKind_centered',general:'boardBlockKind_general',lyric:'boardBlockKind_lyric',synopsis:'boardBlockKind_synopsis'}[k] || 'boardBlockKind_action')) + '</option>').join('')
     + '</select>'
     + '<button type="button" data-block-move="' + esc(b.id) + ':-1" title="' +
       esc(PT('boardBlockMoveL')) + '" aria-label="' + esc(PT('boardBlockMoveL')) + '">←</button>'
@@ -7280,7 +7318,7 @@ function openCollabModal(mode) {
 }
 
 /* ---- auto-update ---- */
-const APP_VERSION = '2.4.9';
+const APP_VERSION = '2.4.10';
 const GITHUB_UPDATE_FEED =
   'https://github.com/FredyIBBI/scenarist/releases/latest/download/update.json';
 /* The update feed is app-level trust, not project data: a project file
@@ -7696,11 +7734,23 @@ function renderSettingsPop() {
   const acCustom = $('#accentCustom');
   if (acCustom) acCustom.addEventListener('input', e => applyAccent(e.target.value));
   const acHex = $('#accentHex');
-  if (acHex) acHex.addEventListener('change', e => {
-    let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
-    if (/^#[0-9a-f]{6}$/i.test(v)) { applyAccent(v); renderSettingsPop(); }
-    else e.target.value = currentAccent();
-  });
+  if (acHex) {
+    /* Live-apply as soon as the hex is valid (Enter alone never fired
+       'change' on a formless input, so a typed hex looked ignored);
+       re-render only on commit so typing keeps focus/selection. */
+    acHex.addEventListener('input', e => {
+      let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+      if (/^#[0-9a-f]{6}$/i.test(v)) applyAccent(v);
+    });
+    acHex.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); acHex.blur(); }
+    });
+    acHex.addEventListener('change', e => {
+      let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+      if (/^#[0-9a-f]{6}$/i.test(v)) { applyAccent(v); renderSettingsPop(); }
+      else e.target.value = currentAccent();
+    });
+  }
   pop.querySelectorAll('[data-setlang]').forEach(b =>
     b.addEventListener('click', () => { setLanguage(b.dataset.setlang); renderSettingsPop(); }));
   $('#setZoomIn').addEventListener('click', () => setZoom(zoom + .1));

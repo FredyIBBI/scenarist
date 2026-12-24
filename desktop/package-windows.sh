@@ -129,3 +129,38 @@ python3 "tools/make-installer-assets.py" "$APP_VERSION"
 test -s "$ROOT/dist/Scenarist-Setup-x64.exe"
 ls -lh "$ROOT/dist/Scenarist-Setup-x64.exe"
 sha256sum "$ROOT/dist/Scenarist-Windows-x64.zip" "$ROOT/dist/Scenarist-Setup-x64.exe"
+# Update feed (dist/update.json, uploaded as a release asset next to
+# the installer): generate it from the installer built in THIS run.
+# Hand-writing it afterwards is how a stale sha256 ships — every
+# in-app update then downloads the installer, fails verification and
+# burns the 7-day attempted guard. Notes are preserved when an
+# existing feed already describes this version. If the installer is
+# code-signed after this step (SignPath), its hash changes and
+# update.json MUST be regenerated from the signed file.
+python3 - "$ROOT/dist/update.json" "$APP_VERSION" "$ROOT/dist/Scenarist-Setup-x64.exe" <<'PYEOF'
+import hashlib, json, os, sys
+feed_path, version, setup = sys.argv[1], sys.argv[2], sys.argv[3]
+notes = f"Scenarist {version}"
+try:
+    old = json.load(open(feed_path))
+    if old.get("version") == version and isinstance(old.get("notes"), str) and old["notes"]:
+        notes = old["notes"]
+except Exception:
+    pass
+digest = hashlib.sha256()
+with open(setup, "rb") as f:
+    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+        digest.update(chunk)
+feed = {
+    "version": version,
+    "url": ("https://github.com/FredyIBBI/scenarist/releases/download/"
+            f"v{version}/Scenarist-Setup-x64.exe"),
+    "sha256": digest.hexdigest(),
+    "notes": notes,
+}
+tmp = feed_path + ".part"
+with open(tmp, "w") as f:
+    json.dump(feed, f, indent=2); f.write("\n")
+os.replace(tmp, feed_path)
+print(f"Update feed: {feed_path} (v{version}, sha256 {feed['sha256']})")
+PYEOF

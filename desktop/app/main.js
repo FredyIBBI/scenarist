@@ -846,13 +846,22 @@ ipcMain.handle('update:check', async (e, feedUrl) => { assertSender(e);
   } catch { return { ok: false, error: 'fetch-failed', current }; }
   const body = Buffer.concat(chunks, size).toString('utf8');
   let feed; try { feed = JSON.parse(body); } catch { return { ok: false, error: 'bad-feed', current }; }
-  if (!feed || typeof feed.version !== 'string' || !feed.version || feed.version.length > 64
+  // Version must be a plain release number: it is compared, shown,
+  // remembered as the attempted/dismissed key and interpolated into
+  // the manual-download release URL, so free-form feed text (a stale
+  // or hostile feed saying "9999" / "2.5.0-beta/../x") is a bad feed,
+  // not an update. Credential-bearing URLs are rejected here too, not
+  // only at download time, so check never reports an unusable update.
+  if (!feed || typeof feed.version !== 'string'
+      || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(feed.version)
       || typeof feed.url !== 'string' || !feed.url || feed.url.length > MAX_URL_CHARS)
     return { ok: false, error: 'bad-feed', current };
   let dlParsed; try { dlParsed = new URL(feed.url); }
   catch { return { ok: false, error: 'bad-feed', current }; }
   if (dlParsed.protocol !== 'https:')
     return { ok: false, error: 'https-required', current };
+  if (dlParsed.username || dlParsed.password || feedParsed.username || feedParsed.password)
+    return { ok: false, error: 'bad-feed', current };
   if (feed.sha256 !== undefined && !isSha256Hex(feed.sha256))
     return { ok: false, error: 'bad-feed', current };
   const sha = isSha256Hex(feed.sha256) ? feed.sha256.trim().toLowerCase() : null;
@@ -1033,6 +1042,16 @@ ipcMain.handle('update:install-silent', async (e, p) => { assertSender(e);
     const err = await shell.openPath(lastDownloadedUpdate);
     return err ? { error: err, logPath: updateLogPath() }
                : { ok: true, silent: false, logPath: updateLogPath() };
+  }
+  // The /S /D= spawn below is NSIS-only. downloadUpdate accepts other
+  // installer types (.msi/.dmg/.deb…) for the wizard/manual path, but
+  // spawning one of those with NSIS switches would fail obscurely (or
+  // open the wrong handler) after the app quits — refuse up front.
+  if (!/\.exe$/i.test(lastDownloadedUpdate)) {
+    appendUpdateLog('silent install refused: not an .exe installer: ' +
+      lastDownloadedUpdate);
+    return { error: 'bad-installer-type', logPath: updateLogPath(),
+      installer: lastDownloadedUpdate };
   }
   const exeDir = path.dirname(process.execPath);
   const installedHere = fs.existsSync(path.join(exeDir, 'Uninstall.exe'));

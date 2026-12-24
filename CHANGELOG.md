@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.4.10
+
+- **Headed Windows-simulation QA** (real shown window, DPI 100/125/150%,
+  Windows sizes, real mouse/keyboard, visually inspected screenshots):
+  storyboard arrow labels no longer cover card text (transition arrows run
+  last-card-of-scene to first-of-next, labels placed in card-free spots);
+  toast no longer covers Write strip captions; strip resize drag works at
+  centre; element picker no longer leaks across views; Script blocks show
+  correct kind labels (section/centered/lyric/synopsis); custom accent hex
+  applies live; board meta selects no longer truncate values.
+- **Installer/update simulation fixes**: `/D=` as first argument honoured
+  (wizard fallback), trailing-slash registry paths, downgrade guard,
+  directory page only skipped when the install exists, `.scenarist`
+  OpenWithProgids association, feed version/URL validation, silent update
+  refuses non-exe installers, CI rebuilds installer after metadata patch,
+  `update.json` generated from the built installer.
+
 ## 2.4.9
 
 - **Intensive bug-fix + QA pass (36 bugs found and fixed)**: Reset example

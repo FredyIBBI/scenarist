@@ -21,7 +21,9 @@
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "StrFunc.nsh"
+!include "WordFunc.nsh"
 ${StrStr} ; declare StrStr (used for /D parsing + payload version check)
+!insertmacro VersionCompare ; declare VersionCompare (downgrade guard)
 
 !ifndef VERSION
   !error "VERSION not defined: build via package-windows.sh (reads app/package.json) or makensis -DVERSION=x.y.z"
@@ -257,13 +259,30 @@ Function .onInit
   ReadRegStr $ExistingVersion HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "DisplayVersion"
   ReadRegStr $ExistingDir HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "InstallLocation"
   ; Parse an explicit /D=<dir> ourselves: it must be the last argument
-  ; and may contain spaces unquoted, so take everything after " /D=".
+  ; and may contain spaces unquoted, so take everything after "/D=".
   ; /D wins over the registry (portable exe updated in its own folder);
   ; the registry only fills the default when /D was not given.
+  ; /D may also be the FIRST/only argument (the wizard fallback runs
+  ; '"$EXEPATH" /D=$INSTDIR' with no /S before it): $CMDLINE then starts
+  ; with "/D=" and has no leading space, so searching only for " /D="
+  ; missed it and the registry folder silently replaced the fallback
+  ; target. NSIS switch matching is case-insensitive, so /d= counts too
+  ; (the "==" compare below is case-insensitive; StrStr is not, hence
+  ; both spellings are searched).
   StrCpy $ExplicitDir ""
-  ${StrStr} $1 $CMDLINE " /D="
-  ${If} $1 != ""
-    StrCpy $ExplicitDir $1 "" 4
+  StrCpy $3 $CMDLINE 3
+  ${If} $3 == "/D="
+    StrCpy $ExplicitDir $CMDLINE "" 3
+  ${Else}
+    ${StrStr} $1 $CMDLINE " /D="
+    ${If} $1 == ""
+      ${StrStr} $1 $CMDLINE " /d="
+    ${EndIf}
+    ${If} $1 != ""
+      StrCpy $ExplicitDir $1 "" 4
+    ${EndIf}
+  ${EndIf}
+  ${If} $ExplicitDir != ""
     StrCpy $3 $ExplicitDir 1
     ${If} $3 == '"'
       StrCpy $ExplicitDir $ExplicitDir "" 1
@@ -278,13 +297,50 @@ Function .onInit
   ${ElseIf} $ExistingDir != ""
     StrCpy $INSTDIR $ExistingDir
   ${EndIf}
-  ; Trim a trailing backslash (except a drive root) so $INSTDIR compares
-  ; equal to the registry InstallLocation for upgrade-in-place checks.
-  StrLen $1 $INSTDIR
-  ${If} $1 > 3
-    StrCpy $3 $INSTDIR 1 -1
-    ${If} $3 == "\"
-      StrCpy $INSTDIR $INSTDIR -1
+  ; Trim trailing backslashes/spaces (except a drive root) from BOTH
+  ; $INSTDIR and the registry InstallLocation, so they compare equal
+  ; for the upgrade-in-place checks. Trimming only $INSTDIR left a
+  ; registry value like "C:\...\Scenarist\" unequal to the trimmed
+  ; $INSTDIR, which silently skipped the owned-file pre-delete.
+  trim_instdir:
+    StrLen $1 $INSTDIR
+    ${If} $1 > 3
+      StrCpy $3 $INSTDIR 1 -1
+      ${If} $3 == "\"
+      ${OrIf} $3 == " "
+        StrCpy $INSTDIR $INSTDIR -1
+        Goto trim_instdir
+      ${EndIf}
+    ${EndIf}
+  trim_existingdir:
+    StrLen $1 $ExistingDir
+    ${If} $1 > 3
+      StrCpy $3 $ExistingDir 1 -1
+      ${If} $3 == "\"
+      ${OrIf} $3 == " "
+        StrCpy $ExistingDir $ExistingDir -1
+        Goto trim_existingdir
+      ${EndIf}
+    ${EndIf}
+  ; Downgrade guard: a silent update must never install an older
+  ; version over a newer registered one (stale feed asset / old
+  ; Setup.exe in Downloads re-run by the updater), and a GUI downgrade
+  ; of the registered folder needs an explicit yes. Same-version
+  ; repair and side-by-side installs into another folder stay allowed.
+  ${If} $ExistingVersion != ""
+    ${VersionCompare} $ExistingVersion ${VERSION} $1
+    ${If} $1 == 1
+      ${If} ${Silent}
+        StrCpy $0 "silent downgrade refused: registered $ExistingVersion is newer than installer ${VERSION}"
+        Call UpdateLog
+        Abort
+      ${ElseIf} $ExistingDir == $INSTDIR
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "A newer Scenarist ($ExistingVersion) is already installed in this folder.$\r$\n$\r$\nInstall the older ${VERSION} over it anyway? Your projects and settings are kept, but settings written by the newer version may not read back." /SD IDNO IDYES downgrade_ok
+        StrCpy $0 "GUI downgrade cancelled: registered $ExistingVersion, installer ${VERSION}"
+        Call UpdateLog
+        Abort
+        downgrade_ok:
+      ${EndIf}
     ${EndIf}
   ${EndIf}
   ${If} ${Silent}
@@ -297,9 +353,15 @@ Function .onInit
   Call WaitForAppExit
 FunctionEnd
 
-; Upgrading: skip the directory page, update the existing folder in place.
+; Upgrading: skip the directory page, update the existing folder in
+; place — but only when that folder still holds an install. A stale
+; registry entry (folder deleted, drive gone, InstallLocation empty)
+; must show the page so the user can pick a reachable folder instead
+; of being locked into a target that cannot be written.
 Function DirectoryPre
   ${If} $ExistingVersion != ""
+  ${AndIf} $ExistingDir != ""
+  ${AndIf} ${FileExists} "$ExistingDir\Scenarist.exe"
     Abort
   ${EndIf}
 FunctionEnd
@@ -430,16 +492,15 @@ Section "Scenarist" SecMain
     ${EndIf}
     Abort
   ${EndIf}
-  ; Back up the previous .scenarist association once (first install
-  ; only; upgrades see our own ProgId and must not back that up), so
-  ; uninstall can restore whatever handled .scenarist before us.
+  ; Back up the previous .scenarist association so uninstall can
+  ; restore whatever handled .scenarist before us. Upgrades see our
+  ; own ProgId and must not back that up; but if the user has since
+  ; pointed .scenarist at another app, that newer choice is the one
+  ; to restore, so refresh the backup instead of keeping the first.
   ReadRegStr $PrevAssoc HKCU "Software\Classes\.scenarist" ""
-  ReadRegStr $1 HKCU "Software\Scenarist" "PrevScenaristAssocExists"
   ${If} $PrevAssoc != "Scenarist.Project"
-    ${If} $1 != "1"
-      WriteRegStr HKCU "Software\Scenarist" "PrevScenaristAssoc" "$PrevAssoc"
-      WriteRegStr HKCU "Software\Scenarist" "PrevScenaristAssocExists" "1"
-    ${EndIf}
+    WriteRegStr HKCU "Software\Scenarist" "PrevScenaristAssoc" "$PrevAssoc"
+    WriteRegStr HKCU "Software\Scenarist" "PrevScenaristAssocExists" "1"
   ${EndIf}
   CreateDirectory "$SMPROGRAMS\Scenarist"
   ClearErrors
@@ -457,8 +518,13 @@ Section "Scenarist" SecMain
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "NoRepair" 1
   SectionGetSize ${SecMain} $0
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "EstimatedSize" $0
-  ; .scenarist project file association (double-click opens the project)
+  ; .scenarist project file association (double-click opens the project).
+  ; OpenWithProgids too: on Windows 10/11 a hash-protected UserChoice
+  ; (Explorer\FileExts\.scenarist\UserChoice) overrides the Classes
+  ; default and installers must not write it, so without this entry
+  ; Scenarist would not even appear in "Open with" for .scenarist.
   WriteRegStr HKCU "Software\Classes\.scenarist" "" "Scenarist.Project"
+  WriteRegStr HKCU "Software\Classes\.scenarist\OpenWithProgids" "Scenarist.Project" ""
   WriteRegStr HKCU "Software\Classes\Scenarist.Project" "" "Scenarist Project"
   WriteRegStr HKCU "Software\Classes\Scenarist.Project\DefaultIcon" "" "$INSTDIR\scenarist.ico,0"
   WriteRegStr HKCU "Software\Classes\Scenarist.Project\shell\open\command" "" '"$INSTDIR\Scenarist.exe" "%1"'
@@ -523,9 +589,24 @@ Section "Uninstall"
   ; install; another install's registration is not ours to remove.
   ${If} $CurrentCommand == '"$INSTDIR\Scenarist.exe" "%1"'
     DeleteRegKey HKCU "Software\Classes\Scenarist.Project"
+    DeleteRegValue HKCU "Software\Classes\.scenarist\OpenWithProgids" "Scenarist.Project"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.scenarist\OpenWithProgids"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.scenarist"
   ${EndIf}
-  ; Same guard for the uninstall registration itself.
+  ; Same guard for the uninstall registration itself. Normalize a
+  ; trailing backslash/space first: $INSTDIR here never carries one,
+  ; a registry value that does would otherwise survive uninstall.
   ReadRegStr $RegisteredDir HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist" "InstallLocation"
+  trim_registereddir:
+    StrLen $1 $RegisteredDir
+    ${If} $1 > 3
+      StrCpy $3 $RegisteredDir 1 -1
+      ${If} $3 == "\"
+      ${OrIf} $3 == " "
+        StrCpy $RegisteredDir $RegisteredDir -1
+        Goto trim_registereddir
+      ${EndIf}
+    ${EndIf}
   ${If} $RegisteredDir == $INSTDIR
     DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Scenarist"
   ${EndIf}

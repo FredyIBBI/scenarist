@@ -209,13 +209,26 @@ urmărite ([matricea de paritate](desktop/FEATURE-PARITY.md)).
 <img src="docs/assets/headers/install-ro.png" alt="Instalare" width="100%">
 
 > **Build-uri nesemnate.** Windows SmartScreen / macOS Gatekeeper avertizează la prima
-> lansare — normal până la un certificat de semnare.
+> lansare a fiecărui build descărcat — normal până la un certificat de
+> semnare. O versiune nouă e un fișier nou, deci avertismentul poate
+> reveni după actualizare; e vorba de certificatul lipsă, nu de
+> comportamentul aplicației.
 
 | Platformă | Descărcare | Prima lansare |
 |---|---|---|
 | **Windows** | [`Scenarist-Setup-x64.exe`](https://github.com/FredyIBBI/scenarist/releases/latest) sau zip portabil | *More info → Run anyway* |
 | **macOS** | [`Scenarist-macOS-x64.zip`](https://github.com/FredyIBBI/scenarist/releases/latest) | Click dreapta pe aplicație → *Open* |
 | **Linux** | [`Scenarist-Linux-x64.tar.gz`](https://github.com/FredyIBBI/scenarist/releases/latest) | Dezarhivează, rulează `./Scenarist` |
+
+Pe Windows, installerul e per-utilizator (fără drepturi de admin,
+instalează în `%LOCALAPPDATA%\Programs\Scenarist`) și adaugă
+scurtături plus deschiderea proiectelor `.scenarist` cu dublu-click.
+Zip-ul portabil e doar folderul programului — fără scurtături sau
+asociere de fișiere — iar o actualizare din aplicație, pornită din
+copia portabilă, instalează versiunea nouă per-utilizator și o
+relansează pe aceea. Proiectele și setările stau în afara folderului
+programului în ambele cazuri, deci actualizarea sau dezinstalarea nu
+le atinge niciodată.
 
 Doar PC — desktop Windows, macOS și Linux. Fără versiune de telefon, prin design.
 

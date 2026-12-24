@@ -29,7 +29,7 @@ test('v2.4.1 export dialog fits, checkboxes not stretched', () => {
   assert.ok(css.includes('#docCard .exportCheck input[type="checkbox"]{width:16px'));
 });
 test('v2.4.1 version everywhere', () => {
-  assert.ok(read('app/package.json').includes('"version": "2.4.9"'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.9'"));
-  assert.ok(index.includes('v2.4.9'));
+  assert.ok(read('app/package.json').includes('"version": "2.4.10"'));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.10'"));
+  assert.ok(index.includes('v2.4.10'));
 });

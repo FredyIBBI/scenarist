@@ -7268,12 +7268,18 @@
        instead of drawing a parallel duplicate. */
     {
       const blocks = Array.isArray(state.blocks) ? state.blocks : [];
-      const repByScene = new Map();
+      /* A transition happens after the scene's LAST card and lands on
+         the next scene's FIRST card; first->first skipped intervening
+         cards and parked the label on them (headed QA). */
+      const firstByScene = new Map(), lastByScene = new Map();
       for (const c of board.cards) {
         if (!c.sceneId) continue;
-        const cur = repByScene.get(c.sceneId);
-        if (!cur || (c.autoScene && !cur.autoScene))
-          repByScene.set(c.sceneId, c);
+        const first = firstByScene.get(c.sceneId);
+        if (!first || (c.autoScene && !first.autoScene))
+          firstByScene.set(c.sceneId, c);
+        const last = lastByScene.get(c.sceneId);
+        if (!last || !c.autoScene || last.autoScene)
+          lastByScene.set(c.sceneId, c);
       }
       const dismissed = new Set(board.dismissedTransitions || []);
       const wanted = new Map();
@@ -7292,8 +7298,8 @@
         let label = txt(b.text).replace(/\s+/g, ' ').trim().toUpperCase();
         if (!label) continue;
         if (!/[:.]$/.test(label)) label += ':';
-        const fromCard = repByScene.get(curScene);
-        const toCard = repByScene.get(nextScene);
+        const fromCard = lastByScene.get(curScene);
+        const toCard = firstByScene.get(nextScene);
         if (!fromCard || !toCard || fromCard.id === toCard.id) continue;
         if (dismissed.has(txt(b.id))) continue;
         wanted.set(txt(b.id), { from: fromCard.id, to: toCard.id, label });
@@ -7457,6 +7463,95 @@
     const g = boardArrowGeom(from, to, dims);
     return { x: (g.x1 + g.x2) / 2, y: (g.y1 + g.y2) / 2 };
   }
+  /* Point on the arrow's cubic at t (same control points as the path). */
+  function boardArrowPoint(from, to, dims, t) {
+    const g = boardArrowGeom(from, to, dims);
+    let cx1, cy1, cx2, cy2;
+    if (g.vertical) {
+      const bend = Math.max(32, Math.abs(g.y2 - g.y1) / 2);
+      const dir = g.down ? 1 : -1;
+      cx1 = g.x1; cy1 = g.y1 + bend * dir;
+      cx2 = g.x2; cy2 = g.y2 - bend * dir;
+    } else {
+      const bend = Math.max(48, Math.abs(g.x2 - g.x1) / 2);
+      const dir = g.forward ? 1 : -1;
+      cx1 = g.x1 + bend * dir; cy1 = g.y1;
+      cx2 = g.x2 - bend * dir; cy2 = g.y2;
+    }
+    const u = 1 - t;
+    return {
+      x: u * u * u * g.x1 + 3 * u * u * t * cx1 +
+        3 * u * t * t * cx2 + t * t * t * g.x2,
+      y: u * u * u * g.y1 + 3 * u * u * t * cy1 +
+        3 * u * t * t * cy2 + t * t * t * g.y2,
+    };
+  }
+  /* Label pill centre that never sits on card text (headed QA: the old
+     fixed mid-17 put "SMASH CUT TO:" over "Add reference image" whenever
+     the pill was wider than the card gap or the arrow skipped a card).
+     Candidates walk the curve at perpendicular offsets, preferring:
+       1. fully clear of every card (the classic above-the-line pill),
+       2. centred ON the line over a card's quiet band (empty image area
+          below its placeholder text, above the description) when the
+          pill is wider than the gap,
+       3. clear of cards at a larger offset,
+       4. least card-text overlap.
+     `obstacles` are already-placed pill rects ({x,y,w,h} top-left), so
+     parallel arrows stack their labels instead of overprinting. */
+  function boardArrowLabelPos(from, to, dims, label, cards, obstacles) {
+    const d = dims || BOARD_CARD_SIZES.S;
+    const lw = Math.max(28, txt(label).length * 7.2 + 18), lh = 18;
+    const g = boardArrowGeom(from, to, dims);
+    let px = -(g.y2 - g.y1), py = g.x2 - g.x1;
+    const plen = Math.hypot(px, py) || 1; px /= plen; py /= plen;
+    if (py > 0 || (py === 0 && px > 0)) { px = -px; py = -py; } // up-ish
+    /* Real text zones (inset from card edges): head, placeholder text
+       (or the reference image itself), description + meta. The band
+       between placeholder text and description is quiet. */
+    const rects = (cards || []).map(c => ({ x: c.x, y: c.y, w: d.w, h: d.h,
+      zones: [
+        { x: c.x + 12, y: c.y + 4, w: d.w - 24, h: 24 },
+        isBoardImage(c.image)
+          ? { x: c.x + 9, y: c.y + 30, w: d.w - 18, h: d.img }
+          : { x: c.x + 30, y: c.y + 30 + d.img * 0.28, w: d.w - 60, h: d.img * 0.44 },
+        { x: c.x + 12, y: c.y + 34 + d.img, w: d.w - 24, h: d.h - d.img - 40 },
+      ] }));
+    const blocks = (obstacles || []).filter(Boolean);
+    const overlap = (r, b) => Math.max(0,
+      Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x)) * Math.max(0,
+      Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y));
+    const score = pos => {
+      const r = { x: pos.x - lw / 2, y: pos.y - lh / 2, w: lw, h: lh };
+      let card = 0, text = 0;
+      for (const c of rects) {
+        card += overlap(r, c);
+        for (const z of c.zones) text += overlap(r, z);
+      }
+      for (const b of blocks) { const o = overlap(r, b); card += o; text += o; }
+      return { card, text };
+    };
+    const ts = [0.5, 0.38, 0.62, 0.26, 0.74, 0.14, 0.86];
+    const at = (t, off) => { const p = boardArrowPoint(from, to, dims, t);
+      return { x: p.x + px * off, y: p.y + py * off }; };
+    for (const off of [17, -17, 36, -36])
+      for (const t of ts) { const p = at(t, off);
+        if (score(p).card === 0) return p; }
+    for (const t of ts) { const p = at(t, 0);
+      if (score(p).text === 0) return p; }
+    /* Stacked beside an already-placed pill (parallel arrows). */
+    for (const off of [36, -36, 17, -17, 54, -54])
+      for (const t of ts) { const p = at(t, off);
+        if (score(p).text === 0) return p; }
+    for (const off of [56, -56, 84, -84, 112, -112, 140, -140])
+      for (const t of ts) { const p = at(t, off);
+        if (score(p).card === 0) return p; }
+    let best = at(0.5, 17), bestScore = Infinity;
+    for (const off of [17, 0, -17, 36, -36, 56, -56, 84, -84])
+      for (const t of ts) { const p = at(t, off), s = score(p);
+        const v = s.text * 10 + s.card + Math.abs(off);
+        if (v < bestScore) { bestScore = v; best = p; } }
+    return best;
+  }
   function boardSVG(board, opts) {
     const o = opts || {};
     const b = boardBounds(board);
@@ -7471,25 +7566,39 @@
     const markers = ARROW_COLORS.map((c, i) =>
       '<marker id="ah' + i + '" markerWidth="7" markerHeight="7" refX="7" refY="2.5" ' +
       'orient="auto"><path d="M0,0 L7,2.5 L0,5 z" fill="' + c + '"/></marker>').join('');
-    const arrows = board.arrows.map(a => {
+    const placedPills = [], labelPosById = new Map();
+    for (const a of [...board.arrows].sort((x, y) =>
+        txt(y.label).length - txt(x.label).length)) {
       const f = byId.get(a.from), t = byId.get(a.to);
-      if (!f || !t) return '';
-      const mid = boardArrowMid(f, t, d);
+      if (!f || !t || !a.label) continue;
+      const pos = boardArrowLabelPos(f, t, d, a.label, board.cards, placedPills);
+      labelPosById.set(a.id, pos);
+      placedPills.push({ x: pos.x - (a.label.length * 7.2 + 18) / 2,
+        y: pos.y - 9, w: a.label.length * 7.2 + 18, h: 18 });
+    }
+    const arrowParts = board.arrows.map(a => {
+      const f = byId.get(a.from), t = byId.get(a.to);
+      if (!f || !t) return { path: '', label: '' };
       const color = a.transitionId && a.color === ARROW_COLORS[1] ? ARROW_COLORS[0] : safeArrowColor(a.color);
       const mi = Math.max(0, ARROW_COLORS.indexOf(color));
-      return '<path d="' + boardArrowPath(f, t, d) + '" fill="none" stroke="' + esc(color) +
+      const path = '<path d="' + boardArrowPath(f, t, d) + '" fill="none" stroke="' + esc(color) +
         '" stroke-width="1.75" stroke-opacity="0.65"' + (a.style === 'dashed' ? ' stroke-dasharray="7 6"' : '') +
-        ' marker-end="url(#ah' + mi + ')"/>' +
-        (a.label ? '<rect x="' + boardR(mid.x - (a.label.length * 3.6 + 9)) +
-          '" y="' + boardR(mid.y - 21) + '" width="' +
-          boardR(a.label.length * 7.2 + 18) + '" height="18" rx="9" fill="' +
-          panel + '" fill-opacity="0.92" stroke="' + line + '"/>' +
-          '<text x="' + boardR(mid.x) + '" y="' + boardR(mid.y - 8) +
-          '" fill="' + (a.transitionId && color === ARROW_COLORS[0] ? muted : esc(color)) +
-          '" font-size="11" font-weight="600" letter-spacing="0.04em" ' +
-          'text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif">' +
-          esc(a.label) + '</text>' : '');
-    }).join('');
+        ' marker-end="url(#ah' + mi + ')"/>';
+      if (!a.label) return { path, label: '' };
+      const pos = labelPosById.get(a.id);
+      const lw = a.label.length * 7.2 + 18;
+      return { path, label: '<rect x="' + boardR(pos.x - lw / 2) +
+        '" y="' + boardR(pos.y - 9) + '" width="' + boardR(lw) +
+        '" height="18" rx="9" fill="' + panel +
+        '" fill-opacity="0.92" stroke="' + line + '"/>' +
+        '<text x="' + boardR(pos.x) + '" y="' + boardR(pos.y + 4) +
+        '" fill="' + (a.transitionId && color === ARROW_COLORS[0] ? muted : esc(color)) +
+        '" font-size="11" font-weight="600" letter-spacing="0.04em" ' +
+        'text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif">' +
+        esc(a.label) + '</text>' };
+    });
+    const arrows = arrowParts.map(p => p.path).join('');
+    const arrowLabels = arrowParts.map(p => p.label).join('');
     const cards = board.cards.map(c => {
       const img = isBoardImage(c.image)
         ? '<image href="' + c.image + '" x="' + boardR(c.x + 9) + '" y="' +
@@ -7521,7 +7630,7 @@
       Math.round(b.w) + '" height="' + Math.round(b.h) + '"><defs>' + markers +
       '</defs><rect x="' + boardR(b.x) + '" y="' + boardR(b.y) + '" width="' +
       boardR(b.w) + '" height="' + boardR(b.h) + '" fill="' + bg + '"/>' +
-      title + arrows + cards + '</svg>';
+      title + arrows + cards + arrowLabels + '</svg>';
   }
   function boardPrintHTML(board, title) {
     return '<div class="boardPrint"><h1>' + esc(title || board.name) + '</h1>' +
@@ -9373,7 +9482,8 @@
     boardAddCard, boardDuplicateCard, boardRemoveCards, boardAddArrow,
     boardLayoutGrid, boardLayoutGridRows, boardLayoutChain, boardSyncShotToCard, boardSyncCardToShot,
     boardCardFromShot, boardShotFromCard, boardCodesByShot, syncSceneCards, writeStripFrames, boardBounds,
-    boardHandleCenter, boardArrowGeom, boardArrowPath, boardArrowMid, boardSVG, boardPrintHTML,
+    boardHandleCenter, boardArrowGeom, boardArrowPath, boardArrowMid,
+    boardArrowPoint, boardArrowLabelPos, boardSVG, boardPrintHTML,
     SB_EXPORT_FORMATS, SB_EXPORT_SCOPES, normalizeStoryboardExportOptions,
     boardExportOrder, storyboardExportData, storyboardExportLayout,
     storyboardExportPages, storyboardExportPdfHTML, storyboardExportHTML,

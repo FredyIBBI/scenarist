@@ -31,15 +31,29 @@ jobs:
           export PATH="/c/Program Files (x86)/NSIS:$PATH"
           bash desktop/package-windows.sh
 
-      - name: Set product metadata on Scenarist.exe
+      # package-windows.sh patches metadata itself when rcedit is on
+      # PATH; in CI it is not, so patch here AND rebuild the installer
+      # afterwards. Patching only the portable folder (the old order)
+      # left the installer's payload Scenarist.exe with Electron's
+      # icon/version resource while the portable zip looked correct.
+      - name: Set product metadata on Scenarist.exe + rebuild installer
         shell: pwsh
         run: |
           $version = (Get-Content desktop/app/package.json | ConvertFrom-Json).version
           npm install --no-save rcedit
           $env:APP_VERSION = $version
-          node -e "const {rcedit}=require('rcedit');rcedit('dist/Scenarist-Windows-x64/Scenarist.exe',{icon:'desktop/scenarist.ico','file-version':process.env.APP_VERSION+'.0','product-version':process.env.APP_VERSION+'.0','version-string':{ProductName:'Scenarist',FileDescription:'Scenarist - screenwriting and pre-production',CompanyName:'FredyIBBI'}}).then(()=>console.log('metadata set')).catch(e=>{console.error(e);process.exit(1)})"
+          node -e "const {rcedit}=require('rcedit');rcedit('dist/Scenarist-Windows-x64/Scenarist.exe',{icon:'desktop/scenarist.ico','file-version':process.env.APP_VERSION+'.0','product-version':process.env.APP_VERSION+'.0','version-string':{ProductName:'Scenarist',FileDescription:'Scenarist - screenwriting and pre-production',CompanyName:'Scenarist'}}).then(()=>console.log('metadata set')).catch(e=>{console.error(e);process.exit(1)})"
           Compress-Archive -Force -Path dist/Scenarist-Windows-x64 `
             -DestinationPath dist/Scenarist-Windows-x64.zip
+          Push-Location desktop
+          & "C:\Program Files (x86)\NSIS\makensis.exe" -V2 "-DVERSION=$version" installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis rebuild failed: $LASTEXITCODE" }
+          Pop-Location
+          # The rebuilt installer is a different file from the one
+          # package-windows.sh hashed; print the hash update.json
+          # must carry for THIS artifact (regenerate after signing).
+          Get-FileHash dist/Scenarist-Setup-x64.exe -Algorithm SHA256 |
+            Format-List Hash, Path
 
       - name: Upload unsigned installer
         id: upload-installer

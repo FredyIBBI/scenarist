@@ -1,4 +1,4 @@
-# Scenarist 2.4.9 — Windows / Linux / macOS program
+# Scenarist 2.4.10 — Windows / Linux / macOS program
 
 ![Scenarist logo](app/assets/logo.svg)
 
@@ -70,9 +70,17 @@ for one). Outputs land in `dist/`. Electron 35.7.5 is pinned and cached in
 4. A sample screenplay is loaded on first run so you can test immediately.
    **File → New Screenplay** clears it.
 
-If a **Scenarist-Setup-x64.exe** installer is included, you can instead run
-that: it installs per-user (no admin), adds Start Menu + Desktop shortcuts
-and an uninstaller.
+Or run **Scenarist-Setup-x64.exe**: it installs per-user (no admin,
+`%LOCALAPPDATA%\Programs\Scenarist` by default), adds Start Menu +
+Desktop shortcuts, an uninstaller, and double-click opening for
+`.scenarist` projects (the portable zip has none of those). Running a
+newer installer over an existing install updates it in place;
+projects/settings live in `%APPDATA%\Scenarist`, outside the install
+folder, and survive update and uninstall. In-app updates download
+the installer from GitHub Releases, verify its sha256 against
+`update.json`, install silently (`/S /D=<target>`) and relaunch the
+new copy; from the portable zip that means converting to the
+per-user install.
 
 ## Run it — Linux x64
 1. `tar -xzf Scenarist-Linux-x64.tar.gz`
@@ -158,7 +166,8 @@ visual diff, title page editor, storyboard frames with picked images
   it was deliberately not installed. First compile must happen on a
   machine with Rust + Tauri CLI; expect shim work for Electron-only
   APIs (PDF export, sync, collaboration) listed in src-tauri/README.md.
-- Unsigned on all platforms → SmartScreen warning once per Windows PC,
+- Unsigned on all platforms → SmartScreen warning on first launch of
+  each downloaded Windows build (a new release can warn again),
   Gatekeeper right-click-Open on macOS.
 - The Windows build still awaits its first real run on Fredy's PC; the
   Linux/macOS builds are assembled and file-type-verified on the build VM
