@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.11
+
+- **Total bug hunt, zero tolerance** (17 specialized agents, ~120 distinct
+  confirmed findings, independent re-attack + verification): update IPC can
+  no longer execute a self-attested-hash download; project switching, library
+  saves, collab join/drop and corrupt imports can no longer silently overwrite
+  or discard work; quota slimming no longer deletes snapshots/images silently;
+  undo no longer eats typed text; quadratic import hangs and collab stack
+  overflow fixed; Fountain scene numbers/boneyard preserved; coverage ignores
+  omitted shots; deleted board cards stay deleted; Romanian topbar overflow
+  fixed at 900px. 59 new regression tests (810 total, 809 pass + 1 skip),
+  measured coverage core 98.82% lines / desktop logic 97.30% lines, real
+  Windows CI UI test green at all DPI levels.
+
 ## 2.4.10
 
 - **Headed Windows-simulation QA** (real shown window, DPI 100/125/150%,

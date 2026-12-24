@@ -1,5 +1,5 @@
 'use strict';
-/* v2.4.10 main/installer bugfix tranche: GUI upgrade wait + verified
+/* v2.4.11 main/installer bugfix tranche: GUI upgrade wait + verified
    install, verified-installer re-hash, per-window close state,
    owned-file-only uninstall/upgrade + association backup/restore,
    /D precedence + wizard fallback, project-only Recent, sync-folder

@@ -16,9 +16,9 @@ a free alternative to Final Draft, for filmmakers who shouldn't have to pay to w
 [![Download for macOS](https://img.shields.io/badge/Download-macOS-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Download-Linux-141416?style=for-the-badge)](https://github.com/FredyIBBI/scenarist/releases/latest)
 
-[![Version](https://img.shields.io/badge/version-2.4.7-e86a10)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.4.11-e86a10)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-374%20desktop%20%2B%20311%20core-2ea44f)](#development)
+[![Tests](https://img.shields.io/badge/tests-487%20desktop%20%2B%20311%20core-2ea44f)](#development)
 [![Formats](https://img.shields.io/badge/Fountain%20%7C%20FDX%20%7C%20PDF-native-141416)](#formats)
 
 [Features](#features) · [Screenshots](#screenshots) · [Comparison](#comparison) · [Install](#install) · [FAQ](#faq) · [Română](README.ro.md) · [Website](https://fredyibbi.github.io/scenarist/)

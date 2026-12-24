@@ -328,12 +328,12 @@ test('sb export: save routes reuse sender-checked IPC, no new channels', () => {
 });
 
 test('v2.4.1 version everywhere', () => {
-  assert.ok(indexHtml.includes('Scenarist v2.4.10'));
-  assert.ok(read('app/package.json').includes('"version": "2.4.10"'));
-  assert.ok(renderer.includes("const APP_VERSION = '2.4.10'"));
+  assert.ok(indexHtml.includes('Scenarist v2.4.11'));
+  assert.ok(read('app/package.json').includes('"version": "2.4.11"'));
+  assert.ok(renderer.includes("const APP_VERSION = '2.4.11'"));
   const nsi = read('installer.nsi');
   assert.ok(nsi.includes('VIProductVersion "${VERSION}.0"'));
   assert.ok(nsi.includes('DisplayVersion" "${VERSION}"'));
   assert.ok(read('package-all.sh').includes("app/package.json"), 'package version derived from app/package.json');
-  assert.ok(read('README-WINDOWS.md').includes('Scenarist 2.4.10'));
+  assert.ok(read('README-WINDOWS.md').includes('Scenarist 2.4.11'));
 });
