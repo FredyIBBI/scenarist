@@ -178,7 +178,6 @@ with open(path, "wb") as f:
     plistlib.dump(plist, f)
 print("Info.plist updated:", path)
 PYEOF
-  sign_mac_app "$app"
   cat > "$out/README-macOS.txt" <<EOF2
 Scenarist $APP_VERSION - macOS $arch ($label, unsigned)
 =============================================
@@ -193,6 +192,11 @@ Scenarist $APP_VERSION - macOS $arch ($label, unsigned)
    Intel Mac: use x64 or universal.
 Save writes .fountain. Export PDF (Cmd+E) saves a real .pdf file.
 EOF2
+}
+
+zip_mac_arch() { # sign (after universal merge) + zip one arch build
+  local arch="$1"
+  sign_mac_app "$DIST/Scenarist-macOS-$arch/Scenarist.app"
   rm -f "$DIST/Scenarist-macOS-$arch.zip"
   # -y stores symlinks as symlinks (Electron.app frameworks need them).
   (cd "$DIST" && zip -qry "Scenarist-macOS-$arch.zip" "Scenarist-macOS-$arch")
@@ -246,9 +250,14 @@ EOF3
 }
 
 build_mac() {
+  # Merge universal from the UNSIGNED single-arch apps first: signing
+  # rewrites _CodeSignature/CodeResources per arch, and the universal
+  # merger requires non-binary files to be identical. Sign afterwards.
   build_mac_arch arm64 "Apple Silicon"
   build_mac_arch x64 "Intel"
   build_mac_universal
+  zip_mac_arch arm64
+  zip_mac_arch x64
 }
 
 [ "$want_win" -eq 1 ] && build_windows
