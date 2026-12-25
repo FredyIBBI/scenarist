@@ -1,5 +1,5 @@
 'use strict';
-/* v2.4.12 main/installer bugfix tranche: GUI upgrade wait + verified
+/* v2.4.13 main/installer bugfix tranche: GUI upgrade wait + verified
    install, verified-installer re-hash, per-window close state,
    owned-file-only uninstall/upgrade + association backup/restore,
    /D precedence + wizard fallback, project-only Recent, sync-folder
@@ -181,7 +181,14 @@ test('10 versions sync from app/package.json; stale artifacts removed; makensis 
   assert.ok(winSh.includes('rm -f "$ROOT/dist/Scenarist-Windows-x64.zip" "$ROOT/dist/Scenarist-Setup-x64.exe"'),
     'stale windows artifacts deleted up front');
   assert.ok(allSh.includes('rm -f "$DIST/Scenarist-Linux-x64.tar.gz"'));
-  assert.ok(allSh.includes('rm -f "$DIST/Scenarist-macOS-x64.zip"'));
+  assert.ok(allSh.includes('rm -f "$DIST/Scenarist-macOS-$arch.zip"'),
+    'stale mac artifacts deleted per arch');
+  assert.ok(allSh.includes('build_mac_arch arm64 "Apple Silicon"'),
+    'native Apple Silicon build (no Rosetta / macOS 28 warning)');
+  assert.ok(allSh.includes('build_mac_arch x64 "Intel"'), 'Intel build kept');
+  assert.ok(allSh.includes('Scenarist-macOS-universal.zip'), 'universal build');
+  assert.ok(allSh.includes('codesign --force --deep --sign -'),
+    'ad-hoc signing so Apple Silicon does not reject the app as damaged');
   assert.ok(allSh.includes('expected artifact missing'), 'missing artifact fails');
   assert.ok(winSh.includes('ERROR: makensis not found'), 'makensis missing fails');
   assert.ok(!winSh.includes('installer skipped'), 'installer never silently skipped');
@@ -195,7 +202,8 @@ test('10 versions sync from app/package.json; stale artifacts removed; makensis 
 test('11 Electron zips download to .part, pinned SHA-256 verified, unzip validated', () => {
   assert.ok(winSh.includes('ELECTRON_WIN_SHA256="b87b2d6167845ece1d373eb37f5ce49868a07ec90203de44b6bd415d6c673c6d"'));
   assert.ok(allSh.includes('ELECTRON_LINUX_SHA256="368d155a2189e1056d111d334b712779e77066fce1f5ab935b22c4ef544eaa29"'));
-  assert.ok(allSh.includes('ELECTRON_MAC_SHA256="48a426bb5df999dd46c0700261a1a7f572b17581c4c0d1c28afade5ae600cdc9"'));
+  assert.ok(allSh.includes('ELECTRON_MAC_X64_SHA256="48a426bb5df999dd46c0700261a1a7f572b17581c4c0d1c28afade5ae600cdc9"'));
+  assert.ok(allSh.includes('ELECTRON_MAC_ARM64_SHA256="2fe3a3cfad607a8c1627f6f2bb9834f959c665ef575b663206db11929634b92f"'));
   for (const sh of [winSh, allSh]) {
     assert.ok(sh.includes('.part'), 'downloads land in .part');
     assert.ok(sh.includes('sha256sum -c -'), 'checksum verified');

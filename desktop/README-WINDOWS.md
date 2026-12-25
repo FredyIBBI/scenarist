@@ -1,4 +1,4 @@
-# Scenarist 2.4.12 — Windows / Linux / macOS program
+# Scenarist 2.4.13 — Windows / Linux / macOS program
 
 ![Scenarist logo](app/assets/logo.svg)
 
@@ -89,13 +89,17 @@ per-user install.
 3. On a minimal system you may need the usual Electron runtime libraries
    (GTK 3, NSS, ALSA) from your distro, or try `./Scenarist --no-sandbox`.
 
-## Run it — macOS x64
-1. Unzip **Scenarist-macOS-x64.zip**, optionally drag **Scenarist.app** to
+## Run it — macOS (universal / arm64 / x64)
+1. Unzip **Scenarist-macOS-universal.zip** (Apple Silicon + Intel in one app),
+or **Scenarist-macOS-arm64.zip** on Apple Silicon (M1/M2/M3/M4, native,
+no Rosetta), or **Scenarist-macOS-x64.zip** on an Intel Mac, optionally drag **Scenarist.app** to
    Applications.
 2. **Right-click → Open** the first time: Gatekeeper blocks unsigned apps
    on a plain double-click. If still blocked: System Settings → Privacy &
    Security → **Open Anyway**.
-3. Intel (x64) build: on Apple Silicon it runs via Rosetta 2.
+3. arm64/universal builds are native on Apple Silicon — no Rosetta, and
+   no "component will not work in a future macOS" warning. The x64
+   build is for Intel Macs only.
 
 ## Files: where your script lives
 - **Save (Ctrl/Cmd+S)** writes a **.fountain** file — the open screenplay

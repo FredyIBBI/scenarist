@@ -21,8 +21,8 @@ function sampleState(title) {
 }
 
 test('v1.9: version + splash + launcher shell', () => {
-  assert.equal(pkg.version, '2.4.12');
-  assert.ok(indexHtml.includes('v2.4.12'));
+  assert.equal(pkg.version, '2.4.13');
+  assert.ok(indexHtml.includes('v2.4.13'));
   assert.ok(indexHtml.includes('id="splash"'));
   assert.ok(indexHtml.includes('id="startScreen"'));
   assert.ok(renderer.includes('openStartScreen();'));

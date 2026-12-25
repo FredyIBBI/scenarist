@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Package Scenarist for Windows, Linux and macOS (Electron 35.7.5, x64).
+# Package Scenarist for Windows, Linux and macOS (Electron 35.7.5).
+# macOS ships native Apple Silicon (arm64), Intel (x64) and a universal
+# build: the old x64-only app ran under Rosetta on Apple Silicon and
+# macOS warned that component will not work in a future macOS (28).
 # Usage: bash package-all.sh [win] [linux] [mac]   (no args = all three)
 # Output in ../dist/: Scenarist-Windows-x64.zip + Scenarist-Setup-x64.exe
 # (makensis required for win), Scenarist-Linux-x64.tar.gz,
-# Scenarist-macOS-x64.zip. Stale artifacts for requested platforms are
+# Scenarist-macOS-arm64.zip, Scenarist-macOS-x64.zip and
+# Scenarist-macOS-universal.zip. Stale artifacts for requested platforms are
 # deleted up front so a failed build never leaves an old file looking
 # fresh, and the final list fails if an expected artifact is missing.
 # Electron downloads are cached in desktop/.cache/ (~100 MB per platform),
@@ -12,7 +16,8 @@
 set -euo pipefail
 ELECTRON_VERSION="35.7.5"
 ELECTRON_LINUX_SHA256="368d155a2189e1056d111d334b712779e77066fce1f5ab935b22c4ef544eaa29"
-ELECTRON_MAC_SHA256="48a426bb5df999dd46c0700261a1a7f572b17581c4c0d1c28afade5ae600cdc9"
+ELECTRON_MAC_X64_SHA256="48a426bb5df999dd46c0700261a1a7f572b17581c4c0d1c28afade5ae600cdc9"
+ELECTRON_MAC_ARM64_SHA256="2fe3a3cfad607a8c1627f6f2bb9834f959c665ef575b663206db11929634b92f"
 cd "$(dirname "$0")"
 DESKTOP="$(pwd)"
 ROOT="$(cd .. && pwd)"
@@ -62,7 +67,8 @@ download() {
   local name="$1" zip="$CACHE/$1" sha=""
   case "$name" in
     *linux-x64.zip) sha="$ELECTRON_LINUX_SHA256" ;;
-    *darwin-x64.zip) sha="$ELECTRON_MAC_SHA256" ;;
+    *darwin-x64.zip) sha="$ELECTRON_MAC_X64_SHA256" ;;
+    *darwin-arm64.zip) sha="$ELECTRON_MAC_ARM64_SHA256" ;;
     *) echo "No pinned SHA-256 for $name; refusing." >&2; return 1 ;;
   esac
   if [ -s "$zip" ] && ! echo "$sha  $zip" | sha256sum -c - >/dev/null 2>&1; then
@@ -124,12 +130,25 @@ EOF
   echo "Linux: $DIST/Scenarist-Linux-x64.tar.gz"
 }
 
-build_mac() {
-  echo "=== macOS x64 ==="
-  local zip out app
-  rm -f "$DIST/Scenarist-macOS-x64.zip"
-  zip="$(download "electron-v${ELECTRON_VERSION}-darwin-x64.zip")"
-  out="$DIST/Scenarist-macOS-x64"
+sign_mac_app() { # ad-hoc sign on macOS; no-op elsewhere (CI builds release mac zips)
+  if [ "$(uname -s)" = "Darwin" ]; then
+    # Renaming the executable / editing Info.plist invalidates Electron's
+    # signature; Apple Silicon refuses invalidly-signed apps as "damaged".
+    # Ad-hoc signing keeps Gatekeeper's right-click-Open flow working.
+    codesign --force --deep --sign - "$1"
+    codesign --verify --deep "$1"
+    echo "Ad-hoc signed: $1"
+  else
+    echo "WARNING: not on macOS, $1 left unsigned (release mac zips are built on the macOS CI runner)." >&2
+  fi
+}
+
+build_mac_arch() { # $1 = arm64|x64, $2 = human label
+  local arch="$1" label="$2" zip out app
+  echo "=== macOS $arch ($label) ==="
+  rm -f "$DIST/Scenarist-macOS-$arch.zip"
+  zip="$(download "electron-v${ELECTRON_VERSION}-darwin-$arch.zip")"
+  out="$DIST/Scenarist-macOS-$arch"
   rm -rf "$out"; mkdir -p "$out"
   unzip -q "$zip" -d "$out"
   mv "$out/Electron.app" "$out/Scenarist.app"
@@ -141,7 +160,7 @@ build_mac() {
   cp -r app/. "$app/Contents/Resources/app/"
   verify_payload_version "$app/Contents/Resources/app/package.json"
   cp app/assets/icon.icns "$app/Contents/Resources/icon.icns"
-  python3 - "$app/Contents/Info.plist" "$APP_VERSION" <<'PY'
+  python3 - "$app/Contents/Info.plist" "$APP_VERSION" <<'PYEOF'
 import plistlib, sys
 path, version = sys.argv[1], sys.argv[2]
 with open(path, "rb") as f:
@@ -158,28 +177,78 @@ plist.update({
 with open(path, "wb") as f:
     plistlib.dump(plist, f)
 print("Info.plist updated:", path)
-PY
-  cat > "$out/README-macOS.txt" <<EOF
-Scenarist $APP_VERSION - macOS x64 (unsigned)
+PYEOF
+  sign_mac_app "$app"
+  cat > "$out/README-macOS.txt" <<EOF2
+Scenarist $APP_VERSION - macOS $arch ($label, unsigned)
 =============================================
-1. Unzip Scenarist-macOS-x64.zip.
+1. Unzip Scenarist-macOS-$arch.zip.
 2. Drag Scenarist.app to Applications (optional), then RIGHT-CLICK it
    and choose Open the first time. macOS Gatekeeper blocks unsigned
    apps on a plain double-click; right-click > Open > Open confirms
    you trust it. (If still blocked: System Settings > Privacy &
    Security > "Open Anyway".)
-3. This is an Intel (x64) build: on Apple Silicon Macs it runs via
-   Rosetta 2 (macOS offers to install it if missing).
-Save writes .fountain. Export PDF (Cmd+E) saves a real .pdf file;
-File menu also exports Word (.docx) and RTF (.rtf), and prints index
-cards, storyboard and schedule. Production menu: Beat Board, Schedule, Lock Pages/Scenes, Sync Folder,
-LAN Collaboration. New in 2.3.1: UI bug-fix pass (200% zoom/narrow chrome, scrollable menus, Write strip captions, launcher truncation, beat fit). Previously 2.3.0: Export Storyboard — PDF print-ready grid, PNG contact sheet, standalone HTML, CSV/JSON; current board / all boards / selected scenes, A4/Letter, landscape/portrait, frames per row and caption toggles (board menu, Produce, Ctrl+K). Previously 2.2.1: deep bug-fix pass (collab convergence, pagination, parsers, IPC/security hardening). Previously 2.2.0: vector logo + intensive bug fixes. Previously 2.1.0: storyboard frame strip at the bottom of the Write tab + every scene auto-appears as a board card. Previously 2.0.1: visual defect fixes. Previously 2.0.0: redesigned UI (Linear-minimal light + director-cinematic dark, warm-white page, act-grouped navigator, shot frame thumbnails + storyboard strip). Previously 1.9.1: modern themed scrollbars, decluttered views, 7-step first-open tutorial with replay. Previously 1.9.0: Resolve-style project launcher (library grid/list, poster cards, search/sort, duplicate/rename/delete, example pinned, dirty-safe home) + branded installer. Previously 1.8.0: writing starter (54 snippets + custom, slugline builder, cue extensions), shot templates, example project, advanced shot list, compact elegant storyboard, first logo as-is. Previously 1.7.0: storyboard whiteboard + logo. Previously 1.6.0: maximum-quality hardening. Previously 1.5.0: director workflow (Coverage, Script Doctor, Table Read, Continuity, Production Package). Previously 1.4.0: minimalist workflow + icons + intensive QA. Previously 1.3.0: templates, Romanian UI toggle,
-Budget, Call Sheets, sync folder, LAN collab, auto-update check.
-EOF
-  rm -f "$DIST/Scenarist-macOS-x64.zip"
+3. This is a native $label build; it does not need Rosetta.
+   Apple Silicon (M1/M2/M3/M4...): use arm64 or universal.
+   Intel Mac: use x64 or universal.
+Save writes .fountain. Export PDF (Cmd+E) saves a real .pdf file.
+EOF2
+  rm -f "$DIST/Scenarist-macOS-$arch.zip"
   # -y stores symlinks as symlinks (Electron.app frameworks need them).
-  (cd "$DIST" && zip -qry Scenarist-macOS-x64.zip Scenarist-macOS-x64)
-  echo "macOS: $DIST/Scenarist-macOS-x64.zip"
+  (cd "$DIST" && zip -qry "Scenarist-macOS-$arch.zip" "Scenarist-macOS-$arch")
+  echo "macOS $arch: $DIST/Scenarist-macOS-$arch.zip"
+}
+
+build_mac_universal() {
+  echo "=== macOS universal (arm64 + x64) ==="
+  local tool="$CACHE/universal-tool" out="$DIST/Scenarist-macOS-universal"
+  rm -f "$DIST/Scenarist-macOS-universal.zip"
+  # @electron/universal merges the two single-arch .app bundles into one
+  # fat app. @electron/universal only runs on darwin, so release mac
+  # zips are built by .github/workflows/release-macos.yml on a Mac runner.
+  if [ ! -d "$tool/node_modules/@electron/universal" ]; then
+    mkdir -p "$tool"
+    (cd "$tool" && npm init -y >/dev/null 2>&1 && \
+      npm install --no-audit --no-fund "@electron/universal@3.0.6")
+  fi
+  rm -rf "$out"; mkdir -p "$out"
+  node - "$tool" \
+    "$DIST/Scenarist-macOS-arm64/Scenarist.app" \
+    "$DIST/Scenarist-macOS-x64/Scenarist.app" \
+    "$out/Scenarist.app" <<'JSEOF'
+const path = require('path');
+const { pathToFileURL } = require('url');
+(async () => {
+  const { makeUniversalApp } = await import(pathToFileURL(path.join(process.argv[2], 'node_modules/@electron/universal/dist/index.js')).href);
+  await makeUniversalApp({
+    x64AppPath: process.argv[4],
+    arm64AppPath: process.argv[3],
+    outAppPath: process.argv[5],
+    force: true,
+  });
+  console.log('Universal app written:', process.argv[5]);
+})().catch((e) => { console.error(e); process.exit(1); });
+JSEOF
+  verify_payload_version "$out/Scenarist.app/Contents/Resources/app/package.json"
+  sign_mac_app "$out/Scenarist.app"
+  cat > "$out/README-macOS.txt" <<EOF3
+Scenarist $APP_VERSION - macOS universal (Apple Silicon + Intel, unsigned)
+==========================================================================
+1. Unzip Scenarist-macOS-universal.zip.
+2. Drag Scenarist.app to Applications (optional), then RIGHT-CLICK it
+   and choose Open the first time (unsigned app / Gatekeeper).
+3. One app for both Apple Silicon and Intel Macs; no Rosetta needed
+   on Apple Silicon.
+Save writes .fountain. Export PDF (Cmd+E) saves a real .pdf file.
+EOF3
+  (cd "$DIST" && zip -qry Scenarist-macOS-universal.zip Scenarist-macOS-universal)
+  echo "macOS universal: $DIST/Scenarist-macOS-universal.zip"
+}
+
+build_mac() {
+  build_mac_arch arm64 "Apple Silicon"
+  build_mac_arch x64 "Intel"
+  build_mac_universal
 }
 
 [ "$want_win" -eq 1 ] && build_windows
@@ -194,7 +263,7 @@ echo "=== Artifacts (Scenarist $APP_VERSION) ==="
 expected=()
 [ "$want_win" -eq 1 ] && expected+=("$DIST/Scenarist-Windows-x64.zip" "$DIST/Scenarist-Setup-x64.exe")
 [ "$want_linux" -eq 1 ] && expected+=("$DIST/Scenarist-Linux-x64.tar.gz")
-[ "$want_mac" -eq 1 ] && expected+=("$DIST/Scenarist-macOS-x64.zip")
+[ "$want_mac" -eq 1 ] && expected+=("$DIST/Scenarist-macOS-arm64.zip" "$DIST/Scenarist-macOS-x64.zip" "$DIST/Scenarist-macOS-universal.zip")
 for f in "${expected[@]}"; do
   if [ ! -s "$f" ]; then
     echo "ERROR: expected artifact missing: $f" >&2; exit 1

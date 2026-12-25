@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.13
+
+- **Native macOS Apple Silicon + universal builds**: macOS now ships
+  `Scenarist-macOS-arm64.zip` (native M1/M2/M3/M4, no Rosetta),
+  `Scenarist-macOS-universal.zip` (one app for Apple Silicon + Intel) and
+  `Scenarist-macOS-x64.zip` (Intel). The previous x64-only build ran under
+  Rosetta on Apple Silicon and macOS warned that component will not work
+  in a future macOS version (28); the arm64/universal builds remove that.
+
 ## 2.4.12
 
 - **Storyboard arrows finished**: drag preview is a thin elegant curve routed around the source card (no ghost-card loop), cleanup on drop/cancel/Escape/pointer-cancel/blur/context-menu, Escape no longer leaves Storyboard, drop hit-test works even where an existing arrow covers the target card, smooth card/handle/pill transitions with reduced-motion respect, clean two-line description clamp and meta (OTS/Dolly/35mm) always fits.

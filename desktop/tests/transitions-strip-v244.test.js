@@ -85,12 +85,12 @@ test('arrow label edit writes back to script; delete dismisses', () => {
   assert.match(renderer, /boardTransitionHint/);
 });
 
-test('v2.4.12 elegant arrows: muted gray, accent hover/selection, label pill', () => {
+test('v2.4.13 elegant arrows: muted gray, accent hover/selection, label pill', () => {
   const st = script(); L.syncSceneCards(st);
   const board = L.boardActive(st.boards);
   for (const a of board.arrows.filter(x => x.transitionId))
     assert.equal(a.color, L.ARROW_COLORS[0], 'transition arrow muted gray');
-  // v2.4.12 orange transition arrows migrate back to gray on sync
+  // v2.4.13 orange transition arrows migrate back to gray on sync
   board.arrows[0].color = L.ARROW_COLORS[1];
   board.arrows[0].label = 'OLD:'; // force update path
   L.syncSceneCards(st);

@@ -2123,7 +2123,7 @@ body[data-theme=light] .arcCell:not(.on),body[data-theme=sepia] .arcCell:not(.on
 .shotImgBtn,.shotImgDel{width:24px;height:24px}
 .shotImgDel{right:32px}
 
-/* v2.4.12 board arrows/card text (Fredy screenshot): elegant thin
+/* v2.4.13 board arrows/card text (Fredy screenshot): elegant thin
    preview that never loops, clean 2-line clamp, meta always fits. */
 .boardArrow{stroke-linecap:round;stroke-linejoin:round}
 .boardArrow.temp{stroke:var(--accent);stroke-width:1.75;stroke-dasharray:5 5;opacity:.85}

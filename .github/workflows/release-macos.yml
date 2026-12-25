@@ -1,0 +1,46 @@
+name: Release macOS (arm64 + x64 + universal)
+
+# Builds the macOS zips on a real Mac runner: @electron/universal only
+# runs on darwin, and the apps need ad-hoc codesigning after packaging
+# or Apple Silicon rejects them as damaged. Native arm64 also removes
+# the Rosetta "component will not work in a future macOS" warning.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macOS arm64 + x64 + universal
+        run: bash desktop/package-all.sh mac
+      - name: Verify architectures and signatures
+        run: |
+          set -euo pipefail
+          for arch in arm64 x64 universal; do
+            bin="dist/Scenarist-macOS-$arch/Scenarist.app/Contents/MacOS/Scenarist"
+            echo "== $arch =="
+            file "$bin"
+            lipo -archs "$bin"
+            codesign --verify --deep "dist/Scenarist-macOS-$arch/Scenarist.app"
+          done
+          test "$(lipo -archs dist/Scenarist-macOS-arm64/Scenarist.app/Contents/MacOS/Scenarist)" = "arm64"
+          test "$(lipo -archs dist/Scenarist-macOS-x64/Scenarist.app/Contents/MacOS/Scenarist)" = "x86_64"
+          lipo -archs dist/Scenarist-macOS-universal/Scenarist.app/Contents/MacOS/Scenarist | grep -q arm64
+          lipo -archs dist/Scenarist-macOS-universal/Scenarist.app/Contents/MacOS/Scenarist | grep -q x86_64
+          ls -lh dist/Scenarist-macOS-*.zip
+          shasum -a 256 dist/Scenarist-macOS-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scenarist-macos
+          path: dist/Scenarist-macOS-*.zip
+      - name: Attach to release (tag builds)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/Scenarist-macOS-arm64.zip dist/Scenarist-macOS-x64.zip dist/Scenarist-macOS-universal.zip --clobber
